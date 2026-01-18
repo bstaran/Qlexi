@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>ELQ가 다른 앱에서 선택한 텍스트를 가져오기 위해 접근성 권한이 필요합니다.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>ELQ가 화면의 텍스트를 인식하기 위해 화면 녹화 권한이 필요합니다.</string>
+</dict>
+</plist>
