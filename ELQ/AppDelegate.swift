@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var menu: NSMenu?
     private var mainWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private let mainWindowCoordinator = MainWindowCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 아이콘 숨기기 (메뉴바 전용 앱)
@@ -13,6 +14,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         setupStatusItem()
         setupMenu()
+        setupHotkey()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -71,6 +73,85 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.menu = nil
     }
 
+
+    // MARK: - Hotkey Setup
+
+    private func setupHotkey() {
+        let hotkeyService = HotkeyService.shared
+
+        // ELQ 활성화 (메인 윈도우 열기)
+        hotkeyService.onActivateApp = { [weak self] in
+            self?.openMainWindow()
+        }
+
+        // 선택 텍스트 번역
+        hotkeyService.onTranslateSelection = { [weak self] in
+            self?.translateSelectedText()
+        }
+
+        // 화면 캡처 + OCR
+        hotkeyService.onCaptureScreen = { [weak self] in
+            self?.captureScreenForOCR()
+        }
+
+        // 모든 글로벌 단축키 등록
+        hotkeyService.registerAllHotkeys()
+    }
+
+
+    // MARK: - Global Hotkey Actions
+
+    private func translateSelectedText() {
+        Task { [weak self] in
+            guard let self else { return }
+            let selectionService = TextSelectionService.shared
+
+            if !selectionService.isAccessibilityEnabled() {
+                selectionService.requestAccessibilityPermission()
+                await MainActor.run {
+                    self.openMainWindow()
+                }
+                return
+            }
+
+            do {
+                let selectedText = try await selectionService.getSelectedText()
+                await MainActor.run {
+                    self.openMainWindowWithText(selectedText, action: .translate)
+                }
+            } catch {
+                await MainActor.run {
+                    self.openMainWindow()
+                }
+            }
+        }
+    }
+
+    private func captureScreenForOCR() {
+        // 화면 캡처 모드로 진입
+        openMainWindowWithText("", action: .capture)
+    }
+
+    private enum TextAction {
+        case translate
+        case capture
+    }
+
+    private func openMainWindowWithText(_ text: String, action: TextAction) {
+        if mainWindow == nil {
+            mainWindow = makeMainWindow()
+        }
+
+        switch action {
+        case .translate:
+            mainWindowCoordinator.requestTranslate(text: text)
+        case .capture:
+            mainWindowCoordinator.requestCapture()
+        }
+
+        mainWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
     // MARK: - Menu Actions
 
     @objc private func openMainWindow() {
@@ -81,7 +162,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         if settingsWindow == nil {
             settingsWindow = makeSettingsWindow()
         }
@@ -114,7 +195,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             defer: false
         )
         window.title = "ELQ"
-        window.contentViewController = NSHostingController(rootView: MainPopoverView())
+        window.contentViewController = NSHostingController(
+            rootView: MainPopoverView(coordinator: mainWindowCoordinator)
+        )
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self

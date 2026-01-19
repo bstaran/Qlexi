@@ -10,8 +10,13 @@ import SwiftUI
 struct MainPopoverView: View {
     @State private var viewModel = ChatViewModel()
     @State private var inputText: String = ""
+    @State private var coordinator: MainWindowCoordinator
     @AppStorage("sourceLanguage") private var sourceLanguage = "auto"
     @AppStorage("targetLanguage") private var targetLanguage = "en"
+
+    init(coordinator: MainWindowCoordinator = MainWindowCoordinator()) {
+        _coordinator = State(initialValue: coordinator)
+    }
 
     private struct LanguageOption: Identifiable {
         let id: String
@@ -79,6 +84,10 @@ struct MainPopoverView: View {
         .onAppear {
             viewModel.refreshAIService()
             normalizeLanguageSelection()
+            handlePendingActionIfNeeded()
+        }
+        .onChange(of: coordinator.pendingAction) { _ in
+            handlePendingActionIfNeeded()
         }
     }
 
@@ -143,7 +152,8 @@ struct MainPopoverView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("대화 기록 삭제")
+                .keyboardShortcut(.delete, modifiers: .command)
+                .help("대화 기록 삭제 (⌘⌫)")
             }
         }
         .padding(.horizontal, 16)
@@ -197,6 +207,8 @@ struct MainPopoverView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(inputText.isEmpty || viewModel.isLoading)
+            .keyboardShortcut(.return, modifiers: .command)
+            .help("번역 (⌘↩)")
 
             Button(action: askQuestionAction) {
                 HStack(spacing: 6) {
@@ -210,6 +222,8 @@ struct MainPopoverView: View {
             }
             .buttonStyle(.bordered)
             .disabled(inputText.isEmpty || viewModel.isLoading)
+            .keyboardShortcut(.return, modifiers: [.command, .shift])
+            .help("질문하기 (⌘⇧↩)")
         }
     }
 
@@ -257,7 +271,8 @@ struct MainPopoverView: View {
                     .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .help("설정")
+            .keyboardShortcut(",", modifiers: .command)
+            .help("설정 (⌘,)")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -276,7 +291,11 @@ struct MainPopoverView: View {
     }
 
     private func openSettings() {
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        if let appDelegate = NSApp.delegate as? AppDelegate {
+            appDelegate.openSettings()
+        } else {
+            NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
+        }
     }
 
     private func normalizeLanguageSelection() {
@@ -286,6 +305,29 @@ struct MainPopoverView: View {
 
         if !targetLanguageOptions.map(\.id).contains(targetLanguage) {
             targetLanguage = "en"
+        }
+    }
+
+
+    private func startScreenCapture() {
+        // TODO: 화면 캡처 + OCR 기능 구현
+        // ScreenCaptureService와 OCRService 연동 필요
+        print("화면 캡처 모드 시작")
+    }
+
+    private func handlePendingActionIfNeeded() {
+        guard let action = coordinator.consumePendingAction() else { return }
+
+        switch action {
+        case .translate(let text):
+            guard !text.isEmpty else { return }
+            inputText = text
+            // 약간의 딜레이 후 번역 실행
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                translateAction()
+            }
+        case .capture:
+            startScreenCapture()
         }
     }
 }
