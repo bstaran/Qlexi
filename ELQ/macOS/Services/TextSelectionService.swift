@@ -134,50 +134,48 @@ actor TextSelectionService {
     private func getSelectedTextViaClipboard() async throws -> String {
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.main.async {
-                // 기존 클립보드 내용 백업
                 let pasteboard = NSPasteboard.general
                 let previousContents = pasteboard.string(forType: .string)
                 let previousChangeCount = pasteboard.changeCount
 
-                // 클립보드 초기화
-                pasteboard.clearContents()
-
                 // Command+C 시뮬레이션
                 self.simulateCopyCommand()
 
-                // 클립보드 변경 대기 (최대 500ms)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    let newChangeCount = pasteboard.changeCount
+                let pollInterval: DispatchTimeInterval = .milliseconds(50)
+                let timeout: DispatchTimeInterval = .milliseconds(800)
+                let deadline = DispatchTime.now() + timeout
 
-                    defer {
-                        // 클립보드 복원 (선택된 텍스트가 없었던 경우)
-                        if newChangeCount == previousChangeCount, let previous = previousContents {
-                            pasteboard.clearContents()
-                            pasteboard.setString(previous, forType: .string)
+                func pollPasteboard() {
+                    let currentChangeCount = pasteboard.changeCount
+
+                    if currentChangeCount != previousChangeCount {
+                        guard let copiedText = pasteboard.string(forType: .string),
+                              !copiedText.isEmpty else {
+                            continuation.resume(throwing: TextSelectionError.clipboardFailed)
+                            return
                         }
+
+                        if let previous = previousContents {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                pasteboard.clearContents()
+                                pasteboard.setString(previous, forType: .string)
+                            }
+                        }
+
+                        continuation.resume(returning: copiedText)
+                        return
                     }
 
-                    guard newChangeCount != previousChangeCount else {
+                    if DispatchTime.now() < deadline {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + pollInterval) {
+                            pollPasteboard()
+                        }
+                    } else {
                         continuation.resume(throwing: TextSelectionError.noSelectedText)
-                        return
                     }
-
-                    guard let copiedText = pasteboard.string(forType: .string),
-                          !copiedText.isEmpty else {
-                        continuation.resume(throwing: TextSelectionError.clipboardFailed)
-                        return
-                    }
-
-                    // 원래 클립보드 내용 복원
-                    if let previous = previousContents {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                            pasteboard.clearContents()
-                            pasteboard.setString(previous, forType: .string)
-                        }
-                    }
-
-                    continuation.resume(returning: copiedText)
                 }
+
+                pollPasteboard()
             }
         }
     }
@@ -231,23 +229,7 @@ extension TextSelectionService {
             return true
         }
 
-        DispatchQueue.main.async {
-            let alert = NSAlert()
-            alert.messageText = "접근성 권한 필요"
-            alert.informativeText = """
-            선택된 텍스트를 가져오려면 접근성 권한이 필요합니다.
-
-            시스템 환경설정 > 개인정보 보호 및 보안 > 접근성에서 ELQ를 허용해주세요.
-            """
-            alert.alertStyle = .warning
-            alert.addButton(withTitle: "시스템 환경설정 열기")
-            alert.addButton(withTitle: "취소")
-
-            let response = alert.runModal()
-            if response == .alertFirstButtonReturn {
-                self.openAccessibilityPreferences()
-            }
-        }
+        requestAccessibilityPermission()
 
         return false
     }
