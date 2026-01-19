@@ -5,62 +5,131 @@ import Foundation
 final class HotkeyService: ObservableObject {
     static let shared = HotkeyService()
 
-    @Published private(set) var isRegistered = false
+    // MARK: - Published Properties
 
-    var onHotkeyPressed: (() -> Void)?
+    @Published private(set) var hotkeys: [HotkeyType: HotkeyData] = [:]
+    @Published private(set) var registeredHotkeys: Set<HotkeyType> = []
 
-    private var hotkeyRef: EventHotKeyRef?
+    // MARK: - Callbacks
+
+    var onActivateApp: (() -> Void)?
+    var onTranslateSelection: (() -> Void)?
+    var onCaptureScreen: (() -> Void)?
+
+    // MARK: - Private Properties
+
+    private var hotkeyRefs: [HotkeyType: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
 
-    // 기본 단축키: ⌘+Shift+E
-    private let defaultKeyCode: UInt32 = UInt32(kVK_ANSI_E)
-    private let defaultModifiers: UInt32 = UInt32(cmdKey | shiftKey)
+    private let hotkeySignature = OSType(0x454C5148) // "ELQH"
 
-    private let hotkeyID = EventHotKeyID(signature: OSType(0x454C5148), id: 1) // "ELQH"
+    // MARK: - Initialization
 
     private init() {
+        loadAllHotkeys()
         setupEventHandler()
     }
 
     deinit {
-        unregisterHotkey()
+        unregisterAllHotkeys()
         removeEventHandler()
     }
 
     // MARK: - Public Methods
 
-    func registerHotkey(
-        keyCode: UInt32? = nil,
-        modifiers: UInt32? = nil
-    ) -> Bool {
-        guard !isRegistered else { return true }
+    /// 모든 단축키 로드
+    private func loadAllHotkeys() {
+        for type in HotkeyType.allCases {
+            hotkeys[type] = HotkeyData.load(for: type)
+        }
+    }
 
-        let key = keyCode ?? defaultKeyCode
-        let mods = modifiers ?? defaultModifiers
+    /// 모든 단축키 등록
+    func registerAllHotkeys() {
+        for type in HotkeyType.allCases {
+            registerHotkey(for: type)
+        }
+    }
+
+    /// 특정 타입의 단축키 등록
+    @discardableResult
+    func registerHotkey(for type: HotkeyType) -> Bool {
+        guard let hotkey = hotkeys[type] else { return false }
+
+        // 이미 등록되어 있으면 먼저 해제
+        if registeredHotkeys.contains(type) {
+            unregisterHotkey(for: type)
+        }
+
+        var hotkeyRef: EventHotKeyRef?
+        let hotkeyID = EventHotKeyID(signature: hotkeySignature, id: type.hotkeyID)
 
         let status = RegisterEventHotKey(
-            key,
-            mods,
+            hotkey.keyCode,
+            hotkey.modifiers,
             hotkeyID,
             GetApplicationEventTarget(),
             0,
             &hotkeyRef
         )
 
-        if status == noErr {
-            isRegistered = true
+        if status == noErr, let ref = hotkeyRef {
+            hotkeyRefs[type] = ref
+            registeredHotkeys.insert(type)
             return true
         }
 
         return false
     }
 
-    func unregisterHotkey() {
-        guard isRegistered, let ref = hotkeyRef else { return }
+    /// 특정 타입의 단축키 해제
+    func unregisterHotkey(for type: HotkeyType) {
+        guard registeredHotkeys.contains(type),
+              let ref = hotkeyRefs[type] else { return }
 
         UnregisterEventHotKey(ref)
-        hotkeyRef = nil
-        isRegistered = false
+        hotkeyRefs.removeValue(forKey: type)
+        registeredHotkeys.remove(type)
+    }
+
+    /// 모든 단축키 해제
+    func unregisterAllHotkeys() {
+        for type in HotkeyType.allCases {
+            unregisterHotkey(for: type)
+        }
+    }
+
+    /// 단축키 업데이트 및 재등록
+    @discardableResult
+    func updateHotkey(_ newHotkey: HotkeyData, for type: HotkeyType) -> Bool {
+        guard newHotkey.isValid else { return false }
+
+        // 기존 단축키 해제
+        unregisterHotkey(for: type)
+
+        // 새 단축키 저장
+        hotkeys[type] = newHotkey
+        newHotkey.save(for: type)
+
+        // 새 단축키 등록
+        return registerHotkey(for: type)
+    }
+
+    /// 특정 타입 기본값으로 리셋
+    @discardableResult
+    func resetToDefault(for type: HotkeyType) -> Bool {
+        HotkeyData.reset(for: type)
+        return updateHotkey(type.defaultHotkey, for: type)
+    }
+
+    /// 특정 타입의 단축키 표시 문자열
+    func displayString(for type: HotkeyType) -> String {
+        hotkeys[type]?.displayString ?? type.defaultHotkey.displayString
+    }
+
+    /// 특정 타입의 단축키 데이터
+    func hotkey(for type: HotkeyType) -> HotkeyData {
+        hotkeys[type] ?? type.defaultHotkey
     }
 
     // MARK: - Private Methods
@@ -87,10 +156,8 @@ final class HotkeyService: ObservableObject {
                 &hotkeyID
             )
 
-            if status == noErr && hotkeyID.id == service.hotkeyID.id {
-                DispatchQueue.main.async {
-                    service.onHotkeyPressed?()
-                }
+            if status == noErr {
+                service.handleHotkeyPressed(id: hotkeyID.id)
             }
 
             return noErr
@@ -108,6 +175,26 @@ final class HotkeyService: ObservableObject {
         )
     }
 
+    private func handleHotkeyPressed(id: UInt32) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+
+            for type in HotkeyType.allCases {
+                if type.hotkeyID == id {
+                    switch type {
+                    case .activateApp:
+                        self.onActivateApp?()
+                    case .translateSelection:
+                        self.onTranslateSelection?()
+                    case .captureScreen:
+                        self.onCaptureScreen?()
+                    }
+                    break
+                }
+            }
+        }
+    }
+
     private func removeEventHandler() {
         if let ref = eventHandlerRef {
             RemoveEventHandler(ref)
@@ -116,17 +203,45 @@ final class HotkeyService: ObservableObject {
     }
 }
 
-// MARK: - Convenience Extensions
+// MARK: - Legacy Compatibility
 
 extension HotkeyService {
-    /// 단축키 문자열 반환 (예: "⌘⇧E")
-    var hotkeyDisplayString: String {
-        "⌘⇧E"
+    /// 레거시 호환: 현재 활성화 단축키
+    var currentHotkey: HotkeyData {
+        hotkeys[.activateApp] ?? HotkeyType.activateApp.defaultHotkey
     }
 
-    /// 기본 단축키로 등록
+    /// 레거시 호환: 단축키 문자열 반환
+    var hotkeyDisplayString: String {
+        displayString(for: .activateApp)
+    }
+
+    /// 레거시 호환: 단축키 등록 여부
+    var isRegistered: Bool {
+        registeredHotkeys.contains(.activateApp)
+    }
+
+    /// 레거시 호환: 기본 단축키로 등록
     @discardableResult
-    func registerDefaultHotkey() -> Bool {
-        registerHotkey()
+    func registerHotkey() -> Bool {
+        registerHotkey(for: .activateApp)
+    }
+
+    /// 레거시 호환: 단축키 업데이트
+    @discardableResult
+    func updateHotkey(_ newHotkey: HotkeyData) -> Bool {
+        updateHotkey(newHotkey, for: .activateApp)
+    }
+
+    /// 레거시 호환: 기본값으로 리셋
+    @discardableResult
+    func resetToDefault() -> Bool {
+        resetToDefault(for: .activateApp)
+    }
+
+    /// 레거시 호환: onHotkeyPressed
+    var onHotkeyPressed: (() -> Void)? {
+        get { onActivateApp }
+        set { onActivateApp = newValue }
     }
 }

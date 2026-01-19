@@ -188,31 +188,57 @@ struct APISettingsView: View {
 // MARK: - Shortcuts Settings
 
 struct ShortcutsSettingsView: View {
-    @AppStorage("globalShortcut") private var globalShortcut = "⌘⇧E"
+    @State private var isRecordingMode = false
 
     var body: some View {
         Form {
+            // 글로벌 단축키 섹션
             Section {
-                HStack {
-                    Text("ELQ 활성화")
-                    Spacer()
-                    Text(globalShortcut)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.secondary.opacity(0.2))
-                        .cornerRadius(6)
-                        .foregroundStyle(.secondary)
+                ForEach(HotkeyType.allCases, id: \.self) { type in
+                    HotkeyRecorderView(for: type)
                 }
-
-                Text("단축키 커스터마이징 기능은 추후 업데이트 예정입니다.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             } header: {
                 Text("글로벌 단축키")
+            } footer: {
+                Text("글로벌 단축키는 다른 앱을 사용 중일 때도 동작합니다.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            // 앱 내부 단축키 섹션 (읽기 전용)
+            Section {
+                AppShortcutRow(name: "번역", shortcut: "⌘↩")
+                AppShortcutRow(name: "질문하기", shortcut: "⌘⇧↩")
+                AppShortcutRow(name: "대화 기록 삭제", shortcut: "⌘⌫")
+            } header: {
+                Text("앱 내부 단축키")
+            } footer: {
+                Text("앱 내부 단축키는 ELQ 윈도우가 활성화되어 있을 때만 동작합니다.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
         .padding()
+    }
+}
+
+/// 앱 내부 단축키 표시 행 (읽기 전용)
+struct AppShortcutRow: View {
+    let name: String
+    let shortcut: String
+
+    var body: some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text(shortcut)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.secondary.opacity(0.2))
+                .cornerRadius(6)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
