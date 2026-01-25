@@ -12,6 +12,12 @@ final class ChatViewModel {
 
     var messages: [Message] = []
     var inputText: String = ""
+    var lastOriginalText: String?
+    var lastTranslationText: String?
+    var lastGrammarExplanation: String?
+    var lastAlternativeSuggestions: String?
+    var lastVocabularyExplanation: String?
+    var hasRequestedFollowUp: Bool = false
     var isLoading: Bool = false
     var errorMessage: String?
 
@@ -19,6 +25,17 @@ final class ChatViewModel {
 
     private var aiService: (any AIService)?
     private var currentTask: Task<Void, Never>?
+
+    // MARK: - Session Management Properties
+
+    /// 현재 활성화된 번역 세션
+    var currentSession: TranslationSession?
+
+    /// 현재 세션이 이미 히스토리에 저장되었는지 여부
+    private var isCurrentSessionSaved: Bool = false
+
+    /// 히스토리 서비스 (세션 저장 및 로드)
+    private let historyService = HistoryService.shared
 
     // MARK: - AppStorage Keys
 
@@ -83,6 +100,10 @@ final class ChatViewModel {
         let textToTranslate = text ?? inputText
         guard !textToTranslate.isEmpty else { return }
 
+        lastOriginalText = textToTranslate
+        lastTranslationText = nil
+        resetFollowUpState()
+
         let rawSourceLanguage = UserDefaults.standard.string(forKey: StorageKeys.sourceLanguage) ?? "auto"
         let trimmedSourceLanguage = rawSourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
         let sourceLanguage = trimmedSourceLanguage.isEmpty ? "auto" : trimmedSourceLanguage
@@ -90,6 +111,11 @@ final class ChatViewModel {
         let rawTargetLanguage = UserDefaults.standard.string(forKey: StorageKeys.targetLanguage) ?? "en"
         let trimmedTargetLanguage = rawTargetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
         let targetLanguage = trimmedTargetLanguage.isEmpty ? "en" : trimmedTargetLanguage
+
+        // 새 세션 생성 또는 기존 세션에 메시지 추가
+        if currentSession == nil {
+            createNewSession(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        }
 
         addUserMessage(textToTranslate)
         clearInput()
@@ -100,7 +126,9 @@ final class ChatViewModel {
                 from: sourceLanguage,
                 to: targetLanguage
             )
+            self?.lastTranslationText = result
             await self?.addAssistantMessage(result)
+            await self?.saveCurrentSession()
         }
     }
 
@@ -117,6 +145,7 @@ final class ChatViewModel {
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
             await self.addAssistantMessage(result)
+            await self.saveCurrentSession()
         }
     }
 
@@ -130,6 +159,7 @@ final class ChatViewModel {
         performAsyncTask { [weak self] service in
             let result = try await service.explain(text: text)
             await self?.addAssistantMessage(result)
+            await self?.saveCurrentSession()
         }
     }
 
@@ -140,6 +170,11 @@ final class ChatViewModel {
         inputText = ""
         errorMessage = nil
         isLoading = false
+        currentSession = nil
+        isCurrentSessionSaved = false
+        lastOriginalText = nil
+        lastTranslationText = nil
+        resetFollowUpState()
     }
 
     /// 현재 진행 중인 요청을 취소합니다.
@@ -151,6 +186,140 @@ final class ChatViewModel {
     /// 에러 메시지를 지웁니다.
     func clearError() {
         errorMessage = nil
+    }
+
+    // MARK: - Follow-up Question Properties
+
+    /// 마지막 AI 응답 텍스트를 반환합니다.
+    var lastAssistantMessage: String? {
+        messages.last(where: { $0.role == .assistant })?.content
+    }
+
+    /// 후속 질문 버튼을 표시할지 여부
+    var canShowFollowUpButtons: Bool {
+        !isLoading && lastOriginalText != nil && lastTranslationText != nil && errorMessage == nil
+    }
+
+    /// 후속 질문 결과가 있는지 여부
+    var hasFollowUpResults: Bool {
+        lastGrammarExplanation != nil
+            || lastAlternativeSuggestions != nil
+            || lastVocabularyExplanation != nil
+    }
+
+    private enum FollowUpPromptPrefix {
+        static let grammar = "다음 문장의 문법 구조를 설명해주세요:"
+        static let alternatives = "다음 문장의 다른 표현 방법을 3-5개 알려주세요:"
+        static let vocabulary = "다음 문장의 주요 단어들의 의미를 설명해주세요:"
+    }
+
+    // MARK: - Follow-up Question Methods
+
+    /// 번역 결과의 문법을 설명합니다.
+    func explainGrammar() {
+        guard let originalText = lastOriginalText else { return }
+
+        hasRequestedFollowUp = true
+        let prompt = "\(FollowUpPromptPrefix.grammar)\n\n\"\(originalText)\""
+        addUserMessage(prompt)
+
+        performAsyncTask { [weak self] service in
+            guard let self else { return }
+            let result = try await service.chat(messages: self.messages)
+            self.lastGrammarExplanation = result
+            await self.addAssistantMessage(result)
+            await self.saveCurrentSession()
+        }
+    }
+
+    /// 같은 의미의 다른 표현들을 제시합니다.
+    func suggestAlternatives() {
+        guard let originalText = lastOriginalText else { return }
+
+        hasRequestedFollowUp = true
+        let prompt = "\(FollowUpPromptPrefix.alternatives)\n\n\"\(originalText)\""
+        addUserMessage(prompt)
+
+        performAsyncTask { [weak self] service in
+            guard let self else { return }
+            let result = try await service.chat(messages: self.messages)
+            self.lastAlternativeSuggestions = result
+            await self.addAssistantMessage(result)
+            await self.saveCurrentSession()
+        }
+    }
+
+    /// 주요 단어들의 의미를 설명합니다.
+    func explainVocabulary() {
+        guard let originalText = lastOriginalText else { return }
+
+        hasRequestedFollowUp = true
+        let prompt = "\(FollowUpPromptPrefix.vocabulary)\n\n\"\(originalText)\""
+        addUserMessage(prompt)
+
+        performAsyncTask { [weak self] service in
+            guard let self else { return }
+            let result = try await service.chat(messages: self.messages)
+            self.lastVocabularyExplanation = result
+            await self.addAssistantMessage(result)
+            await self.saveCurrentSession()
+        }
+    }
+
+    // MARK: - Session Management Methods
+
+    /// 새로운 번역 세션을 생성합니다.
+    /// - Parameters:
+    ///   - sourceLanguage: 원본 언어 코드
+    ///   - targetLanguage: 대상 언어 코드
+    func createNewSession(sourceLanguage: String = "auto", targetLanguage: String = "en") {
+        currentSession = TranslationSession(
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        )
+    }
+
+    /// 현재 세션을 HistoryService에 저장합니다.
+    @MainActor
+    func saveCurrentSession() async {
+        guard var session = currentSession else { return }
+
+        // 현재 메시지들을 세션에 동기화
+        session.messages = messages
+
+        // 세션이 비어있지 않은 경우에만 저장
+        guard !session.isEmpty else { return }
+
+        // 히스토리 서비스에 저장 (actor 호출)
+        do {
+            if isCurrentSessionSaved {
+                // 기존 세션 업데이트
+                try await historyService.updateSession(session)
+            } else {
+                // 새 세션 추가
+                try await historyService.addSession(session)
+                isCurrentSessionSaved = true
+            }
+            currentSession = session
+        } catch {
+            print("⚠️ Failed to save session: \(error)")
+        }
+    }
+
+    /// 기존 세션을 로드합니다.
+    /// - Parameter session: 로드할 번역 세션
+    func loadSession(_ session: TranslationSession) {
+        // 현재 진행 중인 작업 취소
+        cancelCurrentTask()
+
+        // 세션 설정
+        currentSession = session
+        messages = session.messages
+        inputText = ""
+        errorMessage = nil
+        isLoading = false
+        isCurrentSessionSaved = true  // 기존 세션이므로 이미 저장됨
+        restoreSessionState(from: session.messages)
     }
 
     // MARK: - Private Methods
@@ -168,6 +337,67 @@ final class ChatViewModel {
 
     private func clearInput() {
         inputText = ""
+    }
+
+    private func clearFollowUpResponses() {
+        lastGrammarExplanation = nil
+        lastAlternativeSuggestions = nil
+        lastVocabularyExplanation = nil
+    }
+
+    private func resetFollowUpState() {
+        hasRequestedFollowUp = false
+        clearFollowUpResponses()
+    }
+
+    private func isFollowUpPrompt(_ content: String) -> Bool {
+        content.hasPrefix(FollowUpPromptPrefix.grammar)
+            || content.hasPrefix(FollowUpPromptPrefix.alternatives)
+            || content.hasPrefix(FollowUpPromptPrefix.vocabulary)
+    }
+
+    private func restoreSessionState(from messages: [Message]) {
+        let latestOriginalIndex = messages.lastIndex(where: { message in
+            message.role == .user && !isFollowUpPrompt(message.content)
+        })
+
+        lastOriginalText = latestOriginalIndex.map { messages[$0].content }
+        lastTranslationText = nil
+        resetFollowUpState()
+
+        guard let latestOriginalIndex else { return }
+
+        if latestOriginalIndex + 1 < messages.count,
+           let translationMessage = messages[(latestOriginalIndex + 1)...].first(where: { $0.role == .assistant }) {
+            lastTranslationText = translationMessage.content
+        }
+
+        guard latestOriginalIndex < messages.count - 1 else { return }
+
+        for index in latestOriginalIndex..<(messages.count - 1) {
+            let message = messages[index]
+            let nextMessage = messages[index + 1]
+            guard message.role == .user, nextMessage.role == .assistant else { continue }
+
+            if message.content.hasPrefix(FollowUpPromptPrefix.grammar) {
+                lastGrammarExplanation = nextMessage.content
+            } else if message.content.hasPrefix(FollowUpPromptPrefix.alternatives) {
+                lastAlternativeSuggestions = nextMessage.content
+            } else if message.content.hasPrefix(FollowUpPromptPrefix.vocabulary) {
+                lastVocabularyExplanation = nextMessage.content
+            }
+        }
+
+        let followUpPromptExists: Bool
+        if latestOriginalIndex + 1 < messages.count {
+            followUpPromptExists = messages[(latestOriginalIndex + 1)...].contains { message in
+                message.role == .user && isFollowUpPrompt(message.content)
+            }
+        } else {
+            followUpPromptExists = false
+        }
+
+        hasRequestedFollowUp = followUpPromptExists || hasFollowUpResults
     }
 
     private func cancelCurrentTask() {

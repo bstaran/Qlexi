@@ -208,15 +208,25 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             mainWindow?.deminiaturize(nil)
         }
 
+        // 최상위 레벨 설정 및 표시
+        mainWindow?.level = .floating
         mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
     // MARK: - Menu Actions
 
-    @objc private func openMainWindow() {
+    @objc func openMainWindow() {
         if mainWindow == nil {
             mainWindow = makeMainWindow()
         }
+
+        // 최소화 상태면 복원
+        if mainWindow?.isMiniaturized == true {
+            mainWindow?.deminiaturize(nil)
+        }
+
+        // 최상위 레벨 설정 및 표시
+        mainWindow?.level = .floating
         mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -244,22 +254,54 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        if notification.object as? NSWindow === mainWindow {
+            mainWindow?.level = .floating
+        }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        if notification.object as? NSWindow === mainWindow {
+            mainWindow?.level = .normal
+        }
+    }
+
     // MARK: - Window Builders
 
     private func makeMainWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 600),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: NSRect(x: 0, y: 0, width: 1001, height: 450),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "ELQ"
+
+        // 글래스모피즘 효과를 위한 투명 배경 설정
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+
+        // 타이틀바를 콘텐츠 영역에 통합
+        window.styleMask.insert(.fullSizeContentView)
+
         window.contentViewController = NSHostingController(
             rootView: MainPopoverView(coordinator: mainWindowCoordinator)
         )
+
+        // 윈도우 크기 제한 설정
+        window.minSize = NSSize(width: 700, height: 350)
+        window.maxSize = NSSize(width: 1600, height: 1000)
+
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self
+
+        // 다른 앱보다 최상위에 표시
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+
         return window
     }
 
