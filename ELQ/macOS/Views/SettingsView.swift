@@ -37,7 +37,7 @@ struct SettingsView: View {
                 }
                 .tag(Tabs.shortcuts)
         }
-        .frame(width: 450, height: 300)
+        .frame(width: 450, height: 400)
     }
 }
 
@@ -78,33 +78,10 @@ struct GeneralSettingsView: View {
 
 struct APISettingsView: View {
     @AppStorage("apiProvider") private var selectedProvider = AIProvider.claude.rawValue
-    @AppStorage("apiKey") private var apiKey = ""
-    @AppStorage("modelName") private var modelName = "claude-sonnet-4-20250514"
-
-    @State private var showAPIKey = false
+    @State private var settingsTabProvider: AIProvider = .claude
 
     private var currentProvider: AIProvider {
         AIProvider(rawValue: selectedProvider) ?? .claude
-    }
-
-    private var availableModels: [String] {
-        switch currentProvider {
-        case .claude:
-            return [
-                "claude-sonnet-4-20250514",
-                "claude-3-5-sonnet-20241022",
-                "claude-3-5-haiku-20241022"
-            ]
-        case .openai:
-            return [
-                "gpt-4o",
-                "gpt-4o-mini"
-            ]
-        case .gemini:
-            return [
-                "gemini-2.5-flash-lite"
-            ]
-        }
     }
 
     var body: some View {
@@ -117,70 +94,291 @@ struct APISettingsView: View {
                 }
                 .pickerStyle(.segmented)
             } header: {
-                Text("API 제공자 선택")
-            }
-
-            Section {
-                Picker("모델", selection: $modelName) {
-                    ForEach(availableModels, id: \.self) { model in
-                        Text(model).tag(model)
-                    }
-                }
-                .pickerStyle(.menu)
-            } header: {
-                Text("모델 선택")
+                Text("번역에 사용할 Provider")
             } footer: {
-                Text("제공자에 따라 선택 가능한 모델이 달라집니다.")
+                Text("선택한 Provider를 번역에 사용합니다. 아래에서 모든 Provider 설정을 관리하세요.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Section {
+                Picker("설정 관리", selection: $settingsTabProvider) {
+                    ForEach(AIProvider.allCases) { provider in
+                        Text(provider.displayName).tag(provider)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                ProviderSettingsSection(
+                    provider: settingsTabProvider,
+                    isActive: settingsTabProvider == currentProvider
+                )
+            } header: {
                 HStack {
-                    if showAPIKey {
-                        TextField("\(currentProvider.displayName) API Key", text: $apiKey)
-                            .textFieldStyle(.roundedBorder)
-                    } else {
-                        SecureField("\(currentProvider.displayName) API Key", text: $apiKey)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    Button {
-                        showAPIKey.toggle()
-                    } label: {
-                        Image(systemName: showAPIKey ? "eye.slash" : "eye")
-                    }
-                    .buttonStyle(.borderless)
+                    Image(systemName: "gear")
+                    Text("Provider 세부 설정")
                 }
-            } header: {
-                Text("API 키")
-            } footer: {
-                Text("API 키는 로컬에 안전하게 저장됩니다.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
         .padding()
         .onAppear {
-            normalizeModelName()
+            settingsTabProvider = currentProvider
         }
         .onChange(of: selectedProvider) { _, _ in
-            normalizeModelName()
+            settingsTabProvider = currentProvider
+        }
+    }
+}
+
+// MARK: - Provider Settings Section
+
+struct ProviderSettingsSection: View {
+    let provider: AIProvider
+    let isActive: Bool
+
+    @State private var apiKey = ""
+    @State private var modelName = ""
+    @State private var customBaseURL = ""
+    @State private var showAPIKey = false
+    @State private var availableModels: [String] = []
+    @State private var isLoadingModels = false
+    @State private var modelLoadError: String?
+    @State private var modelFetchTask: Task<Void, Never>?
+
+    private var apiKeyPlaceholder: String {
+        if provider == .ollama {
+            return "API Key (선택적 - 원격 서버용)"
+        } else {
+            return "\(provider.displayName) API Key"
+        }
+    }
+
+    private var apiKeyFooter: String {
+        if provider == .ollama {
+            return "로컬 Ollama 사용 시 API 키를 비워두세요. API 키는 로컬에 안전하게 저장되며 제공자별로 분리됩니다."
+        } else {
+            return "API 키는 로컬에 안전하게 저장되며 제공자별로 분리됩니다."
+        }
+    }
+
+    private var trimmedAPIKey: String {
+        apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var requiresAPIKey: Bool {
+        provider != .ollama
+    }
+
+    private var canFetchModels: Bool {
+        if requiresAPIKey {
+            return trimmedAPIKey.isEmpty == false
+        }
+        return true
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Group {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        if showAPIKey {
+                            TextField(apiKeyPlaceholder, text: $apiKey)
+                                .textFieldStyle(.roundedBorder)
+                        } else {
+                            SecureField(apiKeyPlaceholder, text: $apiKey)
+                                .textFieldStyle(.roundedBorder)
+                        }
+                        Button {
+                            showAPIKey.toggle()
+                        } label: {
+                            Image(systemName: showAPIKey ? "eye.slash" : "eye")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                    Text(apiKeyFooter)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if canFetchModels == false {
+                        Text("\(provider.displayName) API 키를 입력하면 모델 목록을 불러올 수 있습니다.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        HStack {
+                            if isLoadingModels {
+                                HStack(spacing: 8) {
+                                    ProgressView()
+                                        .scaleEffect(0.8)
+                                    Text("모델 목록 불러오는 중…")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } else {
+                                if availableModels.isEmpty {
+                                    TextField("모델 ID", text: $modelName)
+                                        .textFieldStyle(.roundedBorder)
+                                } else {
+                                    Picker("모델", selection: $modelName) {
+                                        ForEach(availableModels, id: \.self) { model in
+                                            Text(model).tag(model)
+                                        }
+                                    }
+                                    .pickerStyle(.menu)
+                                }
+                            }
+                            Spacer()
+                            Button("새로고침") {
+                                fetchModels()
+                            }
+                            .buttonStyle(.link)
+                            .disabled(isLoadingModels || canFetchModels == false)
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("제공자에 따라 선택 가능한 모델이 달라집니다.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let modelLoadError {
+                                Text(modelLoadError)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+
+                if provider == .ollama {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("http://localhost:11434", text: $customBaseURL)
+                            .textFieldStyle(.roundedBorder)
+                        Text("로컬 Ollama는 기본값 사용, 원격 서버는 URL 입력")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if isActive {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                        Text("현재 번역에 사용 중")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 4)
+                }
+            }
+        }
+        .onAppear {
+            loadProviderSettings()
+        }
+        .onChange(of: provider) { _, _ in
+            loadProviderSettings()
+        }
+        .onChange(of: apiKey) { _, newValue in
+            ProviderSettingsStore.setApiKey(newValue, for: provider)
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if requiresAPIKey, trimmed.isEmpty {
+                clearModelListState()
+            }
+        }
+        .onChange(of: modelName) { _, newValue in
+            ProviderSettingsStore.setModelName(newValue, for: provider)
+        }
+        .onChange(of: customBaseURL) { _, newValue in
+            ProviderSettingsStore.setCustomBaseURL(newValue, for: provider)
+        }
+    }
+
+    private func loadProviderSettings() {
+        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
+        apiKey = ProviderSettingsStore.apiKey(for: provider)
+        modelName = ProviderSettingsStore.modelName(for: provider) ?? ""
+        customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+        if canFetchModels {
+            fetchModels()
+        } else {
+            clearModelListState()
         }
     }
 
     private func normalizeModelName() {
         let trimmed = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let models = availableModels
-
-        guard !models.isEmpty else {
+        guard availableModels.isEmpty == false else {
+            if trimmed != modelName {
+                modelName = trimmed
+            }
             return
         }
 
-        if trimmed.isEmpty || !models.contains(trimmed) {
-            modelName = models[0]
+        if trimmed.isEmpty || !availableModels.contains(trimmed) {
+            modelName = availableModels[0]
         } else if trimmed != modelName {
             modelName = trimmed
+        }
+    }
+
+    private func clearModelListState() {
+        modelFetchTask?.cancel()
+        availableModels = []
+        isLoadingModels = false
+        modelLoadError = nil
+    }
+
+    private func fetchModels() {
+        modelFetchTask?.cancel()
+        let currentProvider = provider
+        let apiKeyValue = trimmedAPIKey
+        let customBaseURLValue = customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let customURL = customBaseURLValue.isEmpty ? nil : URL(string: customBaseURLValue)
+
+        if currentProvider != .ollama, apiKeyValue.isEmpty {
+            clearModelListState()
+            return
+        }
+
+        isLoadingModels = true
+        modelLoadError = nil
+        availableModels = []
+
+        if currentProvider == .ollama, customBaseURLValue.isEmpty == false, customURL == nil {
+            isLoadingModels = false
+            modelLoadError = "유효하지 않은 Base URL입니다."
+            return
+        }
+
+        modelFetchTask = Task {
+            do {
+                let models = try await ModelListService.fetchModels(
+                    provider: currentProvider,
+                    apiKey: apiKeyValue,
+                    customBaseURL: customURL
+                )
+                if Task.isCancelled { return }
+                let uniqueModels = Array(Set(models)).sorted { lhs, rhs in
+                    lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
+                }
+                await MainActor.run {
+                    guard currentProvider == provider else { return }
+                    availableModels = uniqueModels
+                    isLoadingModels = false
+                    normalizeModelName()
+                    if availableModels.isEmpty {
+                        modelLoadError = "사용 가능한 모델이 없습니다."
+                    }
+                }
+            } catch {
+                if Task.isCancelled { return }
+                await MainActor.run {
+                    guard currentProvider == provider else { return }
+                    isLoadingModels = false
+                    availableModels = []
+                    modelLoadError = (error as? LocalizedError)?.errorDescription ?? "모델 목록을 불러오지 못했습니다."
+                }
+            }
         }
     }
 }

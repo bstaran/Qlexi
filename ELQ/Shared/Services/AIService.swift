@@ -7,16 +7,20 @@ import Foundation
 
 // MARK: - AI Provider
 
-enum AIProvider: String, CaseIterable, Codable {
+enum AIProvider: String, CaseIterable, Codable, Identifiable {
     case claude
     case openai
     case gemini
+    case ollama
+
+    var id: String { rawValue }
 
     var displayName: String {
         switch self {
         case .claude: return "Claude"
         case .openai: return "OpenAI"
         case .gemini: return "Gemini"
+        case .ollama: return "Ollama"
         }
     }
 
@@ -28,6 +32,8 @@ enum AIProvider: String, CaseIterable, Codable {
             return URL(string: "https://api.openai.com/v1")!
         case .gemini:
             return URL(string: "https://generativelanguage.googleapis.com/v1beta")!
+        case .ollama:
+            return URL(string: "http://localhost:11434")!
         }
     }
 }
@@ -104,19 +110,22 @@ struct AIServiceConfiguration {
     let model: String?
     let maxTokens: Int
     let temperature: Double
+    let customBaseURL: URL?
 
     init(
         apiKey: String,
         provider: AIProvider,
         model: String? = nil,
         maxTokens: Int = 4096,
-        temperature: Double = 0.7
+        temperature: Double = 0.7,
+        customBaseURL: URL? = nil
     ) {
         self.apiKey = apiKey
         self.provider = provider
         self.model = model
         self.maxTokens = maxTokens
         self.temperature = temperature
+        self.customBaseURL = customBaseURL
     }
 
     var defaultModel: String {
@@ -130,7 +139,13 @@ struct AIServiceConfiguration {
             return "gpt-4o"
         case .gemini:
             return "gemini-2.5-flash-lite"
+        case .ollama:
+            return "llama2"
         }
+    }
+
+    var effectiveBaseURL: URL {
+        return customBaseURL ?? provider.baseURL
     }
 }
 
@@ -145,20 +160,53 @@ enum AIServiceFactory {
             return OpenAIService(configuration: configuration)
         case .gemini:
             return GeminiService(configuration: configuration)
+        case .ollama:
+            return OllamaService(configuration: configuration)
         }
     }
 }
 
-private func translationPrompt(sourceLanguage: String, targetLanguage: String) -> String {
+private func translationPrompt(sourceLanguage: String, targetLanguage: String, text: String) -> String {
     let trimmedSource = sourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
     let trimmedTarget = targetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
-    let target = trimmedTarget.isEmpty ? "en" : trimmedTarget
+    let normalizedSource = trimmedSource.lowercased()
+    let normalizedTarget = trimmedTarget.lowercased()
 
-    if trimmedSource.isEmpty || trimmedSource.lowercased() == "auto" {
-        return "You are a professional translator. Detect the source language and translate the given text to \(target). Only output the translation without any explanation."
+    let sourceCode = (normalizedSource.isEmpty || normalizedSource == "auto") ? "auto" : trimmedSource
+    let targetCode = normalizedTarget.isEmpty ? "en" : trimmedTarget
+
+    func languageName(for code: String) -> String {
+        switch code.lowercased() {
+        case "auto":
+            return "auto-detected language"
+        case "ko":
+            return "Korean"
+        case "en":
+            return "English"
+        case "ja":
+            return "Japanese"
+        case "zh-hans":
+            return "Chinese (Simplified)"
+        case "es":
+            return "Spanish"
+        case "fr":
+            return "French"
+        case "de":
+            return "German"
+        default:
+            return code
+        }
     }
 
-    return "You are a professional translator. Translate the given text from \(trimmedSource) to \(target). Only output the translation without any explanation."
+    let sourceName = languageName(for: sourceCode)
+    let targetName = languageName(for: targetCode)
+
+    return """
+You are a professional \(sourceName) (\(sourceCode)) to \(targetName) (\(targetCode)) translator. Your goal is to accurately convey the meaning and nuances of the original \(sourceName) text while adhering to \(targetName) grammar, vocabulary, and cultural sensitivities.
+Produce only the \(targetName) translation, without any additional explanations or commentary. Please translate the following \(sourceName) text into \(targetName):
+
+\(text)
+"""
 }
 
 // MARK: - Claude Service Implementation
@@ -174,10 +222,9 @@ actor ClaudeService: AIService {
     }
 
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
-        let systemPrompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
         let messages = [
-            Message(role: .system, content: systemPrompt),
-            Message(role: .user, content: text)
+            Message(role: .user, content: prompt)
         ]
         return try await chat(messages: messages)
     }
@@ -273,10 +320,9 @@ actor OpenAIService: AIService {
     }
 
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
-        let systemPrompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
         let messages = [
-            Message(role: .system, content: systemPrompt),
-            Message(role: .user, content: text)
+            Message(role: .user, content: prompt)
         ]
         return try await chat(messages: messages)
     }
@@ -370,10 +416,9 @@ actor GeminiService: AIService {
     }
 
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
-        let systemPrompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
         let messages = [
-            Message(role: .system, content: systemPrompt),
-            Message(role: .user, content: text)
+            Message(role: .user, content: prompt)
         ]
         return try await chat(messages: messages)
     }
@@ -506,5 +551,137 @@ actor GeminiService: AIService {
         } catch {
             throw AIServiceError.decodingError(error)
         }
+    }
+}
+
+// MARK: - Ollama Service Implementation
+
+actor OllamaService: AIService {
+    let provider: AIProvider = .ollama
+    private let configuration: AIServiceConfiguration
+    private let session: URLSession
+
+    init(configuration: AIServiceConfiguration) {
+        self.configuration = configuration
+        self.session = URLSession.shared
+    }
+
+    func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        let messages = [
+            Message(role: .user, content: prompt)
+        ]
+        return try await chat(messages: messages)
+    }
+
+    func explain(text: String) async throws -> String {
+        let systemPrompt = "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+        let messages = [
+            Message(role: .system, content: systemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chat(messages: messages)
+    }
+
+    func chat(messages: [Message]) async throws -> String {
+        let baseURL = configuration.effectiveBaseURL
+        let endpoint = baseURL.appendingPathComponent("v1/chat/completions")
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let trimmedAPIKey = configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedAPIKey.isEmpty {
+            request.setValue("Bearer \(trimmedAPIKey)", forHTTPHeaderField: "Authorization")
+        }
+
+        let requestBody = OllamaRequest(
+            model: configuration.defaultModel,
+            messages: messages.map { message in
+                OllamaRequest.Message(
+                    role: message.role.rawValue,
+                    content: message.content
+                )
+            },
+            temperature: configuration.temperature,
+            max_tokens: configuration.maxTokens
+        )
+
+        do {
+            request.httpBody = try JSONEncoder().encode(requestBody)
+        } catch {
+            throw AIServiceError.encodingError
+        }
+
+        let (data, response) = try await session.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIServiceError.invalidResponse
+        }
+
+        switch httpResponse.statusCode {
+        case 200:
+            do {
+                let ollamaResponse = try JSONDecoder().decode(OllamaResponse.self, from: data)
+                guard let firstChoice = ollamaResponse.choices.first,
+                      let content = firstChoice.message.content,
+                      !content.isEmpty else {
+                    throw AIServiceError.invalidResponse
+                }
+                return content
+            } catch {
+                throw AIServiceError.decodingError(error)
+            }
+
+        case 401:
+            throw AIServiceError.invalidAPIKey
+
+        case 429:
+            throw AIServiceError.rateLimitExceeded
+
+        case 500...599:
+            throw AIServiceError.serverError(
+                statusCode: httpResponse.statusCode,
+                message: "Ollama 서버에서 오류가 발생했습니다. 서버가 실행 중인지 확인해주세요."
+            )
+
+        default:
+            throw AIServiceError.serverError(
+                statusCode: httpResponse.statusCode,
+                message: "알 수 없는 오류가 발생했습니다."
+            )
+        }
+    }
+
+    private struct OllamaRequest: Encodable {
+        struct Message: Encodable {
+            let role: String
+            let content: String
+        }
+
+        let model: String
+        let messages: [Message]
+        let temperature: Double
+        let max_tokens: Int
+
+        enum CodingKeys: String, CodingKey {
+            case model
+            case messages
+            case temperature
+            case max_tokens
+        }
+    }
+
+    private struct OllamaResponse: Decodable {
+        struct Choice: Decodable {
+            struct Message: Decodable {
+                let role: String
+                let content: String?
+            }
+            let message: Message
+        }
+
+        let choices: [Choice]
     }
 }

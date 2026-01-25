@@ -7,6 +7,7 @@ struct AppSettings: Codable {
     var targetLanguage: String
     var autoStart: Bool
     var modelName: String
+    var customBaseURL: String?
 
     init(
         apiProvider: AIProvider = .claude,
@@ -14,7 +15,8 @@ struct AppSettings: Codable {
         sourceLanguage: String = "auto",
         targetLanguage: String = "ko",
         autoStart: Bool = false,
-        modelName: String = "claude-sonnet-4-20250514"
+        modelName: String = "claude-sonnet-4-20250514",
+        customBaseURL: String? = nil
     ) {
         self.apiProvider = apiProvider
         self.apiKey = apiKey
@@ -22,6 +24,7 @@ struct AppSettings: Codable {
         self.targetLanguage = targetLanguage
         self.autoStart = autoStart
         self.modelName = modelName
+        self.customBaseURL = customBaseURL
     }
 
     static let `default` = AppSettings()

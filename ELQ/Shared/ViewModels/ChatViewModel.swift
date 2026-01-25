@@ -23,11 +23,9 @@ final class ChatViewModel {
     // MARK: - AppStorage Keys
 
     private enum StorageKeys {
-        static let apiKey = "apiKey"
         static let provider = "apiProvider"
         static let sourceLanguage = "sourceLanguage"
         static let targetLanguage = "targetLanguage"
-        static let modelName = "modelName"
     }
 
     // MARK: - Initialization
@@ -40,15 +38,19 @@ final class ChatViewModel {
 
     /// API 설정이 변경되었을 때 AI 서비스를 새로고침합니다.
     func refreshAIService() {
-        let rawApiKey = UserDefaults.standard.string(forKey: StorageKeys.apiKey) ?? ""
-        let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawModelName = UserDefaults.standard.string(forKey: StorageKeys.modelName)
-        let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
         let providerString = UserDefaults.standard.string(forKey: StorageKeys.provider) ?? AIProvider.claude.rawValue
         let provider = AIProvider(rawValue: providerString) ?? .claude
+        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
+        let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
+        let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawModelName = ProviderSettingsStore.modelName(for: provider)
+        let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
+        let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+        let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
 
-        guard !apiKey.isEmpty else {
+        if provider != .ollama && apiKey.isEmpty {
             aiService = nil
             return
         }
@@ -56,9 +58,23 @@ final class ChatViewModel {
         let configuration = AIServiceConfiguration(
             apiKey: apiKey,
             provider: provider,
-            model: modelName
+            model: modelName,
+            customBaseURL: customBaseURL
         )
         aiService = AIServiceFactory.create(configuration: configuration)
+    }
+
+    /// 사용자가 입력한 Custom Base URL을 검증합니다.
+    /// - Parameter urlString: 검증할 URL 문자열
+    /// - Returns: 유효한 URL이면 URL 객체 반환, 그렇지 않으면 nil
+    private func validateCustomBaseURL(_ urlString: String) -> URL? {
+        guard let url = URL(string: urlString),
+              let scheme = url.scheme,
+              ["http", "https"].contains(scheme),
+              url.host != nil else {
+            return nil
+        }
+        return url
     }
 
     /// 텍스트를 번역합니다.
