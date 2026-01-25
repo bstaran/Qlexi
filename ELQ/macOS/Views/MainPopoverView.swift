@@ -13,6 +13,7 @@ struct MainPopoverView: View {
     @State private var coordinator: MainWindowCoordinator
     @State private var isHistoryPanelOpen = false
     @State private var historyViewModel = HistoryViewModel()
+    @State private var isHoveringOutput = false
     @AppStorage("sourceLanguage") private var sourceLanguage = "auto"
     @AppStorage("targetLanguage") private var targetLanguage = "en"
 
@@ -23,66 +24,134 @@ struct MainPopoverView: View {
     private struct LanguageOption: Identifiable {
         let id: String
         let label: String
+        let shortLabel: String
+
+        init(id: String, label: String, shortLabel: String? = nil) {
+            self.id = id
+            self.label = label
+            self.shortLabel = shortLabel ?? label
+        }
     }
 
     private let sourceLanguageOptions: [LanguageOption] = [
-        LanguageOption(id: "auto", label: "자동 감지"),
-        LanguageOption(id: "ko", label: "한국어"),
-        LanguageOption(id: "en", label: "영어"),
-        LanguageOption(id: "ja", label: "일본어"),
-        LanguageOption(id: "zh-Hans", label: "중국어(간체)"),
-        LanguageOption(id: "es", label: "스페인어"),
-        LanguageOption(id: "fr", label: "프랑스어"),
-        LanguageOption(id: "de", label: "독일어")
+        LanguageOption(id: "auto", label: "Auto Detect", shortLabel: "Auto"),
+        LanguageOption(id: "ko", label: "Korean", shortLabel: "Korean"),
+        LanguageOption(id: "en", label: "English", shortLabel: "English"),
+        LanguageOption(id: "ja", label: "Japanese", shortLabel: "Japanese"),
+        LanguageOption(id: "zh-Hans", label: "Chinese (Simplified)", shortLabel: "Chinese"),
+        LanguageOption(id: "es", label: "Spanish", shortLabel: "Spanish"),
+        LanguageOption(id: "fr", label: "French", shortLabel: "French"),
+        LanguageOption(id: "de", label: "German", shortLabel: "German")
     ]
 
     private let targetLanguageOptions: [LanguageOption] = [
-        LanguageOption(id: "ko", label: "한국어"),
-        LanguageOption(id: "en", label: "영어"),
-        LanguageOption(id: "ja", label: "일본어"),
-        LanguageOption(id: "zh-Hans", label: "중국어(간체)"),
-        LanguageOption(id: "es", label: "스페인어"),
-        LanguageOption(id: "fr", label: "프랑스어"),
-        LanguageOption(id: "de", label: "독일어")
+        LanguageOption(id: "ko", label: "Korean", shortLabel: "Korean"),
+        LanguageOption(id: "en", label: "English", shortLabel: "English"),
+        LanguageOption(id: "ja", label: "Japanese", shortLabel: "Japanese"),
+        LanguageOption(id: "zh-Hans", label: "Chinese (Simplified)", shortLabel: "Chinese"),
+        LanguageOption(id: "es", label: "Spanish", shortLabel: "Spanish"),
+        LanguageOption(id: "fr", label: "French", shortLabel: "French"),
+        LanguageOption(id: "de", label: "German", shortLabel: "German")
     ]
 
-    var body: some View {
-        ZStack {
-            // Glow 배경 효과
-            GlowBackgroundView()
+    private enum Layout {
+        static let historyPanelWidth: CGFloat = 400
+        static let mainContentMinWidth: CGFloat = 740
+        static let inlineHistoryMinWidth: CGFloat = historyPanelWidth + mainContentMinWidth
+        static let headerVerticalPadding: CGFloat = 12  // 상하 균일 패딩
+        static let headerLeadingPadding: CGFloat = 16   // 신호등 버튼 없으므로 축소
+        static let headerTrailingPadding: CGFloat = 16  // 우측 패딩
+        static let headerLanguageSpacing: CGFloat = 12
+    }
 
-            // 메인 콘텐츠 (History 패널 + 메인 콘텐츠)
-            HStack(spacing: 0) {
-                // History 사이드 패널
-                if isHistoryPanelOpen {
-                    HistoryPanelView(
-                        isPresented: $isHistoryPanelOpen,
-                        historyViewModel: historyViewModel,
-                        onSelectSession: { session in
-                            viewModel.loadSession(session)
-                            inputText = viewModel.lastOriginalText ?? ""
-                        }
-                    )
-                    .frame(width: 300)
-                    .transition(.move(edge: .leading))
+    private struct LanguageMenuButton: View {
+        let options: [LanguageOption]
+        @Binding var selection: String
+        let isPrimary: Bool
 
-                    Rectangle()
-                        .fill(GlassTheme.dividerColor)
-                        .frame(width: 1)
+        @State private var isMenuPresented = false
+        @State private var hoveredOptionID: String?
+
+        var body: some View {
+            Button(action: { isMenuPresented.toggle() }) {
+                HStack(spacing: 4) {
+                    Text(currentLabel)
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundColor(isPrimary ? GlassTheme.primaryColor : GlassTheme.textSecondary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(isPrimary ? GlassTheme.primaryColor : GlassTheme.textTertiary)
                 }
-
-                // 기존 메인 콘텐츠
-                mainContent
-                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.plain)
+            .popover(isPresented: $isMenuPresented, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(options) { option in
+                        Button(action: {
+                            selection = option.id
+                            isMenuPresented = false
+                        }) {
+                            HStack(spacing: 8) {
+                                Text(option.label)
+                                    .font(.system(size: 12, weight: option.id == selection ? .semibold : .regular))
+                                    .foregroundColor(GlassTheme.textPrimary)
+                                Spacer(minLength: 8)
+                                if option.id == selection {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundColor(GlassTheme.primaryColor)
+                                }
+                            }
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(hoveredOptionID == option.id ? GlassTheme.buttonSecondaryHover : Color.clear)
+                            .cornerRadius(6)
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            hoveredOptionID = hovering ? option.id : nil
+                        }
+                    }
+                }
+                .padding(8)
+                .frame(minWidth: 180)
+                .background(GlassTheme.glassPanelBackground)
+            }
+        }
+
+        private var currentLabel: String {
+            options.first { $0.id == selection }?.shortLabel.uppercased() ?? "SELECT"
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let showsInlineHistory = proxy.size.width >= Layout.inlineHistoryMinWidth
+
+            ZStack {
+                GlowBackgroundView()
+
+                if showsInlineHistory {
+                    inlineLayout
+                } else {
+                    mainContent
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    if isHistoryPanelOpen {
+                        historyOverlay
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeInOut(duration: 0.3), value: isHistoryPanelOpen)
         }
-        .frame(minWidth: 700, minHeight: 350)
+        .frame(minWidth: 750, minHeight: 400)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .darkGlassBackground()
         .overlay(
-            // 하단, 좌우 테두리만 (상단은 타이틀바와 연결)
             VStack(spacing: 0) {
                 Spacer()
                 Rectangle()
@@ -102,6 +171,9 @@ struct MainPopoverView: View {
             }
         )
         .ignoresSafeArea()
+        .onExitCommand {
+            NSApplication.shared.keyWindow?.close()
+        }
         .onAppear {
             viewModel.refreshAIService()
             normalizeLanguageSelection()
@@ -112,57 +184,354 @@ struct MainPopoverView: View {
         }
     }
 
+    private var inlineLayout: some View {
+        HStack(spacing: 0) {
+            if isHistoryPanelOpen {
+                historyPanel
+                    .transition(.move(edge: .leading))
+
+                Rectangle()
+                    .fill(GlassTheme.dividerColor)
+                    .frame(width: 1)
+            }
+
+            mainContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var historyPanel: some View {
+        HistoryPanelView(
+            isPresented: $isHistoryPanelOpen,
+            historyViewModel: historyViewModel,
+            onSelectSession: { session in
+                viewModel.loadSession(session)
+                inputText = viewModel.lastOriginalText ?? ""
+            }
+        )
+        .frame(width: Layout.historyPanelWidth)
+    }
+
+    private var historyOverlay: some View {
+        ZStack(alignment: .leading) {
+            Color.black.opacity(0.2)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    isHistoryPanelOpen = false
+                }
+
+            historyPanel
+        }
+        .transition(.move(edge: .leading))
+    }
+
     // MARK: - Main Content
     private var mainContent: some View {
         VStack(spacing: 0) {
-            // 상단 헤더 (트래픽 라이트 버튼 영역 포함)
             headerView
 
-            // 구분선
             Rectangle()
                 .fill(GlassTheme.dividerColor)
                 .frame(height: 1)
 
-            // 메인 콘텐츠 영역 (좌우 분리)
             HStack(spacing: 0) {
-                // 왼쪽: 입력 영역
                 inputPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // 구분선
                 Rectangle()
                     .fill(GlassTheme.dividerColor)
                     .frame(width: 1)
 
-                // 오른쪽: 출력 영역
                 outputPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black.opacity(0.1))
+                    .background(GlassTheme.outputBackground)
 
-                // 구분선
                 Rectangle()
                     .fill(GlassTheme.dividerColor)
                     .frame(width: 1)
 
-                // 오른쪽: 설명 영역
-                explanationPane
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black.opacity(0.1))
+                insightsPane
+                    .frame(width: 220)
+                    .background(GlassTheme.insightsBackground)
             }
 
-            // 구분선
             Rectangle()
                 .fill(GlassTheme.dividerColor)
                 .frame(height: 1)
 
-            // 하단 푸터
             footerView
         }
     }
 
-    // MARK: - Header View
+    // MARK: - Header View (Stitch Design)
     private var headerView: some View {
         HStack {
+            // Left: Language selection
+            HStack(spacing: Layout.headerLanguageSpacing) {
+                LanguageMenuButton(options: sourceLanguageOptions, selection: $sourceLanguage, isPrimary: false)
+
+                Button(action: swapLanguages) {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 12))
+                        .foregroundColor(GlassTheme.textTertiary)
+                        .frame(width: 24, height: 24)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Swap languages")
+
+                LanguageMenuButton(options: targetLanguageOptions, selection: $targetLanguage, isPrimary: true)
+            }
+
+            Spacer()
+
+            // Right: Icon buttons
+            HStack(spacing: 12) {
+                HeaderIconButton(icon: "clock.arrow.circlepath", action: { isHistoryPanelOpen.toggle() })
+                    .help("History")
+                HeaderIconButton(icon: "star")
+                    .help("Saved")
+
+                Rectangle()
+                    .fill(GlassTheme.dividerColor)
+                    .frame(width: 1, height: 16)
+
+                HeaderIconButton(icon: "gear", action: openSettings)
+                    .help("Settings")
+            }
+        }
+        .padding(.leading, Layout.headerLeadingPadding)
+        .padding(.trailing, Layout.headerTrailingPadding)
+        .padding(.vertical, Layout.headerVerticalPadding)
+        .background(Color.clear)
+    }
+
+    // MARK: - Swap Languages
+    private func swapLanguages() {
+        guard sourceLanguage != "auto" else { return }
+        let temp = sourceLanguage
+        sourceLanguage = targetLanguage
+        targetLanguage = temp
+    }
+
+    // MARK: - Input Pane (Left)
+    private var inputPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $inputText)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(GlassTheme.textPrimary)
+                    .scrollContentBackground(.hidden)
+                    .background(Color.clear)
+                    .padding(4)
+
+                if inputText.isEmpty {
+                    Text("Type or paste text to translate...")
+                        .font(.system(size: 15))
+                        .foregroundColor(GlassTheme.textPlaceholder)
+                        .padding(.top, 12)
+                        .padding(.leading, 8)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            HStack {
+                Text("\(inputText.count) / 2000")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(GlassTheme.textTertiary)
+                Spacer()
+                Button(action: {}) {
+                    Image(systemName: "mic")
+                        .font(.system(size: 14))
+                        .foregroundColor(GlassTheme.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Voice input")
+            }
+            .padding(.top, 8)
+        }
+        .padding(16)
+    }
+
+    // MARK: - Output Pane (Center)
+    private var outputPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topTrailing) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let lastTranslationText = viewModel.lastTranslationText {
+                            Text(lastTranslationText)
+                                .font(.system(size: 15))
+                                .foregroundColor(GlassTheme.primaryColor)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        } else if viewModel.isLoading {
+                            HStack {
+                                ProgressView()
+                                    .scaleEffect(0.7)
+                                    .tint(GlassTheme.primaryColor)
+                                Text("Translating...")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(GlassTheme.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        } else if let errorMessage = viewModel.errorMessage {
+                            Text(errorMessage)
+                                .font(.system(size: 13))
+                                .foregroundColor(.red.opacity(0.8))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Text("Translation will appear here...")
+                                .font(.system(size: 15))
+                                .foregroundColor(GlassTheme.textPlaceholder)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(4)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if viewModel.lastTranslationText != nil {
+                    HStack(spacing: 4) {
+                        GlassIconButton(icon: "doc.on.doc", action: copyTranslation)
+                            .help("Copy")
+                        GlassIconButton(icon: "speaker.wave.2", action: {})
+                            .help("Speak")
+                    }
+                    .padding(8)
+                    .opacity(isHoveringOutput ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.15), value: isHoveringOutput)
+                }
+            }
+            .onHover { isHoveringOutput = $0 }
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color.green.opacity(0.5))
+                    .frame(width: 6, height: 6)
+                Text("ACCURATE \u{2022} CLAUDE AI")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(GlassTheme.textTertiary)
+                    .tracking(-0.3)
+            }
+            .padding(.top, 8)
+        }
+        .padding(16)
+    }
+
+    // MARK: - Insights Pane (Right - Stitch Design)
+    private var insightsPane: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("AI INSIGHTS")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(GlassTheme.textTertiary)
+                .tracking(1.5)
+                .padding(.horizontal, 4)
+
+            if viewModel.hasFollowUpResults {
+                ScrollView {
+                    VStack(spacing: 10) {
+                        if let grammar = viewModel.lastGrammarExplanation {
+                            InsightCard(
+                                icon: "lightbulb",
+                                iconColor: GlassTheme.primaryColor,
+                                title: "Grammar Tip",
+                                content: grammar
+                            )
+                        }
+
+                        if let alternatives = viewModel.lastAlternativeSuggestions {
+                            InsightCard(
+                                icon: "sparkles",
+                                iconColor: Color.purple,
+                                title: "Daily Usage",
+                                content: alternatives
+                            )
+                        }
+
+                        if let vocabulary = viewModel.lastVocabularyExplanation {
+                            InsightCard(
+                                icon: "character.book.closed",
+                                iconColor: Color.orange,
+                                title: "Vocabulary",
+                                content: vocabulary
+                            )
+                        }
+                    }
+                }
+            } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
+                HStack {
+                    ProgressView()
+                        .scaleEffect(0.6)
+                        .tint(GlassTheme.primaryColor)
+                    Text("Generating...")
+                        .font(.system(size: 11))
+                        .foregroundColor(GlassTheme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            } else if viewModel.canShowFollowUpButtons {
+                insightFollowUpButtons
+            } else {
+                Text("Translate text to see AI insights")
+                    .font(.system(size: 11))
+                    .foregroundColor(GlassTheme.textPlaceholder)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+            }
+
+            Spacer()
+        }
+        .padding(12)
+    }
+
+    // MARK: - Insight Follow-up Buttons
+    private var insightFollowUpButtons: some View {
+        VStack(spacing: 8) {
+            InsightActionButton(
+                icon: "lightbulb",
+                title: "Grammar Tips",
+                description: "Explain grammar patterns",
+                action: { viewModel.explainGrammar() }
+            )
+
+            InsightActionButton(
+                icon: "sparkles",
+                title: "Alternatives",
+                description: "Other ways to say it",
+                action: { viewModel.suggestAlternatives() }
+            )
+
+            InsightActionButton(
+                icon: "character.book.closed",
+                title: "Vocabulary",
+                description: "Word explanations",
+                action: { viewModel.explainVocabulary() }
+            )
+        }
+    }
+
+    // MARK: - Copy Translation
+    private func copyTranslation() {
+        guard let text = viewModel.lastTranslationText else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    // MARK: - Footer View (Stitch Design)
+    private var footerView: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 16) {
+                FooterTextButton(
+                    icon: "clock.arrow.circlepath",
+                    label: "History",
+                    action: { isHistoryPanelOpen.toggle() }
+                )
+                FooterTextButton(icon: "bookmark", label: "Saved")
+            }
+
             Spacer()
 
             if !viewModel.messages.isEmpty {
@@ -172,341 +541,33 @@ struct MainPopoverView: View {
                 }) {
                     Image(systemName: "trash")
                         .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textSecondary)
+                        .foregroundColor(GlassTheme.textTertiary)
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.delete, modifiers: .command)
-                .help("대화 기록 삭제 (⌘⌫)")
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 28) // 트래픽 라이트 버튼 아래로 콘텐츠 시작
-        .padding(.bottom, 8)
-    }
-
-    // MARK: - Input Pane (Left)
-    private var inputPane: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 원본 언어 선택
-            HStack {
-                Text("원본")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(GlassTheme.textTertiary)
-                    .textCase(.uppercase)
-                    .tracking(1)
-
-                Spacer()
-
-                languagePicker(
-                    selection: $sourceLanguage,
-                    options: sourceLanguageOptions
-                )
+                .help("Clear")
             }
 
-            // 입력 텍스트 영역
-            ZStack(alignment: .topLeading) {
-                TextEditor(text: $inputText)
-                    .font(.system(size: 14, weight: .light))
-                    .foregroundColor(GlassTheme.textPrimary)
-                    .scrollContentBackground(.hidden)
-                    .background(Color.clear)
-                    .padding(4)
-
-                if inputText.isEmpty {
-                    Text("번역할 텍스트를 입력하세요...")
-                        .font(.system(size: 14, weight: .light))
-                        .foregroundColor(GlassTheme.textPlaceholder)
-                        .padding(.top, 12)
-                        .padding(.leading, 8)
-                        .allowsHitTesting(false)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassInput(cornerRadius: 10)
-        }
-        .padding(16)
-    }
-
-    // MARK: - Output Pane (Right)
-    private var outputPane: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 대상 언어 선택 + 액션 버튼
-            HStack {
-                Text("번역")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(GlassTheme.primaryColor.opacity(0.8))
-                    .textCase(.uppercase)
-                    .tracking(1)
-
-                Spacer()
-
-                // 액션 버튼들
-                HStack(spacing: 8) {
-                    // 복사 버튼
-                    if let lastTranslationText = viewModel.lastTranslationText {
-                        Button(action: {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(lastTranslationText, forType: .string)
-                        }) {
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 12))
-                                .foregroundColor(GlassTheme.textSecondary)
-                        }
-                        .buttonStyle(.plain)
-                        .help("복사")
-                    }
-                }
-
-                languagePicker(
-                    selection: $targetLanguage,
-                    options: targetLanguageOptions
-                )
-            }
-
-            // 결과 영역
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let lastTranslationText = viewModel.lastTranslationText {
-                        Text(lastTranslationText)
-                            .font(.system(size: 14, weight: .light))
-                            .foregroundColor(GlassTheme.textPrimary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                            .padding(12)
-                    } else if viewModel.isLoading {
-                        HStack {
-                            ProgressView()
-                                .scaleEffect(0.7)
-                                .tint(GlassTheme.primaryColor)
-                            Text("번역 중...")
-                                .font(.system(size: 13))
-                                .foregroundColor(GlassTheme.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                    } else if let errorMessage = viewModel.errorMessage {
-                        Text(errorMessage)
-                            .font(.system(size: 13))
-                            .foregroundColor(.red.opacity(0.8))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                    } else {
-                        Text("번역 결과가 여기에 표시됩니다.")
-                            .font(.system(size: 14, weight: .light))
-                            .foregroundColor(GlassTheme.textPlaceholder)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                    }
-
-                    // 후속 질문 버튼
-                    if viewModel.canShowFollowUpButtons {
-                        followUpButtons
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 12)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassInput(cornerRadius: 10)
-        }
-        .padding(16)
-    }
-
-    // MARK: - Explanation Pane (Right)
-    private var isExplanationActive: Bool {
-        viewModel.hasRequestedFollowUp || viewModel.hasFollowUpResults
-    }
-
-    private var explanationPane: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("설명")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(isExplanationActive ? GlassTheme.primaryColor.opacity(0.8) : GlassTheme.textPlaceholder)
-                    .textCase(.uppercase)
-                    .tracking(1)
-
-                Spacer()
-            }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if viewModel.hasRequestedFollowUp {
-                        if viewModel.isLoading {
-                            HStack {
-                                ProgressView()
-                                    .scaleEffect(0.7)
-                                    .tint(GlassTheme.primaryColor)
-                                Text("설명 생성 중...")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(GlassTheme.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        if let errorMessage = viewModel.errorMessage {
-                            Text(errorMessage)
-                                .font(.system(size: 13))
-                                .foregroundColor(.red.opacity(0.8))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        if viewModel.hasFollowUpResults {
-                            followUpResultsContent
-                        } else if !viewModel.isLoading && viewModel.errorMessage == nil {
-                            Text("설명 결과가 여기에 표시됩니다.")
-                                .font(.system(size: 13, weight: .light))
-                                .foregroundColor(GlassTheme.textPlaceholder)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    } else {
-                        Text("문법, 다른 표현, 단어 버튼을 눌러 설명을 생성하세요.")
-                            .font(.system(size: 13, weight: .light))
-                            .foregroundColor(GlassTheme.textPlaceholder)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassInput(cornerRadius: 10)
-            .opacity(isExplanationActive ? 1 : 0.55)
-            .allowsHitTesting(isExplanationActive)
-        }
-        .padding(16)
-    }
-
-    // MARK: - Language Picker
-    private func languagePicker(selection: Binding<String>, options: [LanguageOption]) -> some View {
-        Menu {
-            ForEach(options) { option in
-                Button(option.label) {
-                    selection.wrappedValue = option.id
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(options.first { $0.id == selection.wrappedValue }?.label ?? "선택")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(GlassTheme.textPrimary)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundColor(GlassTheme.textSecondary)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .glassButton(cornerRadius: 6)
-        }
-        .menuStyle(.borderlessButton)
-    }
-
-    // MARK: - Follow-up Buttons
-    private var followUpButtons: some View {
-        HStack(spacing: 8) {
-            FollowUpButton(
-                title: "문법",
-                systemImage: "text.book.closed",
-                action: { viewModel.explainGrammar() }
-            )
-
-            FollowUpButton(
-                title: "다른 표현",
-                systemImage: "arrow.triangle.2.circlepath",
-                action: { viewModel.suggestAlternatives() }
-            )
-
-            FollowUpButton(
-                title: "단어",
-                systemImage: "character.book.closed",
-                action: { viewModel.explainVocabulary() }
-            )
-        }
-    }
-
-    private var followUpResultsContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let grammar = viewModel.lastGrammarExplanation {
-                followUpResultCard(title: "문법", text: grammar)
-            }
-
-            if let alternatives = viewModel.lastAlternativeSuggestions {
-                followUpResultCard(title: "다른 표현", text: alternatives)
-            }
-
-            if let vocabulary = viewModel.lastVocabularyExplanation {
-                followUpResultCard(title: "단어", text: vocabulary)
-            }
-        }
-    }
-
-    private func followUpResultCard(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(GlassTheme.textSecondary)
-
-            Text(text)
-                .font(.system(size: 13, weight: .light))
-                .foregroundColor(GlassTheme.textPrimary)
-                .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(GlassTheme.cardBackground)
-        .cornerRadius(6)
-    }
-
-    // MARK: - Footer View
-    private var footerView: some View {
-        HStack(spacing: 12) {
-            // History, Saved 버튼
-            HStack(spacing: 8) {
-                FooterIconButton(
-                    icon: "clock.arrow.circlepath",
-                    label: "History",
-                    action: { isHistoryPanelOpen.toggle() }
-                )
-                FooterIconButton(icon: "bookmark", label: "Saved")
-            }
-
-            Spacer()
-
-            // 글자 수 카운터
-            Text("\(inputText.count) / 5000")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(GlassTheme.textTertiary)
-
-            // 설정 버튼
-            Button(action: openSettings) {
-                Image(systemName: "gear")
-                    .font(.system(size: 14))
-                    .foregroundColor(GlassTheme.textSecondary)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(",", modifiers: .command)
-            .help("설정 (⌘,)")
-
-            // 번역 버튼
             Button(action: translateAction) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 12))
-                    Text("번역")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14))
+                    Text("Translate")
+                        .font(.system(size: 13, weight: .bold))
                 }
                 .foregroundColor(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
             }
             .buttonStyle(GlassPrimaryButtonStyle(isDisabled: inputText.isEmpty || viewModel.isLoading))
             .disabled(inputText.isEmpty || viewModel.isLoading)
             .keyboardShortcut(.return, modifiers: .command)
-            .help("번역 (⌘↩)")
+            .help("Translate (Cmd+Return)")
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(GlassTheme.footerBackground)
+        .background(GlassTheme.outputBackground)
+        .overlay(Rectangle().fill(GlassTheme.borderColor).frame(height: 1), alignment: .top)
     }
 
     // MARK: - Actions
@@ -539,7 +600,6 @@ struct MainPopoverView: View {
         case .translate(let text):
             guard !text.isEmpty else { return }
             inputText = text
-            // 약간의 딜레이 후 번역 실행
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 translateAction()
             }
@@ -547,7 +607,48 @@ struct MainPopoverView: View {
     }
 }
 
-// MARK: - Follow-up Button Component
+// MARK: - Insight Action Button
+struct InsightActionButton: View {
+    let icon: String
+    let title: String
+    let description: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 12))
+                    .foregroundColor(GlassTheme.primaryColor)
+                    .frame(width: 20)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(GlassTheme.textPrimary)
+                    Text(description)
+                        .font(.system(size: 9))
+                        .foregroundColor(GlassTheme.textTertiary)
+                }
+
+                Spacer()
+            }
+            .padding(10)
+            .background(isHovered ? Color.white.opacity(0.05) : Color.white.opacity(0.03))
+            .overlay(
+                RoundedRectangle(cornerRadius: GlassRadius.small)
+                    .stroke(GlassTheme.borderColor, lineWidth: 1)
+            )
+            .cornerRadius(GlassRadius.small)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
+// MARK: - Follow-up Button Component (Legacy - kept for compatibility)
 struct FollowUpButton: View {
     let title: String
     let systemImage: String
@@ -567,9 +668,9 @@ struct FollowUpButton: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(isHovered ? GlassTheme.buttonSecondaryHover : GlassTheme.buttonSecondaryBackground)
-            .cornerRadius(6)
+            .cornerRadius(GlassRadius.small)
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: GlassRadius.small)
                     .stroke(GlassTheme.borderColor, lineWidth: 1)
             )
         }
