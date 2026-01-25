@@ -8,57 +8,148 @@
 import SwiftUI
 import ServiceManagement
 
-// MARK: - Settings View
+// MARK: - Settings Section Component
 
-struct SettingsView: View {
-    private enum Tabs: Hashable {
-        case general
-        case api
-        case shortcuts
-    }
+struct SettingsSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        TabView {
-            GeneralSettingsView()
-                .tabItem {
-                    Label("General", systemImage: "gear")
-                }
-                .tag(Tabs.general)
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(GlassTheme.textTertiary)
+                .textCase(.uppercase)
+                .tracking(1.5)
 
-            APISettingsView()
-                .tabItem {
-                    Label("API", systemImage: "key")
-                }
-                .tag(Tabs.api)
-
-            ShortcutsSettingsView()
-                .tabItem {
-                    Label("Shortcuts", systemImage: "keyboard")
-                }
-                .tag(Tabs.shortcuts)
+            VStack(alignment: .leading, spacing: 12) {
+                content()
+            }
+            .padding(20)
+            .background(Color.white.opacity(0.05))
+            .cornerRadius(GlassRadius.large)
+            .overlay(
+                RoundedRectangle(cornerRadius: GlassRadius.large)
+                    .stroke(GlassTheme.borderColor, lineWidth: 1)
+            )
         }
-        .frame(width: 450, height: 400)
     }
 }
 
-// MARK: - General Settings
+// MARK: - Settings View
 
-struct GeneralSettingsView: View {
+struct SettingsView: View {
+    private enum Tabs: String, CaseIterable, Hashable {
+        case general
+        case api
+        case shortcuts
+
+        var title: String {
+            switch self {
+            case .general: return "General"
+            case .api: return "API"
+            case .shortcuts: return "Shortcuts"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .general: return "gear"
+            case .api: return "key"
+            case .shortcuts: return "keyboard"
+            }
+        }
+    }
+
+    @State private var selectedTab: Tabs = .general
+
+    var body: some View {
+        ZStack {
+            // Glow 배경 효과
+            GlowBackgroundView()
+
+            VStack(spacing: 0) {
+                // 커스텀 탭 바
+                customTabBar
+                    .padding(.top, 20)
+                    .padding(.horizontal, 24)
+
+                // 구분선
+                Rectangle()
+                    .fill(GlassTheme.dividerColor)
+                    .frame(height: 1)
+                    .padding(.top, 16)
+
+                // 탭 컨텐츠
+                ScrollView {
+                    VStack(spacing: 24) {
+                        switch selectedTab {
+                        case .general:
+                            GeneralSettingsContentView()
+                        case .api:
+                            APISettingsContentView()
+                        case .shortcuts:
+                            ShortcutsSettingsContentView()
+                        }
+                    }
+                    .padding(24)
+                }
+            }
+        }
+        .frame(width: 500, height: 450)
+        .darkGlassBackground()
+        .overlay(
+            RoundedRectangle(cornerRadius: GlassRadius.medium)
+                .stroke(GlassTheme.borderColor, lineWidth: 1)
+        )
+    }
+
+    private var customTabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(Tabs.allCases, id: \.self) { tab in
+                Button(action: { selectedTab = tab }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: tab.icon)
+                            .font(.system(size: 12))
+                        Text(tab.title)
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .foregroundColor(selectedTab == tab ? GlassTheme.textPrimary : GlassTheme.textSecondary)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 16)
+                    .background(selectedTab == tab ? Color.white.opacity(0.1) : Color.clear)
+                    .cornerRadius(GlassRadius.small)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+    }
+}
+
+// MARK: - General Settings Content
+
+struct GeneralSettingsContentView: View {
     @AppStorage("launchAtLogin") private var launchAtLogin = false
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("로그인 시 자동 시작", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, newValue in
-                        setLaunchAtLogin(enabled: newValue)
-                    }
-            } header: {
-                Text("시작 옵션")
+        SettingsSection(title: "시작 옵션") {
+            Toggle(isOn: $launchAtLogin) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("로그인 시 자동 시작")
+                        .font(.system(size: 14))
+                        .foregroundColor(GlassTheme.textPrimary)
+                    Text("Mac 시작 시 ELQ가 자동으로 실행됩니다")
+                        .font(.system(size: 12))
+                        .foregroundColor(GlassTheme.textTertiary)
+                }
+            }
+            .toggleStyle(.switch)
+            .tint(GlassTheme.primaryColor)
+            .onChange(of: launchAtLogin) { _, newValue in
+                setLaunchAtLogin(enabled: newValue)
             }
         }
-        .formStyle(.grouped)
-        .padding()
     }
 
     private func setLaunchAtLogin(enabled: Bool) {
@@ -74,9 +165,9 @@ struct GeneralSettingsView: View {
     }
 }
 
-// MARK: - API Settings
+// MARK: - API Settings Content
 
-struct APISettingsView: View {
+struct APISettingsContentView: View {
     @AppStorage("apiProvider") private var selectedProvider = AIProvider.claude.rawValue
     @State private var settingsTabProvider: AIProvider = .claude
 
@@ -85,43 +176,40 @@ struct APISettingsView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                Picker("API 제공자", selection: $selectedProvider) {
-                    ForEach(AIProvider.allCases, id: \.rawValue) { provider in
-                        Text(provider.displayName).tag(provider.rawValue)
+        VStack(spacing: 24) {
+            SettingsSection(title: "번역에 사용할 Provider") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("", selection: $selectedProvider) {
+                        ForEach(AIProvider.allCases, id: \.rawValue) { provider in
+                            Text(provider.displayName).tag(provider.rawValue)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+
+                    Text("선택한 Provider를 번역에 사용합니다. 아래에서 모든 Provider 설정을 관리하세요.")
+                        .font(.system(size: 12))
+                        .foregroundColor(GlassTheme.textTertiary)
                 }
-                .pickerStyle(.segmented)
-            } header: {
-                Text("번역에 사용할 Provider")
-            } footer: {
-                Text("선택한 Provider를 번역에 사용합니다. 아래에서 모든 Provider 설정을 관리하세요.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
-            Section {
-                Picker("설정 관리", selection: $settingsTabProvider) {
-                    ForEach(AIProvider.allCases) { provider in
-                        Text(provider.displayName).tag(provider)
+            SettingsSection(title: "Provider 세부 설정") {
+                VStack(alignment: .leading, spacing: 16) {
+                    Picker("설정 관리", selection: $settingsTabProvider) {
+                        ForEach(AIProvider.allCases) { provider in
+                            Text(provider.displayName).tag(provider)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
 
-                ProviderSettingsSection(
-                    provider: settingsTabProvider,
-                    isActive: settingsTabProvider == currentProvider
-                )
-            } header: {
-                HStack {
-                    Image(systemName: "gear")
-                    Text("Provider 세부 설정")
+                    ProviderSettingsSection(
+                        provider: settingsTabProvider,
+                        isActive: settingsTabProvider == currentProvider
+                    )
                 }
             }
         }
-        .formStyle(.grouped)
-        .padding()
         .onAppear {
             settingsTabProvider = currentProvider
         }
@@ -383,59 +471,58 @@ struct ProviderSettingsSection: View {
     }
 }
 
-// MARK: - Shortcuts Settings
+// MARK: - Shortcuts Settings Content
 
-struct ShortcutsSettingsView: View {
-    @State private var isRecordingMode = false
-
+struct ShortcutsSettingsContentView: View {
     var body: some View {
-        Form {
-            // 글로벌 단축키 섹션
-            Section {
-                ForEach(HotkeyType.allCases, id: \.self) { type in
-                    HotkeyRecorderView(for: type)
+        VStack(spacing: 24) {
+            SettingsSection(title: "글로벌 단축키") {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(HotkeyType.allCases, id: \.self) { type in
+                        HotkeyRecorderView(for: type)
+                    }
+
+                    Text("글로벌 단축키는 다른 앱을 사용 중일 때도 동작합니다.")
+                        .font(.system(size: 12))
+                        .foregroundColor(GlassTheme.textTertiary)
+                        .padding(.top, 8)
                 }
-            } header: {
-                Text("글로벌 단축키")
-            } footer: {
-                Text("글로벌 단축키는 다른 앱을 사용 중일 때도 동작합니다.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
-            // 앱 내부 단축키 섹션 (읽기 전용)
-            Section {
-                AppShortcutRow(name: "번역", shortcut: "⌘↩")
-                AppShortcutRow(name: "질문하기", shortcut: "⌘⇧↩")
-                AppShortcutRow(name: "대화 기록 삭제", shortcut: "⌘⌫")
-            } header: {
-                Text("앱 내부 단축키")
-            } footer: {
-                Text("앱 내부 단축키는 ELQ 윈도우가 활성화되어 있을 때만 동작합니다.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            SettingsSection(title: "앱 내부 단축키") {
+                VStack(alignment: .leading, spacing: 12) {
+                    GlassAppShortcutRow(name: "번역", shortcut: "⌘↩")
+                    GlassAppShortcutRow(name: "질문하기", shortcut: "⌘⇧↩")
+                    GlassAppShortcutRow(name: "대화 기록 삭제", shortcut: "⌘⌫")
+
+                    Text("앱 내부 단축키는 ELQ 윈도우가 활성화되어 있을 때만 동작합니다.")
+                        .font(.system(size: 12))
+                        .foregroundColor(GlassTheme.textTertiary)
+                        .padding(.top, 8)
+                }
             }
         }
-        .formStyle(.grouped)
-        .padding()
     }
 }
 
-/// 앱 내부 단축키 표시 행 (읽기 전용)
-struct AppShortcutRow: View {
+/// 앱 내부 단축키 표시 행 (읽기 전용) - Glass 테마
+struct GlassAppShortcutRow: View {
     let name: String
     let shortcut: String
 
     var body: some View {
         HStack {
             Text(name)
+                .font(.system(size: 14))
+                .foregroundColor(GlassTheme.textPrimary)
             Spacer()
             Text(shortcut)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Color.secondary.opacity(0.2))
-                .cornerRadius(6)
-                .foregroundStyle(.secondary)
+                .background(Color.white.opacity(0.1))
+                .cornerRadius(GlassRadius.small)
+                .foregroundColor(GlassTheme.textSecondary)
         }
     }
 }
