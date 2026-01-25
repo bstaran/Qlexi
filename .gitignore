@@ -3,3 +3,18 @@
 .env
 .mcp.json
 CLAUDE.md
+
+# Xcode
+DerivedData/
+*.xcuserstate
+*.xcworkspacedata
+xcuserdata/
+
+# Build artifacts
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
