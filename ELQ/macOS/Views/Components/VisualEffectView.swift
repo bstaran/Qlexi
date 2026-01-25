@@ -64,20 +64,32 @@ extension View {
 // MARK: - Glow Background View
 struct GlowBackgroundView: View {
     var body: some View {
-        ZStack {
-            // 상단 우측 블루 글로우
-            Circle()
-                .fill(GlassTheme.glowBlue)
-                .frame(width: 300, height: 300)
-                .blur(radius: 80)
-                .offset(x: 200, y: 30)  // 타이틀바 아래에서 시작
+        GeometryReader { geometry in
+            ZStack {
+                // 좌상단 블루 글로우 (Stitch: at 0% 0%)
+                RadialGradient(
+                    colors: [GlassTheme.glowBlue, Color.clear],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: min(geometry.size.width, geometry.size.height) * 0.8
+                )
 
-            // 하단 좌측 퍼플 글로우
-            Circle()
-                .fill(GlassTheme.glowPurple)
-                .frame(width: 250, height: 250)
-                .blur(radius: 60)
-                .offset(x: -200, y: 150)
+                // 우하단 블루 글로우 (Stitch: at 100% 100%)
+                RadialGradient(
+                    colors: [GlassTheme.primaryColor.opacity(0.1), Color.clear],
+                    center: .bottomTrailing,
+                    startRadius: 0,
+                    endRadius: min(geometry.size.width, geometry.size.height) * 0.8
+                )
+
+                // 중앙 하단 퍼플 글로우
+                RadialGradient(
+                    colors: [GlassTheme.glowPurple, Color.clear],
+                    center: UnitPoint(x: 0.3, y: 0.7),
+                    startRadius: 0,
+                    endRadius: min(geometry.size.width, geometry.size.height) * 0.6
+                )
+            }
         }
         .allowsHitTesting(false)
     }

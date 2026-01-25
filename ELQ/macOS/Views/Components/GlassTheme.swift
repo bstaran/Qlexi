@@ -1,13 +1,22 @@
 import SwiftUI
 
+// MARK: - Glass Radius Constants
+struct GlassRadius {
+    static let small: CGFloat = 8
+    static let medium: CGFloat = 12
+    static let large: CGFloat = 16
+}
+
 // MARK: - Glass Theme Colors
 struct GlassTheme {
-    // Primary Color (#2b8cee)
-    static let primaryColor = Color(red: 43/255, green: 140/255, blue: 238/255)
+    // Primary Color (#268cf2)
+    static let primaryColor = Color(red: 38/255, green: 140/255, blue: 242/255)
 
     // Background Colors (Dark Theme)
     static let windowBackground = Color(red: 16/255, green: 25/255, blue: 34/255)
+    static let outerBackground = Color(red: 10/255, green: 12/255, blue: 18/255) // #0a0c12
     static let windowBackgroundTranslucent = Color(red: 16/255, green: 25/255, blue: 34/255).opacity(0.6)
+    static let glassPanelBackground = Color(red: 16/255, green: 25/255, blue: 34/255).opacity(0.75)
     static let cardBackground = Color(red: 24/255, green: 35/255, blue: 46/255).opacity(0.5)
     static let inputBackground = Color.black.opacity(0.3)
     static let footerBackground = Color.black.opacity(0.2)
@@ -23,19 +32,23 @@ struct GlassTheme {
     static let textTertiary = Color.white.opacity(0.5)
     static let textPlaceholder = Color.white.opacity(0.3)
 
-    // Glow Effects
-    static let glowBlue = Color(red: 43/255, green: 140/255, blue: 238/255).opacity(0.2)
-    static let glowPurple = Color(red: 139/255, green: 92/255, blue: 246/255).opacity(0.15)
+    // Glow Effects (Stitch design values)
+    static let glowBlue = Color(red: 38/255, green: 140/255, blue: 242/255).opacity(0.15)
+    static let glowPurple = Color(red: 168/255, green: 85/255, blue: 247/255).opacity(0.1)
 
     // Button Colors
     static let buttonSecondaryBackground = Color.white.opacity(0.1)
     static let buttonSecondaryHover = Color.white.opacity(0.15)
+
+    // Output/Insights Backgrounds (Stitch design)
+    static let outputBackground = Color.white.opacity(0.02)
+    static let insightsBackground = Color.black.opacity(0.1)
 }
 
 // MARK: - Glass View Modifiers
 extension View {
     /// 글래스 카드 스타일 적용
-    func glassCard(cornerRadius: CGFloat = 12) -> some View {
+    func glassCard(cornerRadius: CGFloat = GlassRadius.large) -> some View {
         self
             .background(GlassTheme.cardBackground)
             .cornerRadius(cornerRadius)
@@ -46,7 +59,7 @@ extension View {
     }
 
     /// 글래스 입력 필드 스타일 적용
-    func glassInput(cornerRadius: CGFloat = 8) -> some View {
+    func glassInput(cornerRadius: CGFloat = GlassRadius.medium) -> some View {
         self
             .background(GlassTheme.inputBackground)
             .cornerRadius(cornerRadius)
@@ -57,7 +70,7 @@ extension View {
     }
 
     /// 글래스 버튼 스타일 적용
-    func glassButton(cornerRadius: CGFloat = 8) -> some View {
+    func glassButton(cornerRadius: CGFloat = GlassRadius.small) -> some View {
         self
             .background(GlassTheme.buttonSecondaryBackground)
             .cornerRadius(cornerRadius)
@@ -76,7 +89,7 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .foregroundColor(.white)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: GlassRadius.small)
                     .fill(isDisabled ? GlassTheme.primaryColor.opacity(0.5) : GlassTheme.primaryColor)
             )
             .opacity(configuration.isPressed ? 0.8 : 1.0)
@@ -91,11 +104,11 @@ struct GlassSecondaryButtonStyle: ButtonStyle {
         configuration.label
             .foregroundColor(GlassTheme.textPrimary)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: GlassRadius.small)
                     .fill(configuration.isPressed ? GlassTheme.buttonSecondaryHover : GlassTheme.buttonSecondaryBackground)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: GlassRadius.small)
                     .stroke(GlassTheme.borderColor, lineWidth: 1)
             )
             .opacity(configuration.isPressed ? 0.9 : 1.0)
@@ -122,9 +135,9 @@ struct FooterIconButton: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(isHovered ? GlassTheme.buttonSecondaryHover : GlassTheme.buttonSecondaryBackground)
-            .cornerRadius(6)
+            .cornerRadius(GlassRadius.small)
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: GlassRadius.small)
                     .stroke(GlassTheme.borderColor, lineWidth: 1)
             )
         }
