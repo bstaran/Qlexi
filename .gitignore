@@ -1,2 +1,5 @@
 .claude/
 .codex/
+.env
+.mcp.json
+CLAUDE.md
