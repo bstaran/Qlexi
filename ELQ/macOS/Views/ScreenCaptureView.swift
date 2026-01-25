@@ -1,6 +1,23 @@
 import Cocoa
 import SwiftUI
 
+// MARK: - CaptureResult
+/// 캡처 결과를 담는 구조체 (rect + displayID)
+struct CaptureResult {
+    let rect: CGRect
+    let displayID: CGDirectDisplayID
+}
+
+// MARK: - NSScreen Extension for displayID
+extension NSScreen {
+    var displayID: CGDirectDisplayID {
+        guard let screenNumber = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return CGMainDisplayID()
+        }
+        return CGDirectDisplayID(screenNumber.uint32Value)
+    }
+}
+
 // MARK: - ScreenCaptureOverlayView (NSView)
 class ScreenCaptureOverlayView: NSView {
     private var startPoint: NSPoint?
@@ -207,15 +224,17 @@ class ScreenCapturePanel: NSPanel {
 // MARK: - ScreenCaptureController
 class ScreenCaptureController {
     private var panels: [ScreenCapturePanel] = []
-    private var completion: ((CGRect?) -> Void)?
+    private var screenMap: [ScreenCapturePanel: NSScreen] = [:]
+    private var completion: ((CaptureResult?) -> Void)?
 
-    func startCapture(completion: @escaping (CGRect?) -> Void) {
+    func startCapture(completion: @escaping (CaptureResult?) -> Void) {
         self.completion = completion
 
         // 모든 스크린에 오버레이 표시
         for screen in NSScreen.screens {
             let panel = createPanel(for: screen)
             panels.append(panel)
+            screenMap[panel] = screen
             panel.makeKeyAndOrderFront(nil)
         }
 
@@ -240,14 +259,10 @@ class ScreenCaptureController {
 
         let overlayView = ScreenCaptureOverlayView(frame: screen.frame)
         overlayView.onSelectionComplete = { [weak self] rect in
-            // 스크린 좌표로 변환
-            let screenRect = CGRect(
-                x: screen.frame.origin.x + rect.origin.x,
-                y: screen.frame.origin.y + rect.origin.y,
-                width: rect.width,
-                height: rect.height
-            )
-            self?.finishCapture(with: screenRect)
+            // 스크린 로컬 좌표 (이미 해당 스크린 기준)
+            // displayID와 함께 결과 반환
+            let result = CaptureResult(rect: rect, displayID: screen.displayID)
+            self?.finishCapture(with: result)
         }
         overlayView.onCancel = { [weak self] in
             self?.finishCapture(with: nil)
@@ -258,19 +273,20 @@ class ScreenCaptureController {
         return panel
     }
 
-    private func finishCapture(with rect: CGRect?) {
+    private func finishCapture(with result: CaptureResult?) {
         for panel in panels {
             panel.orderOut(nil)
         }
         panels.removeAll()
-        completion?(rect)
+        screenMap.removeAll()
+        completion?(result)
         completion = nil
     }
 }
 
 // MARK: - SwiftUI Wrapper
 struct ScreenCaptureButton: View {
-    let onCapture: (CGRect) -> Void
+    let onCapture: (CaptureResult) -> Void
 
     @State private var captureController: ScreenCaptureController?
 
@@ -284,9 +300,9 @@ struct ScreenCaptureButton: View {
         let controller = ScreenCaptureController()
         captureController = controller
 
-        controller.startCapture { rect in
-            if let rect = rect {
-                onCapture(rect)
+        controller.startCapture { result in
+            if let result = result {
+                onCapture(result)
             }
             captureController = nil
         }
@@ -295,8 +311,8 @@ struct ScreenCaptureButton: View {
 
 // MARK: - Preview
 #Preview {
-    ScreenCaptureButton { rect in
-        print("Selected rect: \(rect)")
+    ScreenCaptureButton { result in
+        print("Selected rect: \(result.rect), displayID: \(result.displayID)")
     }
     .padding()
 }
