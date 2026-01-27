@@ -8,55 +8,33 @@
 import SwiftUI
 import ServiceManagement
 
-// MARK: - Settings Section Component
-
-struct SettingsSection<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(title)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(GlassTheme.textTertiary)
-                .textCase(.uppercase)
-                .tracking(1.5)
-
-            VStack(alignment: .leading, spacing: 12) {
-                content()
-            }
-            .padding(20)
-            .background(Color.white.opacity(0.05))
-            .cornerRadius(GlassRadius.large)
-            .overlay(
-                RoundedRectangle(cornerRadius: GlassRadius.large)
-                    .stroke(GlassTheme.borderColor, lineWidth: 1)
-            )
-        }
-    }
-}
-
 // MARK: - Settings View
 
 struct SettingsView: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
     private enum Tabs: String, CaseIterable, Hashable {
         case general
-        case api
         case shortcuts
+        case api
+        case appearance
 
         var title: String {
             switch self {
             case .general: return "General"
-            case .api: return "API"
             case .shortcuts: return "Shortcuts"
+            case .api: return "API"
+            case .appearance: return "Appearance"
             }
         }
 
         var icon: String {
             switch self {
-            case .general: return "gear"
-            case .api: return "key"
+            case .general: return "gearshape"
             case .shortcuts: return "keyboard"
+            case .api: return "key"
+            case .appearance: return "paintpalette"
             }
         }
     }
@@ -65,87 +43,270 @@ struct SettingsView: View {
 
     var body: some View {
         ZStack {
-            // Glow 배경 효과
-            GlowBackgroundView()
+            auraEffects
 
-            VStack(spacing: 0) {
-                // 커스텀 탭 바
-                customTabBar
-                    .padding(.top, 20)
-                    .padding(.horizontal, 24)
+            HStack(spacing: 0) {
+                sidebarView
 
-                // 구분선
                 Rectangle()
-                    .fill(GlassTheme.dividerColor)
-                    .frame(height: 1)
-                    .padding(.top, 16)
+                    .fill(theme.dividerColor)
+                    .frame(width: 1)
 
-                // 탭 컨텐츠
-                ScrollView {
-                    VStack(spacing: 24) {
-                        switch selectedTab {
-                        case .general:
-                            GeneralSettingsContentView()
-                        case .api:
-                            APISettingsContentView()
-                        case .shortcuts:
-                            ShortcutsSettingsContentView()
-                        }
-                    }
-                    .padding(24)
-                }
+                contentArea
             }
         }
-        .frame(width: 500, height: 450)
-        .darkGlassBackground()
+        .frame(width: 720, height: 520)
+        .background(theme.windowBackground.opacity(0.95))
         .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium)
-                .stroke(GlassTheme.borderColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(theme.borderColor, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private var customTabBar: some View {
-        HStack(spacing: 4) {
-            ForEach(Tabs.allCases, id: \.self) { tab in
-                Button(action: { selectedTab = tab }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 12))
-                        Text(tab.title)
-                            .font(.system(size: 13, weight: .medium))
-                    }
-                    .foregroundColor(selectedTab == tab ? GlassTheme.textPrimary : GlassTheme.textSecondary)
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 16)
-                    .background(selectedTab == tab ? Color.white.opacity(0.1) : Color.clear)
-                    .cornerRadius(GlassRadius.small)
-                }
-                .buttonStyle(.plain)
-            }
-            Spacer()
+    // MARK: - Aura Effects
+    private var auraEffects: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [theme.glowBlue, .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 150
+                    )
+                )
+                .frame(width: 300, height: 300)
+                .offset(x: -200, y: -150)
+
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [theme.glowBlue, .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 150
+                    )
+                )
+                .frame(width: 300, height: 300)
+                .offset(x: 200, y: 150)
         }
+    }
+
+    // MARK: - Sidebar
+    private var sidebarView: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("APPLICATION")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(theme.textPlaceholder)
+                .tracking(1.5)
+                .padding(.horizontal, 12)
+                .padding(.top, 16)
+                .padding(.bottom, 8)
+
+            ForEach(Tabs.allCases, id: \.self) { tab in
+                SidebarMenuItem(
+                    icon: tab.icon,
+                    title: tab.title,
+                    isSelected: selectedTab == tab
+                ) {
+                    selectedTab = tab
+                }
+            }
+
+            Spacer()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("ELQ")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(theme.primaryColor)
+                Text("AI-Powered Translator")
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.textSecondary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.primaryColor.opacity(0.05))
+            .cornerRadius(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(theme.primaryColor.opacity(0.2), lineWidth: 1)
+            )
+            .padding(12)
+        }
+        .frame(width: 200)
+        .background(theme.buttonSecondaryBackground.opacity(0.2))
+    }
+
+    // MARK: - Content Area
+    private var contentArea: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    contentHeader
+
+                    switch selectedTab {
+                    case .general:
+                        GeneralSettingsContent()
+                    case .shortcuts:
+                        ShortcutsSettingsContent()
+                    case .api:
+                        APISettingsContent()
+                    case .appearance:
+                        AppearanceSettingsContent()
+                    }
+                }
+                .padding(24)
+            }
+
+            settingsFooter
+        }
+    }
+
+    private var contentHeader: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(selectedTab.title)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(theme.textPrimary)
+
+            Text(headerDescription)
+                .font(.system(size: 13))
+                .foregroundColor(theme.textPlaceholder)
+        }
+    }
+
+    private var headerDescription: String {
+        switch selectedTab {
+        case .general: return "Configure general application settings."
+        case .shortcuts: return "Configure keyboard shortcuts for quick access."
+        case .api: return "Manage API providers and keys."
+        case .appearance: return "Customize the look and feel."
+        }
+    }
+
+    private var settingsFooter: some View {
+        HStack {
+            Text("ELQ v1.0")
+                .font(.system(size: 11))
+                .foregroundColor(theme.textPlaceholder)
+
+            Spacer()
+
+            Button(action: {}) {
+                Text("Reset to Default")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(theme.textSecondary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(theme.buttonSecondaryBackground.opacity(0.5))
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(theme.borderColor, lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(theme.buttonSecondaryBackground.opacity(0.2))
+        .overlay(
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(height: 1),
+            alignment: .top
+        )
+    }
+}
+
+// MARK: - Sidebar Menu Item
+
+struct SidebarMenuItem: View {
+    @Environment(\.theme) private var theme
+    let icon: String
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 16))
+                    .frame(width: 20)
+
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+
+                Spacer()
+            }
+            .foregroundColor(isSelected ? theme.primaryColor : theme.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                isSelected
+                    ? theme.primaryColor.opacity(0.15)
+                    : (isHovered ? theme.buttonSecondaryHover.opacity(0.5) : Color.clear)
+            )
+            .cornerRadius(8)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+// MARK: - Settings Card Component
+
+struct SettingsCard<Content: View>: View {
+    @Environment(\.theme) private var theme
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.buttonSecondaryBackground.opacity(0.3))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(theme.borderColor, lineWidth: 1)
+        )
     }
 }
 
 // MARK: - General Settings Content
 
-struct GeneralSettingsContentView: View {
+struct GeneralSettingsContent: View {
+    @Environment(\.theme) private var theme
     @AppStorage("launchAtLogin") private var launchAtLogin = false
 
     var body: some View {
-        SettingsSection(title: "시작 옵션") {
-            Toggle(isOn: $launchAtLogin) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("로그인 시 자동 시작")
-                        .font(.system(size: 14))
-                        .foregroundColor(GlassTheme.textPrimary)
-                    Text("Mac 시작 시 ELQ가 자동으로 실행됩니다")
-                        .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
+        VStack(spacing: 12) {
+            SettingsCard {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Launch at Login")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(theme.textPrimary)
+                        Text("Automatically start ELQ when you log in")
+                            .font(.system(size: 12))
+                            .foregroundColor(theme.textPlaceholder)
+                    }
+
+                    Spacer()
+
+                    Toggle("", isOn: $launchAtLogin)
+                        .toggleStyle(.switch)
+                        .tint(theme.primaryColor)
+                        .labelsHidden()
                 }
             }
-            .toggleStyle(.switch)
-            .tint(GlassTheme.primaryColor)
             .onChange(of: launchAtLogin) { _, newValue in
                 setLaunchAtLogin(enabled: newValue)
             }
@@ -160,14 +321,144 @@ struct GeneralSettingsContentView: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            print("로그인 시 자동 시작 설정 실패: \(error.localizedDescription)")
+            #if DEBUG
+            print("[DEBUG] Failed to set launch at login: \(error.localizedDescription)")
+            #endif
         }
+    }
+}
+
+// MARK: - Shortcuts Settings Content
+
+struct ShortcutsSettingsContent: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(HotkeyType.allCases, id: \.self) { type in
+                StitchShortcutRow(hotkeyType: type)
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 14))
+                Text("Click a shortcut field to record a new key combination.")
+                    .font(.system(size: 11))
+            }
+            .foregroundColor(theme.textPlaceholder)
+            .padding(.top, 16)
+        }
+    }
+}
+
+// MARK: - Stitch Shortcut Row
+
+struct StitchShortcutRow: View {
+    @Environment(\.theme) private var theme
+    let hotkeyType: HotkeyType
+
+    @State private var isRecording = false
+
+    var body: some View {
+        SettingsCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(hotkeyType.displayName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(theme.textPrimary)
+                    Text(hotkeyType.description)
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.textPlaceholder)
+                }
+
+                Spacer()
+
+                ShortcutRecorderView(hotkeyType: hotkeyType, isActive: $isRecording)
+            }
+        }
+    }
+}
+
+// MARK: - Shortcut Recorder View
+
+struct ShortcutRecorderView: View {
+    @Environment(\.theme) private var theme
+    let hotkeyType: HotkeyType
+    @Binding var isActive: Bool
+
+    @State private var displayText: String = ""
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if displayText.isEmpty {
+                Text("Click to record")
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.textPlaceholder)
+            } else {
+                ForEach(Array(displayText.components(separatedBy: "")), id: \.self) { key in
+                    if !key.isEmpty {
+                        KeyTag(key: key)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minWidth: 120)
+        .background(theme.inputBackground)
+        .cornerRadius(8)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(
+                    isActive ? theme.primaryColor : theme.borderColor,
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: isActive ? theme.primaryColor.opacity(0.3) : .clear, radius: 4)
+        .onAppear {
+            loadCurrentShortcut()
+        }
+        .onTapGesture {
+            isActive.toggle()
+        }
+    }
+
+    private func loadCurrentShortcut() {
+        let key = hotkeyType.userDefaultsKey
+        if let data = UserDefaults.standard.data(forKey: key),
+           let hotkey = try? JSONDecoder().decode(HotkeyData.self, from: data) {
+            displayText = hotkey.displayString
+        } else {
+            displayText = hotkeyType.defaultHotkey.displayString
+        }
+    }
+}
+
+// MARK: - Key Tag
+
+struct KeyTag: View {
+    @Environment(\.theme) private var theme
+    let key: String
+
+    var body: some View {
+        Text(key)
+            .font(.system(size: 11, weight: .medium, design: .monospaced))
+            .foregroundColor(theme.textPrimary.opacity(0.9))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(theme.buttonSecondaryBackground)
+            .cornerRadius(4)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(theme.borderColor, lineWidth: 1)
+            )
     }
 }
 
 // MARK: - API Settings Content
 
-struct APISettingsContentView: View {
+struct APISettingsContent: View {
+    @Environment(\.theme) private var theme
     @AppStorage("apiProvider") private var selectedProvider = AIProvider.claude.rawValue
     @State private var settingsTabProvider: AIProvider = .claude
 
@@ -176,9 +467,13 @@ struct APISettingsContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 24) {
-            SettingsSection(title: "번역에 사용할 Provider") {
+        VStack(spacing: 16) {
+            SettingsCard {
                 VStack(alignment: .leading, spacing: 12) {
+                    Text("Translation Provider")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(theme.textPrimary)
+
                     Picker("", selection: $selectedProvider) {
                         ForEach(AIProvider.allCases, id: \.rawValue) { provider in
                             Text(provider.displayName).tag(provider.rawValue)
@@ -187,15 +482,19 @@ struct APISettingsContentView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
 
-                    Text("선택한 Provider를 번역에 사용합니다. 아래에서 모든 Provider 설정을 관리하세요.")
+                    Text("Select the AI provider for translations.")
                         .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
+                        .foregroundColor(theme.textPlaceholder)
                 }
             }
 
-            SettingsSection(title: "Provider 세부 설정") {
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker("설정 관리", selection: $settingsTabProvider) {
+            SettingsCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Provider Settings")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(theme.textPrimary)
+
+                    Picker("", selection: $settingsTabProvider) {
                         ForEach(AIProvider.allCases) { provider in
                             Text(provider.displayName).tag(provider)
                         }
@@ -203,7 +502,7 @@ struct APISettingsContentView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
 
-                    ProviderSettingsSection(
+                    ProviderSettingsFields(
                         provider: settingsTabProvider,
                         isActive: settingsTabProvider == currentProvider
                     )
@@ -219,9 +518,10 @@ struct APISettingsContentView: View {
     }
 }
 
-// MARK: - Provider Settings Section
+// MARK: - Provider Settings Fields
 
-struct ProviderSettingsSection: View {
+struct ProviderSettingsFields: View {
+    @Environment(\.theme) private var theme
     let provider: AIProvider
     let isActive: Bool
 
@@ -229,149 +529,75 @@ struct ProviderSettingsSection: View {
     @State private var modelName = ""
     @State private var customBaseURL = ""
     @State private var showAPIKey = false
-    @State private var availableModels: [String] = []
-    @State private var isLoadingModels = false
-    @State private var modelLoadError: String?
-    @State private var modelFetchTask: Task<Void, Never>?
-
-    private var apiKeyPlaceholder: String {
-        if provider == .ollama {
-            return "API Key (선택적 - 원격 서버용)"
-        } else {
-            return "\(provider.displayName) API Key"
-        }
-    }
-
-    private var apiKeyFooter: String {
-        if provider == .ollama {
-            return "로컬 Ollama 사용 시 API 키를 비워두세요. API 키는 로컬에 안전하게 저장되며 제공자별로 분리됩니다."
-        } else {
-            return "API 키는 로컬에 안전하게 저장되며 제공자별로 분리됩니다."
-        }
-    }
-
-    private var trimmedAPIKey: String {
-        apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var requiresAPIKey: Bool {
-        provider != .ollama
-    }
-
-    private var canFetchModels: Bool {
-        if requiresAPIKey {
-            return trimmedAPIKey.isEmpty == false
-        }
-        return true
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Group {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        if showAPIKey {
-                            TextField(apiKeyPlaceholder, text: $apiKey)
-                                .textFieldStyle(.roundedBorder)
-                        } else {
-                            SecureField(apiKeyPlaceholder, text: $apiKey)
-                                .textFieldStyle(.roundedBorder)
-                        }
-                        Button {
-                            showAPIKey.toggle()
-                        } label: {
-                            Image(systemName: showAPIKey ? "eye.slash" : "eye")
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                    Text(apiKeyFooter)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                if showAPIKey {
+                    TextField(apiKeyPlaceholder, text: $apiKey)
+                        .textFieldStyle(.plain)
+                        .padding(10)
+                        .background(theme.inputBackground)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(theme.borderColor, lineWidth: 1)
+                        )
+                } else {
+                    SecureField(apiKeyPlaceholder, text: $apiKey)
+                        .textFieldStyle(.plain)
+                        .padding(10)
+                        .background(theme.inputBackground)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(theme.borderColor, lineWidth: 1)
+                        )
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    if canFetchModels == false {
-                        Text("\(provider.displayName) API 키를 입력하면 모델 목록을 불러올 수 있습니다.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        HStack {
-                            if isLoadingModels {
-                                HStack(spacing: 8) {
-                                    ProgressView()
-                                        .scaleEffect(0.8)
-                                    Text("모델 목록 불러오는 중…")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } else {
-                                if availableModels.isEmpty {
-                                    TextField("모델 ID", text: $modelName)
-                                        .textFieldStyle(.roundedBorder)
-                                } else {
-                                    Picker("모델", selection: $modelName) {
-                                        ForEach(availableModels, id: \.self) { model in
-                                            Text(model).tag(model)
-                                        }
-                                    }
-                                    .pickerStyle(.menu)
-                                }
-                            }
-                            Spacer()
-                            Button("새로고침") {
-                                fetchModels()
-                            }
-                            .buttonStyle(.link)
-                            .disabled(isLoadingModels || canFetchModels == false)
-                        }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("제공자에 따라 선택 가능한 모델이 달라집니다.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            if let modelLoadError {
-                                Text(modelLoadError)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                Button(action: { showAPIKey.toggle() }) {
+                    Image(systemName: showAPIKey ? "eye.slash" : "eye")
+                        .foregroundColor(theme.textSecondary)
                 }
+                .buttonStyle(.plain)
+            }
 
-                if provider == .ollama {
-                    VStack(alignment: .leading, spacing: 8) {
-                        TextField("http://localhost:11434", text: $customBaseURL)
-                            .textFieldStyle(.roundedBorder)
-                        Text("로컬 Ollama는 기본값 사용, 원격 서버는 URL 입력")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            TextField("Model ID", text: $modelName)
+                .textFieldStyle(.plain)
+                .padding(10)
+                .background(theme.inputBackground)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(theme.borderColor, lineWidth: 1)
+                )
 
-                if isActive {
-                    HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                        Text("현재 번역에 사용 중")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 4)
+            if provider == .ollama {
+                TextField("http://localhost:11434", text: $customBaseURL)
+                    .textFieldStyle(.plain)
+                    .padding(10)
+                    .background(theme.inputBackground)
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(theme.borderColor, lineWidth: 1)
+                    )
+            }
+
+            if isActive {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                    Text("Currently active for translations")
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.textSecondary)
                 }
             }
         }
-        .onAppear {
-            loadProviderSettings()
-        }
-        .onChange(of: provider) { _, _ in
-            loadProviderSettings()
-        }
+        .onAppear { loadSettings() }
+        .onChange(of: provider) { _, _ in loadSettings() }
         .onChange(of: apiKey) { _, newValue in
             ProviderSettingsStore.setApiKey(newValue, for: provider)
-            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            if requiresAPIKey, trimmed.isEmpty {
-                clearModelListState()
-            }
         }
         .onChange(of: modelName) { _, newValue in
             ProviderSettingsStore.setModelName(newValue, for: provider)
@@ -381,154 +607,107 @@ struct ProviderSettingsSection: View {
         }
     }
 
-    private func loadProviderSettings() {
+    private var apiKeyPlaceholder: String {
+        provider == .ollama ? "API Key (optional)" : "\(provider.displayName) API Key"
+    }
+
+    private func loadSettings() {
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
         apiKey = ProviderSettingsStore.apiKey(for: provider)
         modelName = ProviderSettingsStore.modelName(for: provider) ?? ""
         customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
-        if canFetchModels {
-            fetchModels()
-        } else {
-            clearModelListState()
-        }
-    }
-
-    private func normalizeModelName() {
-        let trimmed = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard availableModels.isEmpty == false else {
-            if trimmed != modelName {
-                modelName = trimmed
-            }
-            return
-        }
-
-        if trimmed.isEmpty || !availableModels.contains(trimmed) {
-            modelName = availableModels[0]
-        } else if trimmed != modelName {
-            modelName = trimmed
-        }
-    }
-
-    private func clearModelListState() {
-        modelFetchTask?.cancel()
-        availableModels = []
-        isLoadingModels = false
-        modelLoadError = nil
-    }
-
-    private func fetchModels() {
-        modelFetchTask?.cancel()
-        let currentProvider = provider
-        let apiKeyValue = trimmedAPIKey
-        let customBaseURLValue = customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let customURL = customBaseURLValue.isEmpty ? nil : URL(string: customBaseURLValue)
-
-        if currentProvider != .ollama, apiKeyValue.isEmpty {
-            clearModelListState()
-            return
-        }
-
-        isLoadingModels = true
-        modelLoadError = nil
-        availableModels = []
-
-        if currentProvider == .ollama, customBaseURLValue.isEmpty == false, customURL == nil {
-            isLoadingModels = false
-            modelLoadError = "유효하지 않은 Base URL입니다."
-            return
-        }
-
-        modelFetchTask = Task {
-            do {
-                let models = try await ModelListService.fetchModels(
-                    provider: currentProvider,
-                    apiKey: apiKeyValue,
-                    customBaseURL: customURL
-                )
-                if Task.isCancelled { return }
-                let uniqueModels = Array(Set(models)).sorted { lhs, rhs in
-                    lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
-                }
-                await MainActor.run {
-                    guard currentProvider == provider else { return }
-                    availableModels = uniqueModels
-                    isLoadingModels = false
-                    normalizeModelName()
-                    if availableModels.isEmpty {
-                        modelLoadError = "사용 가능한 모델이 없습니다."
-                    }
-                }
-            } catch {
-                if Task.isCancelled { return }
-                await MainActor.run {
-                    guard currentProvider == provider else { return }
-                    isLoadingModels = false
-                    availableModels = []
-                    modelLoadError = (error as? LocalizedError)?.errorDescription ?? "모델 목록을 불러오지 못했습니다."
-                }
-            }
-        }
     }
 }
 
-// MARK: - Shortcuts Settings Content
+// MARK: - Appearance Settings Content
 
-struct ShortcutsSettingsContentView: View {
+
+// MARK: - Theme Mode Card
+
+private struct ThemeModeCard: View {
+    let mode: AppThemeMode
+    let isSelected: Bool
+    let theme: AnyThemeColors
+    let action: () -> Void
+
     var body: some View {
-        VStack(spacing: 24) {
-            SettingsSection(title: "글로벌 단축키") {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(HotkeyType.allCases, id: \.self) { type in
-                        HotkeyRecorderView(for: type)
-                    }
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(isSelected ? theme.primaryColor.opacity(0.15) : theme.buttonSecondaryBackground)
+                        .frame(width: 48, height: 36)
 
-                    Text("글로벌 단축키는 다른 앱을 사용 중일 때도 동작합니다.")
-                        .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
-                        .padding(.top, 8)
+                    Image(systemName: mode.icon)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(isSelected ? theme.primaryColor : theme.textSecondary)
                 }
-            }
 
-            SettingsSection(title: "앱 내부 단축키") {
-                VStack(alignment: .leading, spacing: 12) {
-                    GlassAppShortcutRow(name: "번역", shortcut: "⌘↩")
-                    GlassAppShortcutRow(name: "질문하기", shortcut: "⌘⇧↩")
-                    GlassAppShortcutRow(name: "대화 기록 삭제", shortcut: "⌘⌫")
-
-                    Text("앱 내부 단축키는 ELQ 윈도우가 활성화되어 있을 때만 동작합니다.")
-                        .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
-                        .padding(.top, 8)
-                }
+                Text(mode.displayName)
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    .foregroundColor(isSelected ? theme.primaryColor : theme.textSecondary)
             }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isSelected ? theme.primaryColor.opacity(0.08) : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(isSelected ? theme.primaryColor.opacity(0.3) : Color.clear, lineWidth: 1)
+            )
         }
+        .buttonStyle(.plain)
     }
 }
 
-/// 앱 내부 단축키 표시 행 (읽기 전용) - Glass 테마
-struct GlassAppShortcutRow: View {
-    let name: String
-    let shortcut: String
+struct AppearanceSettingsContent: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("appThemeMode") private var appThemeMode = AppThemeMode.system.rawValue
+
+    private var currentMode: AppThemeMode {
+        AppThemeMode(rawValue: appThemeMode) ?? .system
+    }
 
     var body: some View {
-        HStack {
-            Text(name)
-                .font(.system(size: 14))
-                .foregroundColor(GlassTheme.textPrimary)
-            Spacer()
-            Text(shortcut)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.white.opacity(0.1))
-                .cornerRadius(GlassRadius.small)
-                .foregroundColor(GlassTheme.textSecondary)
+        VStack(spacing: 12) {
+            SettingsCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Theme")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(theme.textPrimary)
+
+                    HStack(spacing: 8) {
+                        ForEach(AppThemeMode.allCases, id: \.self) { mode in
+                            ThemeModeCard(
+                                mode: mode,
+                                isSelected: currentMode == mode,
+                                theme: theme
+                            ) {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    appThemeMode = mode.rawValue
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 // MARK: - Preview
 
-#Preview {
+#Preview("Dark") {
     SettingsView()
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    SettingsView()
+        .withTheme()
+        .preferredColorScheme(.light)
 }
