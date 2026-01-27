@@ -63,12 +63,12 @@ actor TextSelectionService {
     }
 
     /// 접근성 권한이 활성화되어 있는지 확인합니다.
-    func isAccessibilityEnabled() -> Bool {
+    nonisolated func isAccessibilityEnabled() -> Bool {
         return AXIsProcessTrusted()
     }
 
     /// 접근성 권한 요청 다이얼로그를 표시합니다.
-    func requestAccessibilityPermission() {
+    nonisolated func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         AXIsProcessTrustedWithOptions(options)
     }
@@ -88,7 +88,7 @@ actor TextSelectionService {
         }
     }
 
-    private func fetchSelectedTextFromFocusedApp() throws -> String {
+    private nonisolated func fetchSelectedTextFromFocusedApp() throws -> String {
         // 현재 포커스된 앱 가져오기
         guard let frontApp = NSWorkspace.shared.frontmostApplication,
               let pid = frontApp.processIdentifier as pid_t? else {
@@ -180,7 +180,7 @@ actor TextSelectionService {
         }
     }
 
-    private func simulateCopyCommand() {
+    private nonisolated func simulateCopyCommand() {
         let source = CGEventSource(stateID: .hidSystemState)
 
         // Command 키 다운

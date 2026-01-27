@@ -60,7 +60,8 @@ actor HistoryService {
     /// HistoryService를 초기화합니다.
     /// - Parameter customURL: 커스텀 파일 경로 (테스트용, 기본값: nil)
     init(customURL: URL? = nil) throws {
-        self.fileManager = FileManager.default
+        let fileManager = FileManager.default
+        self.fileManager = fileManager
 
         // 파일 경로 설정
         if let customURL = customURL {
@@ -88,13 +89,13 @@ actor HistoryService {
         decoder.dateDecodingStrategy = .iso8601
 
         // 디렉토리 생성
-        try createDirectoryIfNeeded()
+        try HistoryService.createDirectoryIfNeeded(for: fileURL, fileManager: fileManager)
     }
 
     // MARK: - Directory Management
 
     /// 필요한 경우 디렉토리를 생성합니다.
-    private func createDirectoryIfNeeded() throws {
+    private static func createDirectoryIfNeeded(for fileURL: URL, fileManager: FileManager) throws {
         let directory = fileURL.deletingLastPathComponent()
 
         if !fileManager.fileExists(atPath: directory.path) {
@@ -131,7 +132,7 @@ actor HistoryService {
 
             let sessions = try decoder.decode([TranslationSession].self, from: data)
             return sessions.sorted { $0.createdAt > $1.createdAt } // 최신순 정렬
-        } catch let error as DecodingError {
+        } catch is DecodingError {
             throw HistoryError.decodingFailed
         } catch {
             throw HistoryError.loadFailed(error)
@@ -145,7 +146,7 @@ actor HistoryService {
         do {
             let data = try encoder.encode(sessions)
             try data.write(to: fileURL, options: [.atomic])
-        } catch let error as EncodingError {
+        } catch is EncodingError {
             throw HistoryError.encodingFailed
         } catch {
             throw HistoryError.saveFailed(error)

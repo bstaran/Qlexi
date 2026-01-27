@@ -233,11 +233,9 @@ final class OCRService {
 
     /// 지원되는 언어 목록 조회
     static func supportedLanguages(for level: OCRAccuracyLevel = .accurate) throws -> [String] {
-        let revision = VNRecognizeTextRequestRevision3
-        return try VNRecognizeTextRequest.supportedRecognitionLanguages(
-            for: level.recognitionLevel,
-            revision: revision
-        )
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = level.recognitionLevel
+        return try request.supportedRecognitionLanguages()
     }
 
     // MARK: - Private Methods

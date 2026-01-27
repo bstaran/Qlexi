@@ -7,15 +7,15 @@ import Foundation
 
 // MARK: - AI Provider
 
-enum AIProvider: String, CaseIterable, Codable, Identifiable {
+enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
     case claude
     case openai
     case gemini
     case ollama
 
-    var id: String { rawValue }
+    nonisolated var id: String { rawValue }
 
-    var displayName: String {
+    nonisolated var displayName: String {
         switch self {
         case .claude: return "Claude"
         case .openai: return "OpenAI"
@@ -24,7 +24,7 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    var baseURL: URL {
+    nonisolated var baseURL: URL {
         switch self {
         case .claude:
             return URL(string: "https://api.anthropic.com/v1")!
@@ -104,7 +104,7 @@ protocol AIService: Actor {
 
 // MARK: - AI Service Configuration
 
-struct AIServiceConfiguration {
+struct AIServiceConfiguration: Sendable {
     let apiKey: String
     let provider: AIProvider
     let model: String?
@@ -128,7 +128,7 @@ struct AIServiceConfiguration {
         self.customBaseURL = customBaseURL
     }
 
-    var defaultModel: String {
+    nonisolated var defaultModel: String {
         if let model = model {
             return model
         }
@@ -144,7 +144,7 @@ struct AIServiceConfiguration {
         }
     }
 
-    var effectiveBaseURL: URL {
+    nonisolated var effectiveBaseURL: URL {
         return customBaseURL ?? provider.baseURL
     }
 }
@@ -166,7 +166,7 @@ enum AIServiceFactory {
     }
 }
 
-private func translationPrompt(sourceLanguage: String, targetLanguage: String, text: String) -> String {
+private nonisolated func translationPrompt(sourceLanguage: String, targetLanguage: String, text: String) -> String {
     let trimmedSource = sourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
     let trimmedTarget = targetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
     let normalizedSource = trimmedSource.lowercased()

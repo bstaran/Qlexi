@@ -15,6 +15,14 @@ enum HotkeyType: String, CaseIterable, Codable {
         }
     }
 
+    var description: String {
+        switch self {
+        case .activateApp: return "앱을 활성화하고 번역 창을 엽니다"
+        case .translateSelection: return "선택한 텍스트를 번역합니다"
+        case .captureScreen: return "화면을 캡처하여 OCR 번역합니다"
+        }
+    }
+
     var userDefaultsKey: String {
         "ELQHotkey_\(rawValue)"
     }

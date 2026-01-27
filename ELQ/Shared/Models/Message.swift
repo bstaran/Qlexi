@@ -1,12 +1,12 @@
 import Foundation
 
-enum MessageRole: String, Codable {
+enum MessageRole: String, Codable, Sendable {
     case user
     case assistant
     case system
 }
 
-struct Message: Identifiable, Codable {
+struct Message: Identifiable, Codable, Sendable {
     let id: UUID
     let role: MessageRole
     let content: String

@@ -127,7 +127,7 @@ final class ChatViewModel {
                 to: targetLanguage
             )
             self?.lastTranslationText = result
-            await self?.addAssistantMessage(result)
+            self?.addAssistantMessage(result)
             await self?.saveCurrentSession()
         }
     }
@@ -144,7 +144,7 @@ final class ChatViewModel {
         performAsyncTask { [weak self] service in
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
-            await self.addAssistantMessage(result)
+            self.addAssistantMessage(result)
             await self.saveCurrentSession()
         }
     }
@@ -158,7 +158,7 @@ final class ChatViewModel {
 
         performAsyncTask { [weak self] service in
             let result = try await service.explain(text: text)
-            await self?.addAssistantMessage(result)
+            self?.addAssistantMessage(result)
             await self?.saveCurrentSession()
         }
     }
@@ -227,7 +227,7 @@ final class ChatViewModel {
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
             self.lastGrammarExplanation = result
-            await self.addAssistantMessage(result)
+            self.addAssistantMessage(result)
             await self.saveCurrentSession()
         }
     }
@@ -244,7 +244,7 @@ final class ChatViewModel {
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
             self.lastAlternativeSuggestions = result
-            await self.addAssistantMessage(result)
+            self.addAssistantMessage(result)
             await self.saveCurrentSession()
         }
     }
@@ -261,7 +261,7 @@ final class ChatViewModel {
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
             self.lastVocabularyExplanation = result
-            await self.addAssistantMessage(result)
+            self.addAssistantMessage(result)
             await self.saveCurrentSession()
         }
     }
