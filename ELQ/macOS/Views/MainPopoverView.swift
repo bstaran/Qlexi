@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct MainPopoverView: View {
+    @Environment(\.theme) private var theme
     @State private var viewModel = ChatViewModel()
     @State private var inputText: String = ""
     @State private var coordinator: MainWindowCoordinator
@@ -58,13 +59,14 @@ struct MainPopoverView: View {
         static let historyPanelWidth: CGFloat = 400
         static let mainContentMinWidth: CGFloat = 740
         static let inlineHistoryMinWidth: CGFloat = historyPanelWidth + mainContentMinWidth
-        static let headerVerticalPadding: CGFloat = 12  // 상하 균일 패딩
-        static let headerLeadingPadding: CGFloat = 16   // 신호등 버튼 없으므로 축소
-        static let headerTrailingPadding: CGFloat = 16  // 우측 패딩
+        static let headerVerticalPadding: CGFloat = 12
+        static let headerLeadingPadding: CGFloat = 16
+        static let headerTrailingPadding: CGFloat = 16
         static let headerLanguageSpacing: CGFloat = 12
     }
 
     private struct LanguageMenuButton: View {
+        @Environment(\.theme) private var theme
         let options: [LanguageOption]
         @Binding var selection: String
         let isPrimary: Bool
@@ -78,10 +80,10 @@ struct MainPopoverView: View {
                     Text(currentLabel)
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(0.5)
-                        .foregroundColor(isPrimary ? GlassTheme.primaryColor : GlassTheme.textSecondary)
+                        .foregroundColor(isPrimary ? theme.primaryColor : theme.textSecondary)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 8, weight: .semibold))
-                        .foregroundColor(isPrimary ? GlassTheme.primaryColor : GlassTheme.textTertiary)
+                        .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
                 }
             }
             .buttonStyle(.plain)
@@ -95,18 +97,18 @@ struct MainPopoverView: View {
                             HStack(spacing: 8) {
                                 Text(option.label)
                                     .font(.system(size: 12, weight: option.id == selection ? .semibold : .regular))
-                                    .foregroundColor(GlassTheme.textPrimary)
+                                    .foregroundColor(theme.textPrimary)
                                 Spacer(minLength: 8)
                                 if option.id == selection {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 10, weight: .semibold))
-                                        .foregroundColor(GlassTheme.primaryColor)
+                                        .foregroundColor(theme.primaryColor)
                                 }
                             }
                             .padding(.vertical, 6)
                             .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(hoveredOptionID == option.id ? GlassTheme.buttonSecondaryHover : Color.clear)
+                            .background(hoveredOptionID == option.id ? theme.buttonSecondaryHover : Color.clear)
                             .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -117,7 +119,7 @@ struct MainPopoverView: View {
                 }
                 .padding(8)
                 .frame(minWidth: 180)
-                .background(GlassTheme.glassPanelBackground)
+                .background(theme.glassPanelBackground)
             }
         }
 
@@ -147,7 +149,7 @@ struct MainPopoverView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeInOut(duration: 0.3), value: isHistoryPanelOpen)
         }
-        .frame(minWidth: 750, minHeight: 400)
+        .frame(minWidth: 800, minHeight: 500)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .darkGlassBackground()
@@ -155,18 +157,18 @@ struct MainPopoverView: View {
             VStack(spacing: 0) {
                 Spacer()
                 Rectangle()
-                    .fill(GlassTheme.borderColor)
+                    .fill(theme.borderColor)
                     .frame(height: 1)
             }
         )
         .overlay(
             HStack(spacing: 0) {
                 Rectangle()
-                    .fill(GlassTheme.borderColor)
+                    .fill(theme.borderColor)
                     .frame(width: 1)
                 Spacer()
                 Rectangle()
-                    .fill(GlassTheme.borderColor)
+                    .fill(theme.borderColor)
                     .frame(width: 1)
             }
         )
@@ -179,7 +181,7 @@ struct MainPopoverView: View {
             normalizeLanguageSelection()
             handlePendingActionIfNeeded()
         }
-        .onChange(of: coordinator.pendingAction) { _ in
+        .onChange(of: coordinator.pendingAction) { _, _ in
             handlePendingActionIfNeeded()
         }
     }
@@ -191,7 +193,7 @@ struct MainPopoverView: View {
                     .transition(.move(edge: .leading))
 
                 Rectangle()
-                    .fill(GlassTheme.dividerColor)
+                    .fill(theme.dividerColor)
                     .frame(width: 1)
             }
 
@@ -214,7 +216,7 @@ struct MainPopoverView: View {
 
     private var historyOverlay: some View {
         ZStack(alignment: .leading) {
-            Color.black.opacity(0.2)
+            theme.shadowColor.opacity(0.5)
                 .ignoresSafeArea()
                 .onTapGesture {
                     isHistoryPanelOpen = false
@@ -231,7 +233,7 @@ struct MainPopoverView: View {
             headerView
 
             Rectangle()
-                .fill(GlassTheme.dividerColor)
+                .fill(theme.dividerColor)
                 .frame(height: 1)
 
             HStack(spacing: 0) {
@@ -239,43 +241,42 @@ struct MainPopoverView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 Rectangle()
-                    .fill(GlassTheme.dividerColor)
+                    .fill(theme.dividerColor)
                     .frame(width: 1)
 
                 outputPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(GlassTheme.outputBackground)
+                    .background(theme.outputBackground)
 
                 Rectangle()
-                    .fill(GlassTheme.dividerColor)
+                    .fill(theme.dividerColor)
                     .frame(width: 1)
 
                 insightsPane
                     .frame(width: 220)
-                    .background(GlassTheme.insightsBackground)
+                    .background(theme.insightsBackground)
             }
 
             Rectangle()
-                .fill(GlassTheme.dividerColor)
+                .fill(theme.dividerColor)
                 .frame(height: 1)
 
             footerView
         }
     }
 
-    // MARK: - Header View (Stitch Design)
+    // MARK: - Header View
     private var headerView: some View {
         HStack {
-            // Left: Language selection
             HStack(spacing: Layout.headerLanguageSpacing) {
                 LanguageMenuButton(options: sourceLanguageOptions, selection: $sourceLanguage, isPrimary: false)
 
                 Button(action: swapLanguages) {
                     Image(systemName: "arrow.left.arrow.right")
                         .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
+                        .foregroundColor(theme.textTertiary)
                         .frame(width: 24, height: 24)
-                        .background(Color.white.opacity(0.05))
+                        .background(theme.buttonSecondaryBackground.opacity(0.5))
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -286,7 +287,6 @@ struct MainPopoverView: View {
 
             Spacer()
 
-            // Right: Icon buttons
             HStack(spacing: 12) {
                 HeaderIconButton(icon: "clock.arrow.circlepath", action: { isHistoryPanelOpen.toggle() })
                     .help("History")
@@ -294,7 +294,7 @@ struct MainPopoverView: View {
                     .help("Saved")
 
                 Rectangle()
-                    .fill(GlassTheme.dividerColor)
+                    .fill(theme.dividerColor)
                     .frame(width: 1, height: 16)
 
                 HeaderIconButton(icon: "gear", action: openSettings)
@@ -321,17 +321,19 @@ struct MainPopoverView: View {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $inputText)
                     .font(.system(size: 15, weight: .regular))
-                    .foregroundColor(GlassTheme.textPrimary)
+                    .foregroundColor(theme.textPrimary)
                     .scrollContentBackground(.hidden)
+                    .scrollIndicators(.never)
                     .background(Color.clear)
-                    .padding(4)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
 
                 if inputText.isEmpty {
                     Text("Type or paste text to translate...")
                         .font(.system(size: 15))
-                        .foregroundColor(GlassTheme.textPlaceholder)
-                        .padding(.top, 12)
-                        .padding(.leading, 8)
+                        .foregroundColor(theme.textPlaceholder)
+                        .padding(.horizontal, 13)
+                        .padding(.top, 8)
                         .allowsHitTesting(false)
                 }
             }
@@ -340,12 +342,27 @@ struct MainPopoverView: View {
             HStack {
                 Text("\(inputText.count) / 2000")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(GlassTheme.textTertiary)
+                    .foregroundColor(theme.textTertiary)
                 Spacer()
+
+                if !viewModel.messages.isEmpty {
+                    Button(action: {
+                        viewModel.clearHistory()
+                        inputText = ""
+                    }) {
+                        Image(systemName: "trash")
+                            .font(.system(size: 14))
+                            .foregroundColor(theme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.delete, modifiers: .command)
+                    .help("Clear")
+                }
+
                 Button(action: {}) {
                     Image(systemName: "mic")
                         .font(.system(size: 14))
-                        .foregroundColor(GlassTheme.textTertiary)
+                        .foregroundColor(theme.textTertiary)
                 }
                 .buttonStyle(.plain)
                 .help("Voice input")
@@ -358,75 +375,94 @@ struct MainPopoverView: View {
     // MARK: - Output Pane (Center)
     private var outputPane: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let lastTranslationText = viewModel.lastTranslationText {
-                            Text(lastTranslationText)
-                                .font(.system(size: 15))
-                                .foregroundColor(GlassTheme.primaryColor)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .textSelection(.enabled)
-                        } else if viewModel.isLoading {
-                            HStack {
-                                ProgressView()
-                                    .scaleEffect(0.7)
-                                    .tint(GlassTheme.primaryColor)
-                                Text("Translating...")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(GlassTheme.textSecondary)
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let lastTranslationText = viewModel.lastTranslationText {
+                        Text(lastTranslationText)
+                            .font(.system(size: 15))
+                            .foregroundColor(theme.primaryColor)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        } else if let errorMessage = viewModel.errorMessage {
-                            Text(errorMessage)
+                            .textSelection(.enabled)
+                    } else if viewModel.isLoading {
+                        HStack {
+                            ProgressView()
+                                .scaleEffect(0.7)
+                                .tint(theme.primaryColor)
+                            Text("Translating...")
                                 .font(.system(size: 13))
-                                .foregroundColor(.red.opacity(0.8))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        } else {
-                            Text("Translation will appear here...")
-                                .font(.system(size: 15))
-                                .foregroundColor(GlassTheme.textPlaceholder)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .foregroundColor(theme.textSecondary)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else if let errorMessage = viewModel.errorMessage {
+                        Text(errorMessage)
+                            .font(.system(size: 13))
+                            .foregroundColor(.red.opacity(0.8))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text("Translation will appear here...")
+                            .font(.system(size: 15))
+                            .foregroundColor(theme.textPlaceholder)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(4)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if viewModel.lastTranslationText != nil {
-                    HStack(spacing: 4) {
-                        GlassIconButton(icon: "doc.on.doc", action: copyTranslation)
-                            .help("Copy")
-                        GlassIconButton(icon: "speaker.wave.2", action: {})
-                            .help("Speak")
-                    }
-                    .padding(8)
-                    .opacity(isHoveringOutput ? 1 : 0)
-                    .animation(.easeInOut(duration: 0.15), value: isHoveringOutput)
-                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 8)
             }
-            .onHover { isHoveringOutput = $0 }
+            .scrollIndicators(.never)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack(spacing: 6) {
                 Circle()
                     .fill(Color.green.opacity(0.5))
                     .frame(width: 6, height: 6)
-                Text("ACCURATE \u{2022} CLAUDE AI")
+                Text("ACCURATE \u{2022} \(aiProviderDisplayName)")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(GlassTheme.textTertiary)
+                    .foregroundColor(theme.textTertiary)
                     .tracking(-0.3)
+
+                Spacer()
+
+                if viewModel.lastTranslationText != nil {
+                    HStack(spacing: 8) {
+                        Button(action: copyTranslation) {
+                            Image(systemName: "doc.on.doc")
+                                .font(.system(size: 14))
+                                .foregroundColor(theme.textTertiary)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Copy")
+
+                        Button(action: {}) {
+                            Image(systemName: "speaker.wave.2")
+                                .font(.system(size: 14))
+                                .foregroundColor(theme.textTertiary)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Speak")
+                    }
+                    .opacity(isHoveringOutput ? 1 : 0.5)
+                    .animation(.easeInOut(duration: 0.15), value: isHoveringOutput)
+                }
             }
             .padding(.top, 8)
         }
         .padding(16)
+        .onHover { isHoveringOutput = $0 }
     }
 
-    // MARK: - Insights Pane (Right - Stitch Design)
+    // MARK: - AI Provider Display Name
+    private var aiProviderDisplayName: String {
+        let providerString = UserDefaults.standard.string(forKey: "apiProvider") ?? AIProvider.claude.rawValue
+        let provider = AIProvider(rawValue: providerString) ?? .claude
+        return provider.displayName.uppercased()
+    }
+
+    // MARK: - Insights Pane (Right)
     private var insightsPane: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("AI INSIGHTS")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundColor(GlassTheme.textTertiary)
+                .foregroundColor(theme.textTertiary)
                 .tracking(1.5)
                 .padding(.horizontal, 4)
 
@@ -436,7 +472,7 @@ struct MainPopoverView: View {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
-                                iconColor: GlassTheme.primaryColor,
+                                iconColor: theme.primaryColor,
                                 title: "Grammar Tip",
                                 content: grammar
                             )
@@ -465,10 +501,10 @@ struct MainPopoverView: View {
                 HStack {
                     ProgressView()
                         .scaleEffect(0.6)
-                        .tint(GlassTheme.primaryColor)
+                        .tint(theme.primaryColor)
                     Text("Generating...")
                         .font(.system(size: 11))
-                        .foregroundColor(GlassTheme.textSecondary)
+                        .foregroundColor(theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
@@ -477,7 +513,7 @@ struct MainPopoverView: View {
             } else {
                 Text("Translate text to see AI insights")
                     .font(.system(size: 11))
-                    .foregroundColor(GlassTheme.textPlaceholder)
+                    .foregroundColor(theme.textPlaceholder)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 8)
             }
@@ -520,7 +556,7 @@ struct MainPopoverView: View {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    // MARK: - Footer View (Stitch Design)
+    // MARK: - Footer View
     private var footerView: some View {
         HStack(spacing: 12) {
             HStack(spacing: 16) {
@@ -533,20 +569,6 @@ struct MainPopoverView: View {
             }
 
             Spacer()
-
-            if !viewModel.messages.isEmpty {
-                Button(action: {
-                    viewModel.clearHistory()
-                    inputText = ""
-                }) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12))
-                        .foregroundColor(GlassTheme.textTertiary)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.delete, modifiers: .command)
-                .help("Clear")
-            }
 
             Button(action: translateAction) {
                 HStack(spacing: 6) {
@@ -566,8 +588,8 @@ struct MainPopoverView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(GlassTheme.outputBackground)
-        .overlay(Rectangle().fill(GlassTheme.borderColor).frame(height: 1), alignment: .top)
+        .background(theme.outputBackground)
+        .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 
     // MARK: - Actions
@@ -609,6 +631,7 @@ struct MainPopoverView: View {
 
 // MARK: - Insight Action Button
 struct InsightActionButton: View {
+    @Environment(\.theme) private var theme
     let icon: String
     let title: String
     let description: String
@@ -621,25 +644,25 @@ struct InsightActionButton: View {
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .font(.system(size: 12))
-                    .foregroundColor(GlassTheme.primaryColor)
+                    .foregroundColor(theme.primaryColor)
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(GlassTheme.textPrimary)
+                        .foregroundColor(theme.textPrimary)
                     Text(description)
                         .font(.system(size: 9))
-                        .foregroundColor(GlassTheme.textTertiary)
+                        .foregroundColor(theme.textTertiary)
                 }
 
                 Spacer()
             }
             .padding(10)
-            .background(isHovered ? Color.white.opacity(0.05) : Color.white.opacity(0.03))
+            .background(isHovered ? theme.buttonSecondaryHover.opacity(0.5) : theme.buttonSecondaryBackground.opacity(0.3))
             .overlay(
                 RoundedRectangle(cornerRadius: GlassRadius.small)
-                    .stroke(GlassTheme.borderColor, lineWidth: 1)
+                    .stroke(theme.borderColor, lineWidth: 1)
             )
             .cornerRadius(GlassRadius.small)
         }
@@ -650,6 +673,7 @@ struct InsightActionButton: View {
 
 // MARK: - Follow-up Button Component (Legacy - kept for compatibility)
 struct FollowUpButton: View {
+    @Environment(\.theme) private var theme
     let title: String
     let systemImage: String
     let action: () -> Void
@@ -664,14 +688,14 @@ struct FollowUpButton: View {
                 Text(title)
                     .font(.system(size: 11, weight: .medium))
             }
-            .foregroundColor(GlassTheme.textSecondary)
+            .foregroundColor(theme.textSecondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(isHovered ? GlassTheme.buttonSecondaryHover : GlassTheme.buttonSecondaryBackground)
+            .background(isHovered ? theme.buttonSecondaryHover : theme.buttonSecondaryBackground)
             .cornerRadius(GlassRadius.small)
             .overlay(
                 RoundedRectangle(cornerRadius: GlassRadius.small)
-                    .stroke(GlassTheme.borderColor, lineWidth: 1)
+                    .stroke(theme.borderColor, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -681,6 +705,14 @@ struct FollowUpButton: View {
     }
 }
 
-#Preview {
+#Preview("Dark") {
     MainPopoverView()
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    MainPopoverView()
+        .withTheme()
+        .preferredColorScheme(.light)
 }

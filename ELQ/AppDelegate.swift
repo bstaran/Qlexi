@@ -270,7 +270,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func makeMainWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1001, height: 450),
+            contentRect: NSRect(x: 0, y: 0, width: 1200, height: 600),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -288,10 +288,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         window.contentViewController = NSHostingController(
             rootView: MainPopoverView(coordinator: mainWindowCoordinator)
+                .withTheme()
         )
 
         // 윈도우 크기 제한 설정
-        window.minSize = NSSize(width: 700, height: 350)
+        window.minSize = NSSize(width: 800, height: 500)
         window.maxSize = NSSize(width: 1600, height: 1000)
 
         window.center()
@@ -318,7 +319,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             defer: false
         )
         window.title = "ELQ 설정"
-        window.contentViewController = NSHostingController(rootView: SettingsView())
+        window.contentViewController = NSHostingController(rootView: SettingsView().withTheme())
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self
