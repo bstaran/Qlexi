@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct GlassIconButton: View {
+    @Environment(\.theme) private var theme
     let icon: String
     var action: () -> Void = {}
 
@@ -15,12 +16,12 @@ struct GlassIconButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12))
-                .foregroundColor(isHovered ? GlassTheme.textPrimary : GlassTheme.textTertiary)
+                .foregroundColor(isHovered ? theme.textPrimary : theme.textTertiary)
                 .frame(width: 28, height: 28)
-                .background(Color.white.opacity(0.03))
+                .background(theme.buttonSecondaryBackground.opacity(0.3))
                 .overlay(
                     RoundedRectangle(cornerRadius: GlassRadius.small)
-                        .stroke(GlassTheme.borderColor, lineWidth: 1)
+                        .stroke(theme.borderColor, lineWidth: 1)
                 )
                 .cornerRadius(GlassRadius.small)
         }
@@ -30,6 +31,7 @@ struct GlassIconButton: View {
 }
 
 struct HeaderIconButton: View {
+    @Environment(\.theme) private var theme
     let icon: String
     var action: () -> Void = {}
 
@@ -39,7 +41,7 @@ struct HeaderIconButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14))
-                .foregroundColor(isHovered ? GlassTheme.textPrimary : GlassTheme.textTertiary)
+                .foregroundColor(isHovered ? theme.textPrimary : theme.textTertiary)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -47,6 +49,7 @@ struct HeaderIconButton: View {
 }
 
 struct FooterTextButton: View {
+    @Environment(\.theme) private var theme
     let icon: String
     let label: String
     var action: () -> Void = {}
@@ -61,14 +64,14 @@ struct FooterTextButton: View {
                 Text(label)
                     .font(.system(size: 12, weight: .medium))
             }
-            .foregroundColor(isHovered ? GlassTheme.textSecondary : GlassTheme.textTertiary)
+            .foregroundColor(isHovered ? theme.textSecondary : theme.textTertiary)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
     }
 }
 
-#Preview {
+#Preview("Dark") {
     HStack(spacing: 12) {
         GlassIconButton(icon: "doc.on.doc")
         GlassIconButton(icon: "speaker.wave.2")
@@ -76,5 +79,20 @@ struct FooterTextButton: View {
         FooterTextButton(icon: "clock.arrow.circlepath", label: "History")
     }
     .padding()
-    .background(GlassTheme.windowBackground)
+    .background(Color(red: 16/255, green: 25/255, blue: 34/255))
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    HStack(spacing: 12) {
+        GlassIconButton(icon: "doc.on.doc")
+        GlassIconButton(icon: "speaker.wave.2")
+        HeaderIconButton(icon: "clock.arrow.circlepath")
+        FooterTextButton(icon: "clock.arrow.circlepath", label: "History")
+    }
+    .padding()
+    .background(Color(red: 248/255, green: 250/255, blue: 252/255))
+    .withTheme()
+    .preferredColorScheme(.light)
 }

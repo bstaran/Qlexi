@@ -25,70 +25,125 @@ struct VisualEffectView: NSViewRepresentable {
     }
 }
 
+// MARK: - Adaptive Visual Effect View (Theme-aware)
+struct AdaptiveVisualEffectView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var darkMaterial: NSVisualEffectView.Material = .hudWindow
+    var lightMaterial: NSVisualEffectView.Material = .contentBackground
+    var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+
+    var body: some View {
+        VisualEffectView(
+            material: colorScheme == .dark ? darkMaterial : lightMaterial,
+            blendingMode: blendingMode
+        )
+    }
+}
+
 // MARK: - Convenience Extensions
 extension View {
-    /// 글래스모피즘 배경 효과 적용 (HUD Window 스타일)
+    /// 글래스모피즘 배경 효과 적용 (Theme-aware)
     func glassBackground() -> some View {
-        self.background(
-            VisualEffectView(
-                material: .hudWindow,
-                blendingMode: .behindWindow
-            )
-        )
+        modifier(GlassBackgroundModifier())
     }
 
-    /// 다크 글래스 배경 효과 적용
+    /// 다크 글래스 배경 효과 적용 (Theme-aware)
     func darkGlassBackground() -> some View {
-        self.background(
-            ZStack {
-                VisualEffectView(
-                    material: .hudWindow,
-                    blendingMode: .behindWindow
-                )
-                GlassTheme.windowBackgroundTranslucent
-            }
-        )
+        modifier(DarkGlassBackgroundModifier())
     }
 
-    /// 사이드바 스타일 글래스 배경
+    /// 사이드바 스타일 글래스 배경 (Theme-aware)
     func sidebarGlassBackground() -> some View {
-        self.background(
+        modifier(SidebarGlassBackgroundModifier())
+    }
+}
+
+// MARK: - Glass Background Modifiers
+struct GlassBackgroundModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background(
             VisualEffectView(
-                material: .sidebar,
+                material: colorScheme == .dark ? .hudWindow : .contentBackground,
                 blendingMode: .behindWindow
             )
         )
     }
 }
 
-// MARK: - Glow Background View
+struct DarkGlassBackgroundModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.background(
+            ZStack {
+                VisualEffectView(
+                    material: colorScheme == .dark ? .hudWindow : .contentBackground,
+                    blendingMode: .behindWindow
+                )
+                theme.windowBackgroundTranslucent
+            }
+        )
+    }
+}
+
+struct SidebarGlassBackgroundModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background(
+            VisualEffectView(
+                material: colorScheme == .dark ? .sidebar : .sidebar,
+                blendingMode: .behindWindow
+            )
+        )
+    }
+}
+
+// MARK: - Glow Background View (Theme-aware)
 struct GlowBackgroundView: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // 좌상단 블루 글로우 (Stitch: at 0% 0%)
-                RadialGradient(
-                    colors: [GlassTheme.glowBlue, Color.clear],
-                    center: .topLeading,
-                    startRadius: 0,
-                    endRadius: min(geometry.size.width, geometry.size.height) * 0.8
-                )
+                if colorScheme == .dark {
+                    // Dark mode: Glow effects
+                    RadialGradient(
+                        colors: [theme.glowBlue, Color.clear],
+                        center: .topLeading,
+                        startRadius: 0,
+                        endRadius: min(geometry.size.width, geometry.size.height) * 0.8
+                    )
 
-                // 우하단 블루 글로우 (Stitch: at 100% 100%)
-                RadialGradient(
-                    colors: [GlassTheme.primaryColor.opacity(0.1), Color.clear],
-                    center: .bottomTrailing,
-                    startRadius: 0,
-                    endRadius: min(geometry.size.width, geometry.size.height) * 0.8
-                )
+                    RadialGradient(
+                        colors: [theme.primaryColor.opacity(0.1), Color.clear],
+                        center: .bottomTrailing,
+                        startRadius: 0,
+                        endRadius: min(geometry.size.width, geometry.size.height) * 0.8
+                    )
 
-                // 중앙 하단 퍼플 글로우
-                RadialGradient(
-                    colors: [GlassTheme.glowPurple, Color.clear],
-                    center: UnitPoint(x: 0.3, y: 0.7),
-                    startRadius: 0,
-                    endRadius: min(geometry.size.width, geometry.size.height) * 0.6
-                )
+                    RadialGradient(
+                        colors: [theme.glowPurple, Color.clear],
+                        center: UnitPoint(x: 0.3, y: 0.7),
+                        startRadius: 0,
+                        endRadius: min(geometry.size.width, geometry.size.height) * 0.6
+                    )
+                } else {
+                    // Light mode: Subtle gradient
+                    LinearGradient(
+                        colors: [
+                            theme.glowBlue.opacity(0.3),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
             }
         }
         .allowsHitTesting(false)
