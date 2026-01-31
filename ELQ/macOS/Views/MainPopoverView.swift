@@ -15,6 +15,13 @@ struct MainPopoverView: View {
     @State private var isHistoryPanelOpen = false
     @State private var historyViewModel = HistoryViewModel()
     @State private var isHoveringOutput = false
+    @State private var isVocabularyPanelOpen = false
+    @State private var vocabularyViewModel = VocabularyViewModel()
+    @State private var isAddingWord = false
+    @State private var addedWordFeedback: String?
+    @State private var selectedWordForSave: String?
+    @State private var selectedWordMeaning: WordMeaningInfo?
+    @State private var isLookingUpWord = false
     @AppStorage("sourceLanguage") private var sourceLanguage = "auto"
     @AppStorage("targetLanguage") private var targetLanguage = "en"
 
@@ -144,10 +151,15 @@ struct MainPopoverView: View {
                     if isHistoryPanelOpen {
                         historyOverlay
                     }
+
+                    if isVocabularyPanelOpen {
+                        vocabularyOverlay
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeInOut(duration: 0.3), value: isHistoryPanelOpen)
+            .animation(.easeInOut(duration: 0.3), value: isVocabularyPanelOpen)
         }
         .frame(minWidth: 800, minHeight: 500)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -197,6 +209,15 @@ struct MainPopoverView: View {
                     .frame(width: 1)
             }
 
+            if isVocabularyPanelOpen {
+                vocabularyPanel
+                    .transition(.move(edge: .leading))
+
+                Rectangle()
+                    .fill(theme.dividerColor)
+                    .frame(width: 1)
+            }
+
             mainContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -207,6 +228,9 @@ struct MainPopoverView: View {
             isPresented: $isHistoryPanelOpen,
             historyViewModel: historyViewModel,
             onSelectSession: { session in
+                selectedWordForSave = nil
+                selectedWordMeaning = nil
+                isLookingUpWord = false
                 viewModel.loadSession(session)
                 inputText = viewModel.lastOriginalText ?? ""
             }
@@ -227,6 +251,27 @@ struct MainPopoverView: View {
         .transition(.move(edge: .leading))
     }
 
+    private var vocabularyPanel: some View {
+        VocabularyPanelView(
+            isPresented: $isVocabularyPanelOpen,
+            vocabularyViewModel: vocabularyViewModel
+        )
+        .frame(width: Layout.historyPanelWidth)
+    }
+
+    private var vocabularyOverlay: some View {
+        ZStack(alignment: .leading) {
+            theme.shadowColor.opacity(0.5)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    isVocabularyPanelOpen = false
+                }
+
+            vocabularyPanel
+        }
+        .transition(.move(edge: .leading))
+    }
+
     // MARK: - Main Content
     private var mainContent: some View {
         VStack(spacing: 0) {
@@ -238,14 +283,14 @@ struct MainPopoverView: View {
 
             HStack(spacing: 0) {
                 inputPane
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
 
                 Rectangle()
                     .fill(theme.dividerColor)
                     .frame(width: 1)
 
                 outputPane
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                     .background(theme.outputBackground)
 
                 Rectangle()
@@ -288,10 +333,16 @@ struct MainPopoverView: View {
             Spacer()
 
             HStack(spacing: 12) {
-                HeaderIconButton(icon: "clock.arrow.circlepath", action: { isHistoryPanelOpen.toggle() })
+                HeaderIconButton(icon: "clock.arrow.circlepath", action: {
+                    isVocabularyPanelOpen = false
+                    isHistoryPanelOpen.toggle()
+                })
                     .help("History")
-                HeaderIconButton(icon: "star")
-                    .help("Saved")
+                HeaderIconButton(icon: "character.book.closed", action: {
+                    isHistoryPanelOpen = false
+                    isVocabularyPanelOpen.toggle()
+                })
+                    .help("Vocabulary")
 
                 Rectangle()
                     .fill(theme.dividerColor)
@@ -377,6 +428,47 @@ struct MainPopoverView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    // 원본 텍스트 단어 토큰 뷰
+                    if let originalText = viewModel.lastOriginalText,
+                       viewModel.lastTranslationText != nil {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("ORIGINAL")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(theme.textTertiary)
+                                .tracking(1.5)
+
+                            WordTokenizedView(
+                                text: originalText,
+                                savedWords: vocabularyViewModel.savedWordTexts,
+                                selectedWord: selectedWordForSave,
+                                onWordTap: { word in
+                                    handleWordSelection(word)
+                                }
+                            )
+
+                            if let word = selectedWordForSave {
+                                wordMeaningPanel(word: word)
+                            }
+
+                            if let feedback = addedWordFeedback {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.green)
+                                    Text(feedback)
+                                        .font(.system(size: 10))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                                .transition(.opacity)
+                            }
+
+                            Rectangle()
+                                .fill(theme.dividerColor)
+                                .frame(height: 1)
+                                .padding(.vertical, 4)
+                        }
+                    }
+
                     if let lastTranslationText = viewModel.lastTranslationText {
                         Text(lastTranslationText)
                             .font(.system(size: 15))
@@ -563,9 +655,15 @@ struct MainPopoverView: View {
                 FooterTextButton(
                     icon: "clock.arrow.circlepath",
                     label: "History",
-                    action: { isHistoryPanelOpen.toggle() }
+                    action: {
+                        isVocabularyPanelOpen = false
+                        isHistoryPanelOpen.toggle()
+                    }
                 )
-                FooterTextButton(icon: "bookmark", label: "Saved")
+                FooterTextButton(icon: "character.book.closed", label: "Vocab", action: {
+                    isHistoryPanelOpen = false
+                    isVocabularyPanelOpen.toggle()
+                })
             }
 
             Spacer()
@@ -594,6 +692,9 @@ struct MainPopoverView: View {
 
     // MARK: - Actions
     private func translateAction() {
+        selectedWordForSave = nil
+        selectedWordMeaning = nil
+        isLookingUpWord = false
         viewModel.translate(text: inputText)
     }
 
@@ -624,6 +725,252 @@ struct MainPopoverView: View {
             inputText = text
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 translateAction()
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func composeMeaningText(_ info: WordMeaningInfo?) -> String {
+        guard let info else { return "" }
+        var parts = [info.meaning]
+        if !info.usage.isEmpty {
+            parts.append(info.usage)
+        }
+        if let forms = info.forms, !forms.isEmpty {
+            parts.append(forms)
+        }
+        return parts.joined(separator: " / ")
+    }
+
+    private func formsLabelsView(_ forms: String) -> some View {
+        HStack(spacing: 6) {
+            ForEach(Array(parseFormEntries(forms).enumerated()), id: \.offset) { _, entry in
+                HStack(spacing: 3) {
+                    Text(entry.label)
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(theme.primaryColor)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(theme.primaryColor.opacity(0.15))
+                        .cornerRadius(3)
+
+                    Text(entry.value)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(theme.textTertiary)
+                }
+            }
+        }
+    }
+
+    private struct FormEntry {
+        let label: String
+        let value: String
+    }
+
+    private func parseFormEntries(_ forms: String) -> [FormEntry] {
+        forms.components(separatedBy: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .compactMap { part in
+                guard let colonIndex = part.firstIndex(of: ":") else {
+                    return FormEntry(label: part, value: "")
+                }
+                let label = String(part[part.startIndex..<colonIndex]).trimmingCharacters(in: .whitespaces)
+                let value = String(part[part.index(after: colonIndex)...]).trimmingCharacters(in: .whitespaces)
+                return FormEntry(label: label, value: value)
+            }
+    }
+
+    // MARK: - Word Meaning Panel
+
+    private func wordMeaningPanel(word: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Header: 단어 + 활용형 라벨 + Save 버튼
+            HStack {
+                Text(word)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(theme.primaryColor)
+
+                if let info = selectedWordMeaning,
+                   let base = info.baseForm, !base.isEmpty {
+                    Text("(\(base))")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(theme.textSecondary)
+                }
+
+                if let info = selectedWordMeaning,
+                   let forms = info.forms, !forms.isEmpty {
+                    formsLabelsView(forms)
+                }
+
+                Spacer()
+
+                if !isLookingUpWord, selectedWordMeaning != nil {
+                    Button(action: { handleWordSave(word) }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "square.and.arrow.down")
+                                .font(.system(size: 11))
+                            Text("Save")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .foregroundColor(isAddingWord ? theme.textTertiary : theme.primaryColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(theme.buttonSecondaryBackground.opacity(0.5))
+                        .cornerRadius(6)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(theme.borderColor, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isAddingWord)
+                }
+            }
+
+            if isLookingUpWord {
+                HStack(spacing: 4) {
+                    ProgressView()
+                        .scaleEffect(0.5)
+                        .tint(theme.primaryColor)
+                    Text("Looking up...")
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.textTertiary)
+                }
+                .padding(.top, 8)
+            } else if let info = selectedWordMeaning {
+                VStack(alignment: .leading, spacing: 10) {
+                    // Meaning 섹션
+                    meaningSection(label: "Meaning", content: info.meaning)
+
+                    // Usage 섹션
+                    if !info.usage.isEmpty {
+                        meaningSection(label: "Usage", content: info.usage)
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .padding(10)
+        .background(theme.buttonSecondaryBackground.opacity(0.3))
+        .cornerRadius(8)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(theme.borderColor, lineWidth: 1)
+        )
+        .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    private func meaningSection(label: String, content: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label.uppercased())
+                .font(.system(size: 9, weight: .bold))
+                .foregroundColor(theme.textTertiary)
+                .tracking(1.0)
+
+            Text(content)
+                .font(.system(size: 11))
+                .foregroundColor(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Word Selection Handler
+
+    private func handleWordSelection(_ word: String) {
+        guard !word.isEmpty else { return }
+
+        if vocabularyViewModel.savedWordTexts.contains(word.lowercased()) {
+            addedWordFeedback = "'\(word)' is already saved"
+            clearFeedbackAfterDelay()
+            return
+        }
+
+        withAnimation(.easeInOut(duration: 0.2)) {
+            if selectedWordForSave == word {
+                selectedWordForSave = nil
+                selectedWordMeaning = nil
+                isLookingUpWord = false
+                return
+            }
+
+            selectedWordForSave = word
+            selectedWordMeaning = nil
+        }
+
+        lookupWordMeaning(word)
+    }
+
+    private func lookupWordMeaning(_ word: String) {
+        guard let originalText = viewModel.lastOriginalText else { return }
+
+        isLookingUpWord = true
+
+        Task {
+            do {
+                let meaning = try await viewModel.lookupWordMeaning(word: word, sentence: originalText)
+                guard selectedWordForSave == word else { return }
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    selectedWordMeaning = meaning
+                }
+            } catch {
+                guard selectedWordForSave == word else { return }
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    selectedWordMeaning = WordMeaningInfo(
+                        meaning: "Failed to look up meaning",
+                        usage: "",
+                        forms: nil,
+                        baseForm: nil
+                    )
+                }
+            }
+            isLookingUpWord = false
+        }
+    }
+
+    // MARK: - Word Save Handler
+
+    private func handleWordSave(_ word: String) {
+        guard !word.isEmpty,
+              let originalText = viewModel.lastOriginalText,
+              let translationText = viewModel.lastTranslationText else { return }
+
+        guard !isAddingWord else { return }
+
+        isAddingWord = true
+        addedWordFeedback = nil
+
+        let meaningText = composeMeaningText(selectedWordMeaning)
+
+        Task {
+            let vocabularyWord = VocabularyWord(
+                word: word,
+                meaning: meaningText,
+                originalSentence: originalText,
+                translatedSentence: translationText,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            )
+
+            await vocabularyViewModel.addWord(vocabularyWord)
+
+            withAnimation(.easeInOut(duration: 0.2)) {
+                selectedWordForSave = nil
+                selectedWordMeaning = nil
+                addedWordFeedback = "'\(word)' saved"
+            }
+
+            isAddingWord = false
+            clearFeedbackAfterDelay()
+        }
+    }
+
+    private func clearFeedbackAfterDelay() {
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation {
+                addedWordFeedback = nil
             }
         }
     }

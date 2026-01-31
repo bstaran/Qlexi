@@ -322,6 +322,63 @@ final class ChatViewModel {
         restoreSessionState(from: session.messages)
     }
 
+    // MARK: - Word Lookup
+
+    /// AI로 단어의 구조화된 의미 정보를 조회합니다.
+    /// - Parameters:
+    ///   - word: 조회할 단어
+    ///   - sentence: 단어가 포함된 원문
+    /// - Returns: 구조화된 단어 정보 (뜻, 문맥 사용, 활용형)
+    func lookupWordMeaning(word: String, sentence: String) async throws -> WordMeaningInfo {
+        refreshAIService()
+
+        guard let service = aiService else {
+            throw AIServiceError.invalidAPIKey
+        }
+
+        let prompt = """
+        다음 문장에서 '\(word)'에 대해 JSON으로 답해주세요.
+        문장: "\(sentence)"
+
+        반드시 아래 JSON 형식만 출력하세요 (다른 텍스트 없이 JSON만):
+        {
+          "meaning": "단어의 기본 뜻 (간결하게)",
+          "usage": "이 문장에서 이 단어가 어떤 의미로 어떻게 쓰였는지 구체적으로 설명",
+          "forms": "영어 동사/형용사인 경우 past: ~, p.p.: ~ 형태. 해당 없으면 null",
+          "baseForm": "단어의 원형 (활용형인 경우). 원형 그대로면 null"
+        }
+        """
+        let lookupMessages = [
+            Message(role: .user, content: prompt)
+        ]
+
+        let response = try await service.chat(messages: lookupMessages)
+        return parseWordMeaningResponse(response)
+    }
+
+    private func parseWordMeaningResponse(_ response: String) -> WordMeaningInfo {
+        let trimmed = response.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // JSON 블록 추출 (```json ... ``` 또는 { ... })
+        let jsonString: String
+        if let startIndex = trimmed.firstIndex(of: "{"),
+           let endIndex = trimmed.lastIndex(of: "}") {
+            jsonString = String(trimmed[startIndex...endIndex])
+        } else {
+            return WordMeaningInfo(meaning: trimmed, usage: "", forms: nil, baseForm: nil)
+        }
+
+        guard let data = jsonString.data(using: .utf8) else {
+            return WordMeaningInfo(meaning: trimmed, usage: "", forms: nil, baseForm: nil)
+        }
+
+        do {
+            return try JSONDecoder().decode(WordMeaningInfo.self, from: data)
+        } catch {
+            return WordMeaningInfo(meaning: trimmed, usage: "", forms: nil, baseForm: nil)
+        }
+    }
+
     // MARK: - Private Methods
 
     private func addUserMessage(_ content: String) {
