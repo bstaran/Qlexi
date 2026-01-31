@@ -232,11 +232,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func openSettings() {
-        if settingsWindow == nil {
+        let isNewWindow = settingsWindow == nil
+
+        if isNewWindow {
             settingsWindow = makeSettingsWindow()
         }
+
         settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+
+        // 새 윈도우인 경우 위치 설정
+        if isNewWindow, let window = settingsWindow {
+            DispatchQueue.main.async { [weak self] in
+                // 저장된 프레임이 있으면 복원, 없으면 중앙 배치
+                if !window.setFrameUsingName("SettingsWindow") {
+                    self?.centerWindowOnCurrentScreen(window)
+                }
+            }
+        }
     }
 
     @objc private func quitApp() {
@@ -264,6 +277,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if notification.object as? NSWindow === mainWindow {
             mainWindow?.level = .normal
         }
+    }
+
+    // MARK: - Window Positioning
+
+    private func centerWindowOnCurrentScreen(_ window: NSWindow) {
+        // 마우스 커서가 있는 스크린 찾기
+        let mouseLocation = NSEvent.mouseLocation
+        let currentScreen = NSScreen.screens.first { screen in
+            screen.frame.contains(mouseLocation)
+        } ?? NSScreen.main
+
+        guard let screen = currentScreen else {
+            window.center()
+            return
+        }
+
+        // 스크린의 visible 영역 중앙에 윈도우 배치
+        let visibleFrame = screen.visibleFrame
+        let windowSize = window.frame.size
+        let x = visibleFrame.midX - windowSize.width / 2
+        let y = visibleFrame.midY - windowSize.height / 2
+
+        window.setFrameOrigin(NSPoint(x: x, y: y))
     }
 
     // MARK: - Window Builders
@@ -295,7 +331,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.minSize = NSSize(width: 800, height: 500)
         window.maxSize = NSSize(width: 1600, height: 1000)
 
-        window.center()
+        // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
+        let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
+        window.setFrameAutosaveName("MainWindow")
+        if !hasStoredMainFrame {
+            // SwiftUI 레이아웃 완료 후 중앙 배치
+            DispatchQueue.main.async { [weak self] in
+                self?.centerWindowOnCurrentScreen(window)
+            }
+        }
         window.isReleasedWhenClosed = false
         window.delegate = self
 
@@ -313,16 +357,30 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func makeSettingsWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 450, height: 300),
-            styleMask: [.titled, .closable],
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 520),
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "ELQ 설정"
+
+        // 투명 타이틀바 설정 (배경색은 View에서 처리)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isOpaque = false
+        window.backgroundColor = .clear
+
         window.contentViewController = NSHostingController(rootView: SettingsView().withTheme())
-        window.center()
+
+        // 윈도우 크기 고정
+        window.minSize = NSSize(width: 720, height: 520)
+        window.maxSize = NSSize(width: 720, height: 520)
+
+        // 위치 자동 저장/복원
+        window.setFrameAutosaveName("SettingsWindow")
         window.isReleasedWhenClosed = false
         window.delegate = self
         return window
     }
+
 }

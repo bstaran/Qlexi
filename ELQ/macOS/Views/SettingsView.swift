@@ -43,7 +43,7 @@ struct SettingsView: View {
 
     var body: some View {
         ZStack {
-            auraEffects
+            GlowBackgroundView()
 
             HStack(spacing: 0) {
                 sidebarView
@@ -56,52 +56,23 @@ struct SettingsView: View {
             }
         }
         .frame(width: 720, height: 520)
-        .background(theme.windowBackground.opacity(0.95))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    // MARK: - Aura Effects
-    private var auraEffects: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [theme.glowBlue, .clear],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: 150
-                    )
-                )
-                .frame(width: 300, height: 300)
-                .offset(x: -200, y: -150)
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [theme.glowBlue, .clear],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: 150
-                    )
-                )
-                .frame(width: 300, height: 300)
-                .offset(x: 200, y: 150)
-        }
+        .darkGlassBackground()
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .ignoresSafeArea()
     }
 
     // MARK: - Sidebar
     private var sidebarView: some View {
         VStack(alignment: .leading, spacing: 4) {
+            // 신호등 버튼 영역 (titlebar safe area)
+            Spacer()
+                .frame(height: 52)
+
             Text("APPLICATION")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundColor(theme.textPlaceholder)
                 .tracking(1.5)
                 .padding(.horizontal, 12)
-                .padding(.top, 16)
                 .padding(.bottom, 8)
 
             ForEach(Tabs.allCases, id: \.self) { tab in
@@ -126,12 +97,6 @@ struct SettingsView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.primaryColor.opacity(0.05))
-            .cornerRadius(8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(theme.primaryColor.opacity(0.2), lineWidth: 1)
-            )
             .padding(12)
         }
         .frame(width: 200)
@@ -140,26 +105,22 @@ struct SettingsView: View {
 
     // MARK: - Content Area
     private var contentArea: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    contentHeader
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                contentHeader
 
-                    switch selectedTab {
-                    case .general:
-                        GeneralSettingsContent()
-                    case .shortcuts:
-                        ShortcutsSettingsContent()
-                    case .api:
-                        APISettingsContent()
-                    case .appearance:
-                        AppearanceSettingsContent()
-                    }
+                switch selectedTab {
+                case .general:
+                    GeneralSettingsContent()
+                case .shortcuts:
+                    ShortcutsSettingsContent()
+                case .api:
+                    APISettingsContent()
+                case .appearance:
+                    AppearanceSettingsContent()
                 }
-                .padding(24)
             }
-
-            settingsFooter
+            .padding(24)
         }
     }
 
@@ -184,38 +145,6 @@ struct SettingsView: View {
         }
     }
 
-    private var settingsFooter: some View {
-        HStack {
-            Text("ELQ v1.0")
-                .font(.system(size: 11))
-                .foregroundColor(theme.textPlaceholder)
-
-            Spacer()
-
-            Button(action: {}) {
-                Text("Reset to Default")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(theme.buttonSecondaryBackground.opacity(0.5))
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.borderColor, lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(16)
-        .background(theme.buttonSecondaryBackground.opacity(0.2))
-        .overlay(
-            Rectangle()
-                .fill(theme.dividerColor)
-                .frame(height: 1),
-            alignment: .top
-        )
-    }
 }
 
 // MARK: - Sidebar Menu Item
