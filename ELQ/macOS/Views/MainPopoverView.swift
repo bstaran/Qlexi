@@ -12,10 +12,10 @@ struct MainPopoverView: View {
     @State private var viewModel = ChatViewModel()
     @State private var inputText: String = ""
     @State private var coordinator: MainWindowCoordinator
-    @State private var isHistoryPanelOpen = false
+    @State private var isSidebarOpen = false
+    @State private var sidebarTab: SidebarTab = .history
     @State private var historyViewModel = HistoryViewModel()
     @State private var isHoveringOutput = false
-    @State private var isVocabularyPanelOpen = false
     @State private var vocabularyViewModel = VocabularyViewModel()
     @State private var isAddingWord = false
     @State private var addedWordFeedback: String?
@@ -66,10 +66,11 @@ struct MainPopoverView: View {
         static let historyPanelWidth: CGFloat = 400
         static let mainContentMinWidth: CGFloat = 740
         static let inlineHistoryMinWidth: CGFloat = historyPanelWidth + mainContentMinWidth
-        static let headerVerticalPadding: CGFloat = 12
+        static let headerHeight: CGFloat = 36
         static let headerLeadingPadding: CGFloat = 16
         static let headerTrailingPadding: CGFloat = 16
-        static let headerLanguageSpacing: CGFloat = 12
+        static let headerLanguageSpacing: CGFloat = 16
+        static let headerSpacing: CGFloat = 16
     }
 
     private struct LanguageMenuButton: View {
@@ -79,6 +80,7 @@ struct MainPopoverView: View {
         let isPrimary: Bool
 
         @State private var isMenuPresented = false
+        @State private var isHovered = false
         @State private var hoveredOptionID: String?
 
         var body: some View {
@@ -92,8 +94,18 @@ struct MainPopoverView: View {
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
                 }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isHovered ? theme.buttonSecondaryHover : Color.clear)
+                )
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { hovering in
+                isHovered = hovering
+            }
             .popover(isPresented: $isMenuPresented, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(options) { option in
@@ -142,29 +154,47 @@ struct MainPopoverView: View {
             ZStack {
                 GlowBackgroundView()
 
-                if showsInlineHistory {
-                    inlineLayout
-                } else {
-                    mainContent
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    headerView
 
-                    if isHistoryPanelOpen {
-                        historyOverlay
-                    }
+                    Rectangle()
+                        .fill(theme.borderColor)
+                        .frame(height: 1)
 
-                    if isVocabularyPanelOpen {
-                        vocabularyOverlay
+                    if showsInlineHistory {
+                        HStack(spacing: 0) {
+                            if isSidebarOpen {
+                                sidebarPanel
+                                    .transition(.move(edge: .leading))
+
+                                Rectangle()
+                                    .fill(theme.dividerColor)
+                                    .frame(width: 1)
+                            }
+
+                            mainContent
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    } else {
+                        ZStack {
+                            mainContent
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                            if isSidebarOpen {
+                                sidebarOverlay
+                            }
+                        }
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeInOut(duration: 0.3), value: isHistoryPanelOpen)
-            .animation(.easeInOut(duration: 0.3), value: isVocabularyPanelOpen)
+            .animation(.easeInOut(duration: 0.3), value: isSidebarOpen)
         }
         .frame(minWidth: 800, minHeight: 500)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .darkGlassBackground()
+        .ignoresSafeArea()
         .overlay(
             VStack(spacing: 0) {
                 Spacer()
@@ -172,6 +202,7 @@ struct MainPopoverView: View {
                     .fill(theme.borderColor)
                     .frame(height: 1)
             }
+            .ignoresSafeArea()
         )
         .overlay(
             HStack(spacing: 0) {
@@ -183,8 +214,9 @@ struct MainPopoverView: View {
                     .fill(theme.borderColor)
                     .frame(width: 1)
             }
+            .padding(.top, max(Layout.headerHeight, 2 * coordinator.trafficLightMidY) + 1)
+            .ignoresSafeArea()
         )
-        .ignoresSafeArea()
         .onExitCommand {
             NSApplication.shared.keyWindow?.close()
         }
@@ -198,35 +230,12 @@ struct MainPopoverView: View {
         }
     }
 
-    private var inlineLayout: some View {
-        HStack(spacing: 0) {
-            if isHistoryPanelOpen {
-                historyPanel
-                    .transition(.move(edge: .leading))
-
-                Rectangle()
-                    .fill(theme.dividerColor)
-                    .frame(width: 1)
-            }
-
-            if isVocabularyPanelOpen {
-                vocabularyPanel
-                    .transition(.move(edge: .leading))
-
-                Rectangle()
-                    .fill(theme.dividerColor)
-                    .frame(width: 1)
-            }
-
-            mainContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private var historyPanel: some View {
-        HistoryPanelView(
-            isPresented: $isHistoryPanelOpen,
+    private var sidebarPanel: some View {
+        SidebarPanelView(
+            isPresented: $isSidebarOpen,
+            selectedTab: $sidebarTab,
             historyViewModel: historyViewModel,
+            vocabularyViewModel: vocabularyViewModel,
             onSelectSession: { session in
                 selectedWordForSave = nil
                 selectedWordMeaning = nil
@@ -238,36 +247,16 @@ struct MainPopoverView: View {
         .frame(width: Layout.historyPanelWidth)
     }
 
-    private var historyOverlay: some View {
+    private var sidebarOverlay: some View {
         ZStack(alignment: .leading) {
-            theme.shadowColor.opacity(0.5)
+            Color.clear
+                .contentShape(Rectangle())
                 .ignoresSafeArea()
                 .onTapGesture {
-                    isHistoryPanelOpen = false
+                    isSidebarOpen = false
                 }
 
-            historyPanel
-        }
-        .transition(.move(edge: .leading))
-    }
-
-    private var vocabularyPanel: some View {
-        VocabularyPanelView(
-            isPresented: $isVocabularyPanelOpen,
-            vocabularyViewModel: vocabularyViewModel
-        )
-        .frame(width: Layout.historyPanelWidth)
-    }
-
-    private var vocabularyOverlay: some View {
-        ZStack(alignment: .leading) {
-            theme.shadowColor.opacity(0.5)
-                .ignoresSafeArea()
-                .onTapGesture {
-                    isVocabularyPanelOpen = false
-                }
-
-            vocabularyPanel
+            sidebarPanel
         }
         .transition(.move(edge: .leading))
     }
@@ -275,12 +264,6 @@ struct MainPopoverView: View {
     // MARK: - Main Content
     private var mainContent: some View {
         VStack(spacing: 0) {
-            headerView
-
-            Rectangle()
-                .fill(theme.dividerColor)
-                .frame(height: 1)
-
             HStack(spacing: 0) {
                 inputPane
                     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
@@ -291,7 +274,6 @@ struct MainPopoverView: View {
 
                 outputPane
                     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                    .background(theme.outputBackground)
 
                 Rectangle()
                     .fill(theme.dividerColor)
@@ -299,7 +281,6 @@ struct MainPopoverView: View {
 
                 insightsPane
                     .frame(width: 220)
-                    .background(theme.insightsBackground)
             }
 
             Rectangle()
@@ -312,7 +293,15 @@ struct MainPopoverView: View {
 
     // MARK: - Header View
     private var headerView: some View {
-        HStack {
+        HStack(spacing: Layout.headerSpacing) {
+            Button(action: { isSidebarOpen.toggle() }) {
+                Image(systemName: "sidebar.left")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(isSidebarOpen ? theme.primaryColor : theme.textTertiary)
+            }
+            .buttonStyle(.plain)
+            .help("Toggle Sidebar")
+
             HStack(spacing: Layout.headerLanguageSpacing) {
                 LanguageMenuButton(options: sourceLanguageOptions, selection: $sourceLanguage, isPrimary: false)
 
@@ -332,29 +321,13 @@ struct MainPopoverView: View {
 
             Spacer()
 
-            HStack(spacing: 12) {
-                HeaderIconButton(icon: "clock.arrow.circlepath", action: {
-                    isVocabularyPanelOpen = false
-                    isHistoryPanelOpen.toggle()
-                })
-                    .help("History")
-                HeaderIconButton(icon: "character.book.closed", action: {
-                    isHistoryPanelOpen = false
-                    isVocabularyPanelOpen.toggle()
-                })
-                    .help("Vocabulary")
-
-                Rectangle()
-                    .fill(theme.dividerColor)
-                    .frame(width: 1, height: 16)
-
-                HeaderIconButton(icon: "gear", action: openSettings)
-                    .help("Settings")
-            }
+            HeaderIconButton(icon: "gear", action: openSettings)
+                .help("Settings")
         }
-        .padding(.leading, Layout.headerLeadingPadding)
+        .padding(.leading, coordinator.trafficLightEndX + Layout.headerSpacing)
         .padding(.trailing, Layout.headerTrailingPadding)
-        .padding(.vertical, Layout.headerVerticalPadding)
+        .frame(height: max(Layout.headerHeight, 2 * coordinator.trafficLightMidY))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.clear)
     }
 
@@ -656,13 +629,21 @@ struct MainPopoverView: View {
                     icon: "clock.arrow.circlepath",
                     label: "History",
                     action: {
-                        isVocabularyPanelOpen = false
-                        isHistoryPanelOpen.toggle()
+                        if isSidebarOpen && sidebarTab == .history {
+                            isSidebarOpen = false
+                        } else {
+                            sidebarTab = .history
+                            isSidebarOpen = true
+                        }
                     }
                 )
                 FooterTextButton(icon: "character.book.closed", label: "Vocab", action: {
-                    isHistoryPanelOpen = false
-                    isVocabularyPanelOpen.toggle()
+                    if isSidebarOpen && sidebarTab == .vocabulary {
+                        isSidebarOpen = false
+                    } else {
+                        sidebarTab = .vocabulary
+                        isSidebarOpen = true
+                    }
                 })
             }
 
@@ -686,7 +667,6 @@ struct MainPopoverView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(theme.outputBackground)
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 

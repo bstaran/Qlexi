@@ -319,6 +319,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
 
+        // NSToolbar 추가로 타이틀바 높이 확장 (신호등 버튼 영역 여유 확보)
+        let toolbar = NSToolbar(identifier: "MainToolbar")
+        toolbar.showsBaselineSeparator = false
+        window.toolbar = toolbar
+        window.toolbarStyle = .unified
+
         // 타이틀바를 콘텐츠 영역에 통합
         window.styleMask.insert(.fullSizeContentView)
 
@@ -347,10 +353,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        // 신호등 버튼 숨기기
-        window.standardWindowButton(.closeButton)?.isHidden = true
-        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        window.standardWindowButton(.zoomButton)?.isHidden = true
+        // 트래픽 라이트 좌표 측정 (수평 + 수직)
+        if let zoomButton = window.standardWindowButton(.zoomButton),
+           let contentView = window.contentView {
+            let frame = zoomButton.convert(zoomButton.bounds, to: contentView)
+            mainWindowCoordinator.trafficLightEndX = frame.maxX
+            // NSHostingView는 isFlipped=true이므로 y=0이 상단 (SwiftUI와 동일)
+            mainWindowCoordinator.trafficLightMidY = frame.midY
+        }
 
         return window
     }

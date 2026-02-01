@@ -9,7 +9,6 @@ struct VocabularyPanelView: View {
     // MARK: - Properties
 
     @Environment(\.theme) private var theme
-    @Binding var isPresented: Bool
     @Bindable var vocabularyViewModel: VocabularyViewModel
 
     // MARK: - State
@@ -20,71 +19,17 @@ struct VocabularyPanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear
-                .frame(height: 28)
-
-            headerView
             statisticsBadges
             filterSegment
             searchBar
             wordList
             bottomActionView
         }
-        .background(
-            ZStack {
-                VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
-                theme.glassPanelBackground
-            }
-        )
-        .overlay(
-            Rectangle()
-                .fill(theme.borderColor)
-                .frame(width: 1),
-            alignment: .trailing
-        )
         .onAppear {
             Task {
                 await vocabularyViewModel.loadWords()
             }
         }
-    }
-
-    // MARK: - Header View
-
-    private var headerView: some View {
-        HStack {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: GlassRadius.small)
-                        .fill(theme.primaryColor.opacity(0.2))
-                        .frame(width: 32, height: 32)
-
-                    Image(systemName: "character.book.closed")
-                        .font(.system(size: 16))
-                        .foregroundColor(theme.primaryColor)
-                }
-
-                Text("Vocabulary")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(theme.textPrimary)
-                    .tracking(-0.5)
-            }
-
-            Spacer()
-
-            Button(action: { isPresented = false }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
-                    .frame(width: 32, height: 32)
-                    .background(theme.buttonSecondaryBackground)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 8)
-        .padding(.top, 24)
     }
 
     // MARK: - Statistics Badges

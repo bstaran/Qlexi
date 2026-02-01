@@ -8,6 +8,8 @@ final class MainWindowCoordinator {
     }
 
     var pendingAction: PendingAction?
+    var trafficLightEndX: CGFloat = 70
+    var trafficLightMidY: CGFloat = 0
 
     func requestTranslate(text: String) {
         pendingAction = .translate(text: text)

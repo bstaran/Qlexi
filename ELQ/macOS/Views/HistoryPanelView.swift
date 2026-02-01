@@ -11,7 +11,6 @@ struct HistoryPanelView: View {
     // MARK: - Properties
 
     @Environment(\.theme) private var theme
-    @Binding var isPresented: Bool
     @Bindable var historyViewModel: HistoryViewModel
     let onSelectSession: (TranslationSession) -> Void
 
@@ -23,71 +22,15 @@ struct HistoryPanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear
-                .frame(height: 28)
-
-            headerView
             searchBar
             sessionList
             bottomActionView
         }
-        .background(
-            ZStack {
-                VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
-                theme.glassPanelBackground
-            }
-        )
-        .overlay(
-            Rectangle()
-                .fill(theme.borderColor)
-                .frame(width: 1),
-            alignment: .trailing
-        )
         .onAppear {
             Task {
                 await historyViewModel.loadSessions()
             }
         }
-    }
-
-    // MARK: - Header View
-
-    private var headerView: some View {
-        HStack {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: GlassRadius.small)
-                        .fill(theme.primaryColor.opacity(0.2))
-                        .frame(width: 32, height: 32)
-
-                    Image(systemName: "clock.arrow.circlepath")
-                        .font(.system(size: 16))
-                        .foregroundColor(theme.primaryColor)
-                }
-
-                Text("History")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(theme.textPrimary)
-                    .tracking(-0.5)
-            }
-
-            Spacer()
-
-            Button(action: {
-                isPresented = false
-            }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
-                    .frame(width: 32, height: 32)
-                    .background(theme.buttonSecondaryBackground)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 8)
-        .padding(.top, 24)
     }
 
     // MARK: - Search Bar
@@ -165,7 +108,6 @@ struct HistoryPanelView: View {
 
         return Button(action: {
             onSelectSession(session)
-            isPresented = false
         }) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -290,7 +232,6 @@ struct HistoryPanelView: View {
 
 #Preview("Dark") {
     HistoryPanelView(
-        isPresented: .constant(true),
         historyViewModel: HistoryViewModel(),
         onSelectSession: { _ in }
     )
@@ -301,7 +242,6 @@ struct HistoryPanelView: View {
 
 #Preview("Light") {
     HistoryPanelView(
-        isPresented: .constant(true),
         historyViewModel: HistoryViewModel(),
         onSelectSession: { _ in }
     )
