@@ -176,13 +176,28 @@ struct MainPopoverView: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     } else {
-                        ZStack {
+                        HStack(spacing: 0) {
+                            if isSidebarOpen {
+                                sidebarPanel
+                                    .transition(.move(edge: .leading))
+
+                                Rectangle()
+                                    .fill(theme.dividerColor)
+                                    .frame(width: 1)
+                            }
+
                             mainContent
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                            if isSidebarOpen {
-                                sidebarOverlay
-                            }
+                                .overlay(
+                                    Group {
+                                        if isSidebarOpen {
+                                            Color.black.opacity(0.001)
+                                                .onTapGesture {
+                                                    isSidebarOpen = false
+                                                }
+                                        }
+                                    }
+                                )
                         }
                     }
                 }
@@ -257,6 +272,7 @@ struct MainPopoverView: View {
                 }
 
             sidebarPanel
+                .background(theme.windowBackground)
         }
         .transition(.move(edge: .leading))
     }
