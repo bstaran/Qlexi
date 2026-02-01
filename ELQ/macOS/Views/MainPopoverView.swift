@@ -787,25 +787,50 @@ struct MainPopoverView: View {
                 Spacer()
 
                 if !isLookingUpWord, selectedWordMeaning != nil {
-                    Button(action: { handleWordSave(word) }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "square.and.arrow.down")
-                                .font(.system(size: 11))
-                            Text("Save")
-                                .font(.system(size: 11, weight: .medium))
+                    if vocabularyViewModel.savedWordTexts.contains(word.lowercased()) {
+                        Button(action: {
+                            vocabularyViewModel.searchText = word
+                            sidebarTab = .vocabulary
+                            isSidebarOpen = true
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "character.book.closed")
+                                    .font(.system(size: 11))
+                                Text("Vocab")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .foregroundColor(theme.primaryColor)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(theme.buttonSecondaryBackground.opacity(0.5))
+                            .cornerRadius(6)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(theme.borderColor, lineWidth: 1)
+                            )
                         }
-                        .foregroundColor(isAddingWord ? theme.textTertiary : theme.primaryColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(theme.buttonSecondaryBackground.opacity(0.5))
-                        .cornerRadius(6)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(theme.borderColor, lineWidth: 1)
-                        )
+                        .buttonStyle(.plain)
+                    } else {
+                        Button(action: { handleWordSave(word) }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "square.and.arrow.down")
+                                    .font(.system(size: 11))
+                                Text("Save")
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .foregroundColor(isAddingWord ? theme.textTertiary : theme.primaryColor)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(theme.buttonSecondaryBackground.opacity(0.5))
+                            .cornerRadius(6)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(theme.borderColor, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isAddingWord)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isAddingWord)
                 }
             }
 
@@ -860,12 +885,6 @@ struct MainPopoverView: View {
 
     private func handleWordSelection(_ word: String) {
         guard !word.isEmpty else { return }
-
-        if vocabularyViewModel.savedWordTexts.contains(word.lowercased()) {
-            addedWordFeedback = "'\(word)' is already saved"
-            clearFeedbackAfterDelay()
-            return
-        }
 
         withAnimation(.easeInOut(duration: 0.2)) {
             if selectedWordForSave == word {

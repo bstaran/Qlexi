@@ -55,9 +55,7 @@ struct WordTokenizedView: View {
             hoveredWord = hovering ? "\(word)_\(index)" : nil
         }
         .onTapGesture {
-            if !isSaved {
-                onWordTap(cleanWord)
-            }
+            onWordTap(cleanWord)
         }
     }
 
