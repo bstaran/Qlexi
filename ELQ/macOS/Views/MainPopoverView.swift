@@ -71,6 +71,11 @@ struct MainPopoverView: View {
         static let headerTrailingPadding: CGFloat = 16
         static let headerLanguageSpacing: CGFloat = 16
         static let headerSpacing: CGFloat = 16
+        static let inputPaneMinWidth: CGFloat = 200
+        static let outputPaneMinWidth: CGFloat = 200
+        static let insightsPaneWidth: CGFloat = 220
+        static let windowMinWidth: CGFloat = historyPanelWidth + 800 + 1
+        static let windowMinHeight: CGFloat = 500
     }
 
     private struct LanguageMenuButton: View {
@@ -205,7 +210,7 @@ struct MainPopoverView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeInOut(duration: 0.3), value: isSidebarOpen)
         }
-        .frame(minWidth: 800, minHeight: 500)
+        .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .darkGlassBackground()
@@ -282,21 +287,24 @@ struct MainPopoverView: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 inputPane
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: Layout.inputPaneMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
 
                 Rectangle()
                     .fill(theme.dividerColor)
                     .frame(width: 1)
 
                 outputPane
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: Layout.outputPaneMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
 
                 Rectangle()
                     .fill(theme.dividerColor)
                     .frame(width: 1)
 
                 insightsPane
-                    .frame(width: 220)
+                    .frame(width: Layout.insightsPaneWidth)
+                    .clipped()
             }
 
             Rectangle()
