@@ -334,8 +334,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
 
         // 윈도우 크기 제한 설정
-        window.minSize = NSSize(width: 800, height: 500)
-        window.maxSize = NSSize(width: 1600, height: 1000)
+        window.minSize = NSSize(width: 1201, height: 500)
 
         // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
         let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
