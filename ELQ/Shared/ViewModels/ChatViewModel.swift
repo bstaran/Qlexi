@@ -21,10 +21,29 @@ final class ChatViewModel {
     var isLoading: Bool = false
     var errorMessage: String?
 
+    // MARK: - Streaming Properties
+
+    var streamingText: String = ""
+    var isStreaming: Bool = false
+
+    /// 스트리밍 응답 활성화 여부 (UserDefaults 기반)
+    var enableStreaming: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: "enableStreaming") == nil {
+                return true
+            }
+            return UserDefaults.standard.bool(forKey: "enableStreaming")
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "enableStreaming") }
+    }
+
     // MARK: - Private Properties
 
     private var aiService: (any AIService)?
     private var currentTask: Task<Void, Never>?
+    #if DEBUG
+    private var _isTestMode = false
+    #endif
 
     // MARK: - Session Management Properties
 
@@ -51,10 +70,21 @@ final class ChatViewModel {
         refreshAIService()
     }
 
+    #if DEBUG
+    /// 테스트 전용 초기화 메서드
+    init(testService: any AIService) {
+        self.aiService = testService
+        self._isTestMode = true
+    }
+    #endif
+
     // MARK: - Public Methods
 
     /// API 설정이 변경되었을 때 AI 서비스를 새로고침합니다.
     func refreshAIService() {
+        #if DEBUG
+        if _isTestMode { return }
+        #endif
         let providerString = UserDefaults.standard.string(forKey: StorageKeys.provider) ?? AIProvider.claude.rawValue
         let provider = AIProvider(rawValue: providerString) ?? .claude
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
@@ -120,15 +150,29 @@ final class ChatViewModel {
         addUserMessage(textToTranslate)
         clearInput()
 
-        performAsyncTask { [weak self] service in
-            let result = try await service.translate(
+        #if DEBUG
+        print("[DEBUG] enableStreaming = \(enableStreaming)")
+        #endif
+        if enableStreaming {
+            #if DEBUG
+            print("[DEBUG] translateStreaming 호출")
+            #endif
+            translateStreaming(
                 text: textToTranslate,
-                from: sourceLanguage,
-                to: targetLanguage
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
             )
-            self?.lastTranslationText = result
-            self?.addAssistantMessage(result)
-            await self?.saveCurrentSession()
+        } else {
+            performAsyncTask { [weak self] service in
+                let result = try await service.translate(
+                    text: textToTranslate,
+                    from: sourceLanguage,
+                    to: targetLanguage
+                )
+                self?.lastTranslationText = result
+                self?.addAssistantMessage(result)
+                await self?.saveCurrentSession()
+            }
         }
     }
 
@@ -141,11 +185,15 @@ final class ChatViewModel {
         addUserMessage(userInput)
         clearInput()
 
-        performAsyncTask { [weak self] service in
-            guard let self else { return }
-            let result = try await service.chat(messages: self.messages)
-            self.addAssistantMessage(result)
-            await self.saveCurrentSession()
+        if enableStreaming {
+            chatStreaming(messages: messages)
+        } else {
+            performAsyncTask { [weak self] service in
+                guard let self else { return }
+                let result = try await service.chat(messages: self.messages)
+                self.addAssistantMessage(result)
+                await self.saveCurrentSession()
+            }
         }
     }
 
@@ -181,6 +229,7 @@ final class ChatViewModel {
     func cancelRequest() {
         cancelCurrentTask()
         isLoading = false
+        isStreaming = false
     }
 
     /// 에러 메시지를 지웁니다.
@@ -343,9 +392,9 @@ final class ChatViewModel {
         반드시 아래 JSON 형식만 출력하세요 (다른 텍스트 없이 JSON만):
         {
           "meaning": "단어의 기본 뜻 (간결하게)",
-          "usage": "이 문장에서 이 단어가 어떤 의미로 어떻게 쓰였는지 구체적으로 설명",
-          "forms": "영어 동사/형용사인 경우 past: ~, p.p.: ~ 형태. 해당 없으면 null",
-          "baseForm": "단어의 원형 (활용형인 경우). 원형 그대로면 null"
+          "usage": "이 단어가 문장에서 어떤 의미로 사용되었는지 간결하게 설명 (1-2문장)",
+          "forms": "영어 동사/형용사의 활용형만. 반드시 'past: went, p.p.: gone' 형태로 라벨을 포함. 원형 자체는 포함하지 마세요. 해당 없으면 null",
+          "baseForm": "활용형인 경우 원형 단어. 원형 그대로면 null"
         }
         """
         let lookupMessages = [
@@ -373,7 +422,13 @@ final class ChatViewModel {
         }
 
         do {
-            return try JSONDecoder().decode(WordMeaningInfo.self, from: data)
+            let decoded = try JSONDecoder().decode(WordMeaningInfo.self, from: data)
+            return WordMeaningInfo(
+                meaning: decoded.meaning,
+                usage: decoded.usage,
+                forms: decoded.forms == "null" ? nil : decoded.forms,
+                baseForm: decoded.baseForm == "null" ? nil : decoded.baseForm
+            )
         } catch {
             return WordMeaningInfo(meaning: trimmed, usage: "", forms: nil, baseForm: nil)
         }
@@ -455,6 +510,104 @@ final class ChatViewModel {
         }
 
         hasRequestedFollowUp = followUpPromptExists || hasFollowUpResults
+    }
+
+    // MARK: - Streaming Methods
+
+    private func translateStreaming(text: String, sourceLanguage: String, targetLanguage: String) {
+        performStreamingTask { [weak self] service in
+            guard let self else { return }
+            #if DEBUG
+            print("[DEBUG] service.translateStreaming 호출 시작")
+            #endif
+            let stream = try await service.translateStreaming(
+                text: text,
+                from: sourceLanguage,
+                to: targetLanguage
+            )
+            #if DEBUG
+            print("[DEBUG] AsyncStream 수신 시작")
+            var chunkCount = 0
+            #endif
+            for await chunk in stream {
+                guard !Task.isCancelled else { break }
+                self.streamingText += chunk
+                #if DEBUG
+                chunkCount += 1
+                print("[DEBUG] chunk #\(chunkCount): \(chunk)")
+                #endif
+            }
+            #if DEBUG
+            print("[DEBUG] 스트리밍 완료, 총 \(chunkCount)개 chunk, 전체텍스트길이=\(self.streamingText.count)")
+            #endif
+            guard !Task.isCancelled else { return }
+            self.lastTranslationText = self.streamingText
+            self.addAssistantMessage(self.streamingText)
+            await self.saveCurrentSession()
+        }
+    }
+
+    private func chatStreaming(messages: [Message]) {
+        performStreamingTask { [weak self] service in
+            guard let self else { return }
+            let stream = try await service.chatStreaming(messages: messages)
+            for await chunk in stream {
+                guard !Task.isCancelled else { break }
+                self.streamingText += chunk
+            }
+            guard !Task.isCancelled else { return }
+            self.addAssistantMessage(self.streamingText)
+            await self.saveCurrentSession()
+        }
+    }
+
+    private func performStreamingTask(_ operation: @escaping (any AIService) async throws -> Void) {
+        refreshAIService()
+        cancelCurrentTask()
+
+        guard let service = aiService else {
+            errorMessage = "API 키가 설정되지 않았습니다. 설정에서 API 키를 입력해주세요."
+            return
+        }
+
+        streamingText = ""
+        isStreaming = true
+        isLoading = true
+        errorMessage = nil
+
+        #if DEBUG
+        print("[DEBUG] performStreamingTask 시작, isStreaming=\(isStreaming)")
+        #endif
+
+        currentTask = Task { @MainActor [weak self] in
+            defer {
+                self?.isStreaming = false
+                self?.isLoading = false
+                self?.currentTask = nil
+                #if DEBUG
+                print("[DEBUG] performStreamingTask 완료, streamingText길이=\(self?.streamingText.count ?? 0)")
+                #endif
+            }
+
+            do {
+                try await operation(service)
+            } catch is CancellationError {
+                #if DEBUG
+                print("[DEBUG] 스트리밍 취소됨")
+                #endif
+                self?.errorMessage = "요청이 취소되었습니다."
+            } catch let error as AIServiceError {
+                #if DEBUG
+                print("[DEBUG] 스트리밍 AIServiceError: \(error.localizedDescription)")
+                #endif
+                self?.errorMessage = error.localizedDescription
+            } catch {
+                #if DEBUG
+                print("[DEBUG] 스트리밍 알 수 없는 오류: \(error.localizedDescription)")
+                #endif
+                self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
+            }
+        }
     }
 
     private func cancelCurrentTask() {

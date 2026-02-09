@@ -214,6 +214,7 @@ struct SettingsCard<Content: View>: View {
 struct GeneralSettingsContent: View {
     @Environment(\.theme) private var theme
     @AppStorage("launchAtLogin") private var launchAtLogin = false
+    @AppStorage("enableStreaming") private var enableStreaming = true
 
     var body: some View {
         VStack(spacing: 12) {
@@ -238,6 +239,26 @@ struct GeneralSettingsContent: View {
             }
             .onChange(of: launchAtLogin) { _, newValue in
                 setLaunchAtLogin(enabled: newValue)
+            }
+
+            SettingsCard {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Streaming Response")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(theme.textPrimary)
+                        Text("Show translation results in real-time as they are generated")
+                            .font(.system(size: 12))
+                            .foregroundColor(theme.textPlaceholder)
+                    }
+
+                    Spacer()
+
+                    Toggle("", isOn: $enableStreaming)
+                        .toggleStyle(.switch)
+                        .tint(theme.primaryColor)
+                        .labelsHidden()
+                }
             }
         }
     }

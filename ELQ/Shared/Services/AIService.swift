@@ -51,6 +51,7 @@ enum AIServiceError: LocalizedError {
     case unsupportedProvider
     case contextLengthExceeded
     case cancelled
+    case streamingError(String)
 
     var errorDescription: String? {
         switch self {
@@ -74,6 +75,8 @@ enum AIServiceError: LocalizedError {
             return "컨텍스트 길이 제한을 초과했습니다."
         case .cancelled:
             return "요청이 취소되었습니다."
+        case .streamingError(let message):
+            return "스트리밍 오류: \(message)"
         }
     }
 }
@@ -100,6 +103,21 @@ protocol AIService: Actor {
     /// - Parameter messages: 대화 메시지 배열
     /// - Returns: AI의 응답 텍스트
     func chat(messages: [Message]) async throws -> String
+
+    // MARK: - Streaming Methods
+
+    /// 텍스트를 지정된 언어로 스트리밍 번역합니다.
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String>
+
+    /// 대화 메시지를 기반으로 스트리밍 응답을 생성합니다.
+    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String>
+
+    /// 텍스트의 의미와 문법을 스트리밍으로 설명합니다.
+    func explainStreaming(text: String) async throws -> AsyncStream<String>
 }
 
 // MARK: - AI Service Configuration
@@ -221,6 +239,8 @@ actor ClaudeService: AIService {
         self.session = URLSession.shared
     }
 
+    // MARK: - Non-Streaming Methods
+
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
         let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
         let messages = [
@@ -284,6 +304,116 @@ actor ClaudeService: AIService {
         }
     }
 
+    // MARK: - Streaming Methods
+
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String> {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        let messages = [Message(role: .user, content: prompt)]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func explainStreaming(text: String) async throws -> AsyncStream<String> {
+        let systemPrompt = "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+        let messages = [
+            Message(role: .system, content: systemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
+        var request = URLRequest(url: configuration.provider.baseURL.appendingPathComponent("messages"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(configuration.apiKey, forHTTPHeaderField: "x-api-key")
+        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+
+        let systemMessage = messages.first { $0.role == .system }?.content
+        let chatMessages = messages.filter { $0.role != .system }.map { message in
+            ["role": message.role.rawValue, "content": message.content]
+        }
+
+        var body: [String: Any] = [
+            "model": configuration.defaultModel,
+            "max_tokens": configuration.maxTokens,
+            "messages": chatMessages,
+            "stream": true
+        ]
+
+        if let system = systemMessage {
+            body["system"] = system
+        }
+
+        guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
+            throw AIServiceError.encodingError
+        }
+        request.httpBody = httpBody
+
+        let (bytes, response) = try await session.bytes(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIServiceError.invalidResponse
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+            }
+            switch httpResponse.statusCode {
+            case 401:
+                throw AIServiceError.invalidAPIKey
+            case 429:
+                throw AIServiceError.rateLimitExceeded
+            default:
+                let message = String(data: errorData, encoding: .utf8)
+                throw AIServiceError.serverError(statusCode: httpResponse.statusCode, message: message)
+            }
+        }
+
+        return AsyncStream<String> { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+
+                        guard line.hasPrefix("data: ") else { continue }
+                        let jsonString = String(line.dropFirst(6))
+
+                        if jsonString == "[DONE]" { break }
+
+                        guard let data = jsonString.data(using: .utf8),
+                              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                              let type = json["type"] as? String else {
+                            continue
+                        }
+
+                        if type == "content_block_delta",
+                           let delta = json["delta"] as? [String: Any],
+                           let text = delta["text"] as? String {
+                            continuation.yield(text)
+                        }
+                    }
+                } catch {
+                    #if DEBUG
+                    print("[DEBUG] Claude streaming error: \(error.localizedDescription)")
+                    #endif
+                }
+                continuation.finish()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                task.cancel()
+            }
+        }
+    }
+
+    // MARK: - Private Methods
+
     private func parseClaudeResponse(_ data: Data) throws -> String {
         struct ClaudeResponse: Decodable {
             struct Content: Decodable {
@@ -318,6 +448,8 @@ actor OpenAIService: AIService {
         self.configuration = configuration
         self.session = URLSession.shared
     }
+
+    // MARK: - Non-Streaming Methods
 
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
         let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
@@ -377,6 +509,110 @@ actor OpenAIService: AIService {
         }
     }
 
+    // MARK: - Streaming Methods
+
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String> {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        let messages = [Message(role: .user, content: prompt)]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func explainStreaming(text: String) async throws -> AsyncStream<String> {
+        let systemPrompt = "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+        let messages = [
+            Message(role: .system, content: systemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
+        var request = URLRequest(url: configuration.provider.baseURL.appendingPathComponent("chat/completions"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(configuration.apiKey)", forHTTPHeaderField: "Authorization")
+
+        let chatMessages = messages.map { message in
+            ["role": message.role.rawValue, "content": message.content]
+        }
+
+        let body: [String: Any] = [
+            "model": configuration.defaultModel,
+            "max_tokens": configuration.maxTokens,
+            "temperature": configuration.temperature,
+            "messages": chatMessages,
+            "stream": true
+        ]
+
+        guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
+            throw AIServiceError.encodingError
+        }
+        request.httpBody = httpBody
+
+        let (bytes, response) = try await session.bytes(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIServiceError.invalidResponse
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+            }
+            switch httpResponse.statusCode {
+            case 401:
+                throw AIServiceError.invalidAPIKey
+            case 429:
+                throw AIServiceError.rateLimitExceeded
+            default:
+                let message = String(data: errorData, encoding: .utf8)
+                throw AIServiceError.serverError(statusCode: httpResponse.statusCode, message: message)
+            }
+        }
+
+        return AsyncStream<String> { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+
+                        guard line.hasPrefix("data: ") else { continue }
+                        let jsonString = String(line.dropFirst(6))
+
+                        if jsonString == "[DONE]" { break }
+
+                        guard let data = jsonString.data(using: .utf8),
+                              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                              let choices = json["choices"] as? [[String: Any]],
+                              let firstChoice = choices.first,
+                              let delta = firstChoice["delta"] as? [String: Any],
+                              let content = delta["content"] as? String else {
+                            continue
+                        }
+
+                        continuation.yield(content)
+                    }
+                } catch {
+                    #if DEBUG
+                    print("[DEBUG] OpenAI streaming error: \(error.localizedDescription)")
+                    #endif
+                }
+                continuation.finish()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                task.cancel()
+            }
+        }
+    }
+
+    // MARK: - Private Methods
+
     private func parseOpenAIResponse(_ data: Data) throws -> String {
         struct OpenAIResponse: Decodable {
             struct Choice: Decodable {
@@ -414,6 +650,8 @@ actor GeminiService: AIService {
         self.configuration = configuration
         self.session = URLSession.shared
     }
+
+    // MARK: - Non-Streaming Methods
 
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
         let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
@@ -480,6 +718,118 @@ actor GeminiService: AIService {
             throw AIServiceError.serverError(statusCode: httpResponse.statusCode, message: message)
         }
     }
+
+    // MARK: - Streaming Methods
+
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String> {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        let messages = [Message(role: .user, content: prompt)]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func explainStreaming(text: String) async throws -> AsyncStream<String> {
+        let systemPrompt = "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+        let messages = [
+            Message(role: .system, content: systemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
+        let baseURLString = "\(configuration.provider.baseURL.absoluteString)/models/\(configuration.defaultModel):streamGenerateContent"
+        var urlComponents = URLComponents(string: baseURLString)
+        urlComponents?.queryItems = [
+            URLQueryItem(name: "key", value: configuration.apiKey),
+            URLQueryItem(name: "alt", value: "sse")
+        ]
+
+        guard let url = urlComponents?.url else {
+            throw AIServiceError.invalidResponse
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let contents = convertToGeminiContents(messages: messages)
+
+        let body: [String: Any] = [
+            "contents": contents,
+            "generationConfig": [
+                "maxOutputTokens": configuration.maxTokens,
+                "temperature": configuration.temperature
+            ]
+        ]
+
+        guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
+            throw AIServiceError.encodingError
+        }
+        request.httpBody = httpBody
+
+        let (bytes, response) = try await session.bytes(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIServiceError.invalidResponse
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+            }
+            switch httpResponse.statusCode {
+            case 401, 403:
+                throw AIServiceError.invalidAPIKey
+            case 429:
+                throw AIServiceError.rateLimitExceeded
+            default:
+                let message = parseGeminiErrorMessage(errorData) ?? String(data: errorData, encoding: .utf8)
+                throw AIServiceError.serverError(statusCode: httpResponse.statusCode, message: message)
+            }
+        }
+
+        return AsyncStream<String> { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+
+                        guard line.hasPrefix("data: ") else { continue }
+                        let jsonString = String(line.dropFirst(6))
+
+                        guard let data = jsonString.data(using: .utf8),
+                              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                              let candidates = json["candidates"] as? [[String: Any]],
+                              let firstCandidate = candidates.first,
+                              let content = firstCandidate["content"] as? [String: Any],
+                              let parts = content["parts"] as? [[String: Any]],
+                              let firstPart = parts.first,
+                              let text = firstPart["text"] as? String else {
+                            continue
+                        }
+
+                        continuation.yield(text)
+                    }
+                } catch {
+                    #if DEBUG
+                    print("[DEBUG] Gemini streaming error: \(error.localizedDescription)")
+                    #endif
+                }
+                continuation.finish()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                task.cancel()
+            }
+        }
+    }
+
+    // MARK: - Private Methods
 
     private func convertToGeminiContents(messages: [Message]) -> [[String: Any]] {
         var contents: [[String: Any]] = []
@@ -566,6 +916,8 @@ actor OllamaService: AIService {
         self.session = URLSession.shared
     }
 
+    // MARK: - Non-Streaming Methods
+
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
         let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
         let messages = [
@@ -605,7 +957,8 @@ actor OllamaService: AIService {
                 )
             },
             temperature: configuration.temperature,
-            max_tokens: configuration.maxTokens
+            max_tokens: configuration.maxTokens,
+            stream: false
         )
 
         do {
@@ -654,6 +1007,126 @@ actor OllamaService: AIService {
         }
     }
 
+    // MARK: - Streaming Methods
+
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String> {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        let messages = [Message(role: .user, content: prompt)]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func explainStreaming(text: String) async throws -> AsyncStream<String> {
+        let systemPrompt = "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+        let messages = [
+            Message(role: .system, content: systemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chatStreaming(messages: messages)
+    }
+
+    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
+        let baseURL = configuration.effectiveBaseURL
+        let endpoint = baseURL.appendingPathComponent("v1/chat/completions")
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let trimmedAPIKey = configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedAPIKey.isEmpty {
+            request.setValue("Bearer \(trimmedAPIKey)", forHTTPHeaderField: "Authorization")
+        }
+
+        let requestBody = OllamaRequest(
+            model: configuration.defaultModel,
+            messages: messages.map { message in
+                OllamaRequest.Message(
+                    role: message.role.rawValue,
+                    content: message.content
+                )
+            },
+            temperature: configuration.temperature,
+            max_tokens: configuration.maxTokens,
+            stream: true
+        )
+
+        do {
+            request.httpBody = try JSONEncoder().encode(requestBody)
+        } catch {
+            throw AIServiceError.encodingError
+        }
+
+        let (bytes, response) = try await session.bytes(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIServiceError.invalidResponse
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+            }
+            switch httpResponse.statusCode {
+            case 401:
+                throw AIServiceError.invalidAPIKey
+            case 429:
+                throw AIServiceError.rateLimitExceeded
+            case 500...599:
+                throw AIServiceError.serverError(
+                    statusCode: httpResponse.statusCode,
+                    message: "Ollama 서버에서 오류가 발생했습니다. 서버가 실행 중인지 확인해주세요."
+                )
+            default:
+                throw AIServiceError.serverError(
+                    statusCode: httpResponse.statusCode,
+                    message: "알 수 없는 오류가 발생했습니다."
+                )
+            }
+        }
+
+        return AsyncStream<String> { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+
+                        guard line.hasPrefix("data: ") else { continue }
+                        let jsonString = String(line.dropFirst(6))
+
+                        if jsonString == "[DONE]" { break }
+
+                        guard let data = jsonString.data(using: .utf8),
+                              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                              let choices = json["choices"] as? [[String: Any]],
+                              let firstChoice = choices.first,
+                              let delta = firstChoice["delta"] as? [String: Any],
+                              let content = delta["content"] as? String else {
+                            continue
+                        }
+
+                        continuation.yield(content)
+                    }
+                } catch {
+                    #if DEBUG
+                    print("[DEBUG] Ollama streaming error: \(error.localizedDescription)")
+                    #endif
+                }
+                continuation.finish()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                task.cancel()
+            }
+        }
+    }
+
+    // MARK: - Private Types
+
     private struct OllamaRequest: Encodable {
         struct Message: Encodable {
             let role: String
@@ -664,12 +1137,14 @@ actor OllamaService: AIService {
         let messages: [Message]
         let temperature: Double
         let max_tokens: Int
+        let stream: Bool
 
         enum CodingKeys: String, CodingKey {
             case model
             case messages
             case temperature
             case max_tokens
+            case stream
         }
     }
 
