@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		15AABB012F1DDDEE00000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 153D5B852F1CCCEE0009ABD6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 153D5B8C2F1CCCEE0009ABD6;
+			remoteInfo = ELQ;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		153D5B8D2F1CCCEE0009ABD6 /* ELQ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ELQ.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		15AABB002F1DDDEE00000001 /* ELQTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ELQTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = ELQ;
 			sourceTree = "<group>";
 		};
+		15AABB032F1DDDEE00000001 /* ELQTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ELQTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		153D5B8A2F1CCCEE0009ABD6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15AABB052F1DDDEE00000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				153D5B8F2F1CCCEE0009ABD6 /* ELQ */,
+				15AABB032F1DDDEE00000001 /* ELQTests */,
 				153D5B8E2F1CCCEE0009ABD6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				153D5B8D2F1CCCEE0009ABD6 /* ELQ.app */,
+				15AABB002F1DDDEE00000001 /* ELQTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 153D5B8D2F1CCCEE0009ABD6 /* ELQ.app */;
 			productType = "com.apple.product-type.application";
 		};
+		15AABB042F1DDDEE00000001 /* ELQTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 15AABB0A2F1DDDEE00000001 /* Build configuration list for PBXNativeTarget "ELQTests" */;
+			buildPhases = (
+				15AABB062F1DDDEE00000001 /* Sources */,
+				15AABB052F1DDDEE00000001 /* Frameworks */,
+				15AABB072F1DDDEE00000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				15AABB022F1DDDEE00000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				15AABB032F1DDDEE00000001 /* ELQTests */,
+			);
+			name = ELQTests;
+			packageProductDependencies = (
+			);
+			productName = ELQTests;
+			productReference = 15AABB002F1DDDEE00000001 /* ELQTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					153D5B8C2F1CCCEE0009ABD6 = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					15AABB042F1DDDEE00000001 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 153D5B8C2F1CCCEE0009ABD6;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				153D5B8C2F1CCCEE0009ABD6 /* ELQ */,
+				15AABB042F1DDDEE00000001 /* ELQTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		153D5B8B2F1CCCEE0009ABD6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15AABB072F1DDDEE00000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		15AABB062F1DDDEE00000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		15AABB022F1DDDEE00000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 153D5B8C2F1CCCEE0009ABD6 /* ELQ */;
+			targetProxy = 15AABB012F1DDDEE00000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		153D5B962F1CCCEF0009ABD6 /* Debug */ = {
@@ -331,6 +406,54 @@
 			};
 			name = Release;
 		};
+		15AABB0B2F1DDDEE00000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y8T6QHP234;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.AB.ELQTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ELQ.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ELQ";
+			};
+			name = Debug;
+		};
+		15AABB0C2F1DDDEE00000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y8T6QHP234;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.AB.ELQTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ELQ.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ELQ";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -348,6 +471,15 @@
 			buildConfigurations = (
 				153D5B992F1CCCEF0009ABD6 /* Debug */,
 				153D5B9A2F1CCCEF0009ABD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		15AABB0A2F1DDDEE00000001 /* Build configuration list for PBXNativeTarget "ELQTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				15AABB0B2F1DDDEE00000001 /* Debug */,
+				15AABB0C2F1DDDEE00000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
