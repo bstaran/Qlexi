@@ -9,15 +9,45 @@ struct ProviderSettingsStore {
 
     private enum MigrationKeys {
         static let didMigrateLegacySettings = "providerSettingsMigration.v1"
+        static let didMigrateToKeychain = "providerSettingsMigration.keychain.v1"
     }
 
+    // MARK: - API Key (Keychain with UserDefaults fallback)
+
     static func apiKey(for provider: AIProvider, defaults: UserDefaults = .standard) -> String {
-        value(for: key("apiKey", provider: provider), legacyKey: LegacyKeys.apiKey, defaults: defaults) ?? ""
+        let keychainKey = key("apiKey", provider: provider)
+
+        // Try Keychain first
+        if let keychainValue = try? KeychainManager.shared.load(for: keychainKey),
+           !keychainValue.isEmpty {
+            return keychainValue
+        }
+
+        // Fallback to UserDefaults
+        return value(for: keychainKey, legacyKey: LegacyKeys.apiKey, defaults: defaults) ?? ""
     }
 
     static func setApiKey(_ value: String, for provider: AIProvider, defaults: UserDefaults = .standard) {
-        defaults.set(value, forKey: key("apiKey", provider: provider))
+        let keychainKey = key("apiKey", provider: provider)
+
+        do {
+            if value.isEmpty {
+                try KeychainManager.shared.delete(for: keychainKey)
+            } else {
+                try KeychainManager.shared.save(value, for: keychainKey)
+            }
+            // Remove from UserDefaults after successful Keychain save
+            defaults.removeObject(forKey: keychainKey)
+        } catch {
+            // Fallback: save to UserDefaults if Keychain fails
+            #if DEBUG
+            print("[DEBUG] Keychain save failed, falling back to UserDefaults: \(error.localizedDescription)")
+            #endif
+            defaults.set(value, forKey: keychainKey)
+        }
     }
+
+    // MARK: - Model Name (UserDefaults)
 
     static func modelName(for provider: AIProvider, defaults: UserDefaults = .standard) -> String? {
         value(for: key("modelName", provider: provider), legacyKey: LegacyKeys.modelName, defaults: defaults)
@@ -27,21 +57,44 @@ struct ProviderSettingsStore {
         defaults.set(value, forKey: key("modelName", provider: provider))
     }
 
+    // MARK: - Custom Base URL (UserDefaults)
+
     static func customBaseURL(for provider: AIProvider, defaults: UserDefaults = .standard) -> String {
-        value(for: key("customBaseURL", provider: provider), legacyKey: LegacyKeys.customBaseURL, defaults: defaults) ?? ""
+        value(
+            for: key("customBaseURL", provider: provider),
+            legacyKey: LegacyKeys.customBaseURL,
+            defaults: defaults
+        ) ?? ""
     }
 
     static func setCustomBaseURL(_ value: String, for provider: AIProvider, defaults: UserDefaults = .standard) {
         defaults.set(value, forKey: key("customBaseURL", provider: provider))
     }
 
+    // MARK: - Migration
+
     static func migrateLegacySettingsIfNeeded(for provider: AIProvider, defaults: UserDefaults = .standard) {
-        guard defaults.bool(forKey: MigrationKeys.didMigrateLegacySettings) == false else { return }
-        migrate(legacyKey: LegacyKeys.apiKey, newKey: key("apiKey", provider: provider), defaults: defaults)
-        migrate(legacyKey: LegacyKeys.modelName, newKey: key("modelName", provider: provider), defaults: defaults)
-        migrate(legacyKey: LegacyKeys.customBaseURL, newKey: key("customBaseURL", provider: provider), defaults: defaults)
-        defaults.set(true, forKey: MigrationKeys.didMigrateLegacySettings)
+        // Step 1: Legacy key migration (v1)
+        if defaults.bool(forKey: MigrationKeys.didMigrateLegacySettings) == false {
+            migrate(legacyKey: LegacyKeys.apiKey, newKey: key("apiKey", provider: provider), defaults: defaults)
+            migrate(
+                legacyKey: LegacyKeys.modelName,
+                newKey: key("modelName", provider: provider),
+                defaults: defaults
+            )
+            migrate(
+                legacyKey: LegacyKeys.customBaseURL,
+                newKey: key("customBaseURL", provider: provider),
+                defaults: defaults
+            )
+            defaults.set(true, forKey: MigrationKeys.didMigrateLegacySettings)
+        }
+
+        // Step 2: Move API keys from UserDefaults to Keychain
+        migrateApiKeyToKeychainIfNeeded(for: provider, defaults: defaults)
     }
+
+    // MARK: - Private Methods
 
     private static func key(_ prefix: String, provider: AIProvider) -> String {
         "\(prefix).\(provider.rawValue)"
@@ -59,5 +112,32 @@ struct ProviderSettingsStore {
         guard defaults.object(forKey: newKey) == nil else { return }
         guard let legacyValue = defaults.object(forKey: legacyKey) else { return }
         defaults.set(legacyValue, forKey: newKey)
+    }
+
+    private static func migrateApiKeyToKeychainIfNeeded(
+        for provider: AIProvider,
+        defaults: UserDefaults
+    ) {
+        let migrationKey = "\(MigrationKeys.didMigrateToKeychain).\(provider.rawValue)"
+        guard defaults.bool(forKey: migrationKey) == false else { return }
+
+        let apiKeyKey = key("apiKey", provider: provider)
+        guard let apiKeyValue = defaults.string(forKey: apiKeyKey), !apiKeyValue.isEmpty else {
+            defaults.set(true, forKey: migrationKey)
+            return
+        }
+
+        do {
+            try KeychainManager.shared.save(apiKeyValue, for: apiKeyKey)
+            defaults.removeObject(forKey: apiKeyKey)
+            // Also clean up legacy key
+            defaults.removeObject(forKey: LegacyKeys.apiKey)
+        } catch {
+            #if DEBUG
+            print("[DEBUG] Keychain migration failed for \(provider.rawValue): \(error.localizedDescription)")
+            #endif
+        }
+
+        defaults.set(true, forKey: migrationKey)
     }
 }
