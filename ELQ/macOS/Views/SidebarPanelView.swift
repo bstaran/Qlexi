@@ -34,6 +34,8 @@ struct SidebarPanelView: View {
     @Bindable var vocabularyViewModel: VocabularyViewModel
     let onSelectSession: (TranslationSession) -> Void
 
+    @State private var isCloseButtonHovered = false
+
     // MARK: - Body
 
     var body: some View {
@@ -55,50 +57,84 @@ struct SidebarPanelView: View {
     // MARK: - Header View
 
     private var headerView: some View {
-        HStack {
-            tabSegment
+        VStack(spacing: 0) {
+            headerTitle
+            tabBar
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-        .padding(.top, 24)
     }
 
-    // MARK: - Tab Segment
+    // MARK: - Header Title
 
-    private var tabSegment: some View {
-        HStack(spacing: 0) {
-            ForEach(SidebarTab.allCases, id: \.self) { tab in
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedTab = tab
-                    }
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 12))
-                        Text(tab.label)
-                            .font(.system(size: 13, weight: selectedTab == tab ? .semibold : .regular))
-                    }
-                    .foregroundColor(selectedTab == tab ? theme.primaryColor : theme.textTertiary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+    private var headerTitle: some View {
+        HStack {
+            Text("Hub")
+                .font(.system(size: 18, weight: .semibold))
+                .tracking(-0.3)
+                .foregroundColor(theme.textPrimary)
+
+            Spacer()
+
+            Button(action: {
+                isPresented = false
+            }) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14))
+                    .foregroundColor(theme.textTertiary)
+                    .frame(width: 32, height: 32)
                     .background(
-                        selectedTab == tab
-                            ? theme.primaryColor.opacity(0.12)
-                            : Color.clear
+                        Circle()
+                            .fill(Color.white.opacity(isCloseButtonHovered ? 0.05 : 0))
                     )
-                    .cornerRadius(GlassRadius.small)
-                }
-                .buttonStyle(.plain)
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                isCloseButtonHovered = hovering
             }
         }
-        .padding(3)
-        .background(theme.buttonSecondaryBackground.opacity(0.5))
-        .cornerRadius(GlassRadius.medium)
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium)
-                .stroke(theme.borderColor.opacity(0.5), lineWidth: 1)
-        )
+        .padding(.horizontal, 24)
+        .padding(.bottom, 32)
+    }
+
+    // MARK: - Tab Bar
+
+    private var tabBar: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 32) {
+                ForEach(SidebarTab.allCases, id: \.self) { tab in
+                    tabItem(tab)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.05))
+                .frame(height: 1)
+        }
+        .padding(.bottom, 24)
+    }
+
+    // MARK: - Tab Item
+
+    private func tabItem(_ tab: SidebarTab) -> some View {
+        Button(action: {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                selectedTab = tab
+            }
+        }) {
+            VStack(spacing: 6) {
+                Text(tab.label)
+                    .font(.system(size: 14, weight: selectedTab == tab ? .semibold : .medium))
+                    .foregroundColor(selectedTab == tab ? theme.textPrimary : theme.textTertiary)
+
+                Circle()
+                    .fill(theme.primaryColor)
+                    .frame(width: 4, height: 4)
+                    .opacity(selectedTab == tab ? 1 : 0)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Tab Content
