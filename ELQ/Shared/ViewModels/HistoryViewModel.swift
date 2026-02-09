@@ -58,32 +58,34 @@ final class HistoryViewModel {
         }
     }
 
-    /// 날짜별로 그룹화된 세션 목록
-    /// - Returns: "Today", "Yesterday", "This Week", "Older" 키를 가진 딕셔너리
-    var groupedSessions: [String: [TranslationSession]] {
+    /// 날짜별로 그룹화된 세션 목록 (시간순 정렬: Today → Yesterday → This Week → Older)
+    var groupedSessions: [(key: String, sessions: [TranslationSession])] {
         let calendar = Calendar.current
         let now = Date()
 
-        var groups: [String: [TranslationSession]] = [
-            "Today": [],
-            "Yesterday": [],
-            "This Week": [],
-            "Older": []
-        ]
+        var today: [TranslationSession] = []
+        var yesterday: [TranslationSession] = []
+        var thisWeek: [TranslationSession] = []
+        var older: [TranslationSession] = []
 
         for session in filteredSessions {
             if calendar.isDateInToday(session.createdAt) {
-                groups["Today"]?.append(session)
+                today.append(session)
             } else if calendar.isDateInYesterday(session.createdAt) {
-                groups["Yesterday"]?.append(session)
+                yesterday.append(session)
             } else if isInThisWeek(session.createdAt, relativeTo: now, using: calendar) {
-                groups["This Week"]?.append(session)
+                thisWeek.append(session)
             } else {
-                groups["Older"]?.append(session)
+                older.append(session)
             }
         }
 
-        return groups
+        return [
+            ("Today", today),
+            ("Yesterday", yesterday),
+            ("This Week", thisWeek),
+            ("Older", older)
+        ].filter { !$0.sessions.isEmpty }
     }
 
     // MARK: - Initialization

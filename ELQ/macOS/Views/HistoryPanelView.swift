@@ -17,6 +17,8 @@ struct HistoryPanelView: View {
     // MARK: - State
 
     @State private var hoveredSessionId: UUID?
+    @State private var hoveredStarId: UUID?
+    @State private var hoveredDeleteId: UUID?
 
     // MARK: - Body
 
@@ -38,24 +40,25 @@ struct HistoryPanelView: View {
     private var searchBar: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 16))
-                .foregroundColor(theme.textPlaceholder)
+                .font(.system(size: 14))
+                .foregroundColor(theme.textTertiary)
 
-            TextField("Search past translations...", text: $historyViewModel.searchText)
+            TextField("Search history...", text: $historyViewModel.searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .foregroundColor(theme.textPrimary)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(theme.buttonSecondaryBackground.opacity(0.5))
+        .padding(.vertical, 10)
+        .padding(.leading, 12)
+        .padding(.trailing, 16)
+        .background(Color.white.opacity(0.03))
         .cornerRadius(GlassRadius.medium)
         .overlay(
             RoundedRectangle(cornerRadius: GlassRadius.medium)
-                .stroke(theme.borderColor, lineWidth: 1)
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
         )
         .padding(.horizontal, 24)
-        .padding(.bottom, 16)
+        .padding(.bottom, 8)
     }
 
     // MARK: - Session List
@@ -63,16 +66,14 @@ struct HistoryPanelView: View {
     private var sessionList: some View {
         ScrollView {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                ForEach(Array(historyViewModel.groupedSessions.keys.sorted()), id: \.self) { key in
-                    if let sessions = historyViewModel.groupedSessions[key], !sessions.isEmpty {
-                        Section {
-                            ForEach(sessions) { session in
-                                sessionItemCard(session)
-                                    .padding(.bottom, 8)
-                            }
-                        } header: {
-                            sectionHeader(key)
+                ForEach(historyViewModel.groupedSessions, id: \.key) { group in
+                    Section {
+                        ForEach(group.sessions) { session in
+                            sessionItemCard(session)
+                                .padding(.bottom, 8)
                         }
+                    } header: {
+                        sectionHeader(group.key)
                     }
                 }
             }
@@ -86,15 +87,16 @@ struct HistoryPanelView: View {
     private func sectionHeader(_ title: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(theme.textTertiary)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(theme.textTertiary.opacity(0.6))
                 .textCase(.uppercase)
-                .tracking(1.5)
+                .tracking(1.0)
 
             Spacer()
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
         .background(theme.windowBackgroundTranslucent)
     }
 
@@ -109,16 +111,16 @@ struct HistoryPanelView: View {
         return Button(action: {
             onSelectSession(session)
         }) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Text(session.sourceLanguage)
                         Image(systemName: "arrow.right")
                             .font(.system(size: 10))
                         Text(session.targetLanguage)
                     }
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(theme.primaryColor)
+                    .foregroundColor(theme.primaryColor.opacity(0.8))
                     .textCase(.uppercase)
                     .tracking(0.5)
 
@@ -126,41 +128,66 @@ struct HistoryPanelView: View {
 
                     if isHovered {
                         HStack(spacing: 4) {
-                            actionButton(icon: "star")
-                            actionButton(icon: "doc.on.doc")
+                            actionButton(
+                                icon: "star",
+                                isButtonHovered: hoveredStarId == session.id,
+                                hoverColor: theme.primaryColor,
+                                action: {}
+                            )
+                            .onHover { hovering in
+                                hoveredStarId = hovering ? session.id : nil
+                            }
+
+                            actionButton(
+                                icon: "trash",
+                                isButtonHovered: hoveredDeleteId == session.id,
+                                hoverColor: Color.red.opacity(0.7),
+                                action: {
+                                    Task {
+                                        await historyViewModel.deleteSession(id: session.id)
+                                    }
+                                }
+                            )
+                            .onHover { hovering in
+                                hoveredDeleteId = hovering ? session.id : nil
+                            }
                         }
-                        .transition(.opacity)
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .offset(x: 4)),
+                            removal: .opacity.combined(with: .offset(x: 4))
+                        ))
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(userMessage)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundColor(theme.textPrimary.opacity(0.9))
                         .lineLimit(1)
 
                     Text(assistantMessage)
-                        .font(.system(size: 14))
-                        .foregroundColor(theme.textPlaceholder)
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.textTertiary)
                         .lineLimit(1)
                 }
 
                 HStack {
                     Spacer()
                     Text(formatDate(session.createdAt))
-                        .font(.system(size: 10))
-                        .foregroundColor(theme.textPlaceholder.opacity(0.8))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(theme.textPlaceholder.opacity(0.5))
                 }
             }
-            .padding(16)
+            .padding(14)
             .background(
-                RoundedRectangle(cornerRadius: GlassRadius.medium)
-                    .fill(isHovered ? theme.buttonSecondaryHover : theme.buttonSecondaryBackground.opacity(0.5))
+                RoundedRectangle(cornerRadius: GlassRadius.large)
+                    .fill(isHovered ? Color.white.opacity(0.04) : Color.clear)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: GlassRadius.medium)
-                    .stroke(isHovered ? theme.borderColorHover : theme.borderColor.opacity(0.5), lineWidth: 1)
+                RoundedRectangle(cornerRadius: GlassRadius.large)
+                    .stroke(isHovered ? Color.white.opacity(0.05) : Color.clear, lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: GlassRadius.large))
         }
         .buttonStyle(.plain)
         .onHover { hovering in
@@ -170,13 +197,20 @@ struct HistoryPanelView: View {
         }
     }
 
-    private func actionButton(icon: String) -> some View {
-        Button(action: {}) {
+    // MARK: - Action Button
+
+    private func actionButton(
+        icon: String,
+        isButtonHovered: Bool,
+        hoverColor: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12))
-                .foregroundColor(theme.textSecondary)
+                .foregroundColor(isButtonHovered ? hoverColor : theme.textTertiary)
                 .frame(width: 28, height: 28)
-                .background(theme.windowBackground.opacity(0.8))
+                .background(Color(red: 0.09, green: 0.09, blue: 0.11).opacity(0.8))
                 .cornerRadius(GlassRadius.small)
         }
         .buttonStyle(.plain)
@@ -192,12 +226,14 @@ struct HistoryPanelView: View {
                 }
             }) {
                 HStack(spacing: 8) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 16))
-                    Text("Clear all history")
-                        .font(.system(size: 14, weight: .medium))
+                    Image(systemName: "clock.badge.xmark")
+                        .font(.system(size: 18))
+                    Text("Clear All History")
+                        .font(.system(size: 11, weight: .bold))
+                        .textCase(.uppercase)
+                        .tracking(3)
                 }
-                .foregroundColor(theme.textPlaceholder)
+                .foregroundColor(theme.textTertiary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(Color.clear)
@@ -205,10 +241,10 @@ struct HistoryPanelView: View {
             .buttonStyle(PlainButtonStyle())
         }
         .padding(16)
-        .background(theme.footerBackground)
+        .background(Color.black.opacity(0.2))
         .overlay(
             Rectangle()
-                .fill(theme.borderColor)
+                .fill(Color.white.opacity(0.05))
                 .frame(height: 1),
             alignment: .top
         )
