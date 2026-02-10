@@ -66,10 +66,11 @@ struct HistoryPanelView: View {
 
     private var sessionList: some View {
         let groups = historyViewModel.groupedSessions
+        let displayedHeaderTitle = activeHeaderTitle ?? groups.first?.key
 
         return VStack(spacing: 0) {
-            if let activeHeaderTitle {
-                pinnedHeaderView(activeHeaderTitle)
+            if let displayedHeaderTitle {
+                pinnedHeaderView(displayedHeaderTitle)
                     .padding(.horizontal, 16)
             }
 
