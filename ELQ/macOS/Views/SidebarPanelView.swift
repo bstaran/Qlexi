@@ -28,13 +28,10 @@ struct SidebarPanelView: View {
     // MARK: - Properties
 
     @Environment(\.theme) private var theme
-    @Binding var isPresented: Bool
     @Binding var selectedTab: SidebarTab
     @Bindable var historyViewModel: HistoryViewModel
     @Bindable var vocabularyViewModel: VocabularyViewModel
     let onSelectSession: (TranslationSession) -> Void
-
-    @State private var isCloseButtonHovered = false
 
     // MARK: - Body
 
@@ -43,7 +40,7 @@ struct SidebarPanelView: View {
             Color.clear
                 .frame(height: 28)
 
-            headerView
+            tabBar
             tabContent
         }
         .overlay(
@@ -52,47 +49,6 @@ struct SidebarPanelView: View {
                 .frame(width: 1),
             alignment: .trailing
         )
-    }
-
-    // MARK: - Header View
-
-    private var headerView: some View {
-        VStack(spacing: 0) {
-            headerTitle
-            tabBar
-        }
-    }
-
-    // MARK: - Header Title
-
-    private var headerTitle: some View {
-        HStack {
-            Text("Hub")
-                .font(.system(size: 18, weight: .semibold))
-                .tracking(-0.3)
-                .foregroundColor(theme.textPrimary)
-
-            Spacer()
-
-            Button(action: {
-                isPresented = false
-            }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14))
-                    .foregroundColor(theme.textTertiary)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Circle()
-                            .fill(Color.white.opacity(isCloseButtonHovered ? 0.05 : 0))
-                    )
-            }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                isCloseButtonHovered = hovering
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 32)
     }
 
     // MARK: - Tab Bar

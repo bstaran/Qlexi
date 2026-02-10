@@ -144,7 +144,6 @@ struct MainPopoverView: View {
 
     private var sidebarPanel: some View {
         SidebarPanelView(
-            isPresented: $isSidebarOpen,
             selectedTab: $sidebarTab,
             historyViewModel: historyViewModel,
             vocabularyViewModel: vocabularyViewModel,
