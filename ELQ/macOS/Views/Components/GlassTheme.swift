@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 // MARK: - Glass Radius Constants
 struct GlassRadius {
@@ -204,6 +205,18 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: - Compact Mode Environment Key
+private struct CompactModeKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    var compactMode: Bool {
+        get { self[CompactModeKey.self] }
+        set { self[CompactModeKey.self] = newValue }
+    }
+}
+
 // MARK: - Theme Provider Modifier
 
 // MARK: - Theme Mode
@@ -238,9 +251,48 @@ enum AppThemeMode: String, CaseIterable {
     }
 }
 
+// MARK: - Accent Override Theme
+
+private struct AccentOverrideTheme: ThemeColors {
+    private let base: AnyThemeColors
+    private let _primaryColor: Color
+    private let _glowBlue: Color
+
+    init(base: AnyThemeColors, accentColor: Color) {
+        self.base = base
+        self._primaryColor = accentColor
+        self._glowBlue = accentColor.opacity(0.15)
+    }
+
+    var windowBackground: Color { base.windowBackground }
+    var windowBackgroundTranslucent: Color { base.windowBackgroundTranslucent }
+    var outerBackground: Color { base.outerBackground }
+    var glassPanelBackground: Color { base.glassPanelBackground }
+    var cardBackground: Color { base.cardBackground }
+    var inputBackground: Color { base.inputBackground }
+    var footerBackground: Color { base.footerBackground }
+    var outputBackground: Color { base.outputBackground }
+    var insightsBackground: Color { base.insightsBackground }
+    var textPrimary: Color { base.textPrimary }
+    var textSecondary: Color { base.textSecondary }
+    var textTertiary: Color { base.textTertiary }
+    var textPlaceholder: Color { base.textPlaceholder }
+    var borderColor: Color { base.borderColor }
+    var borderColorHover: Color { base.borderColorHover }
+    var dividerColor: Color { base.dividerColor }
+    var buttonSecondaryBackground: Color { base.buttonSecondaryBackground }
+    var buttonSecondaryHover: Color { base.buttonSecondaryHover }
+    var primaryColor: Color { _primaryColor }
+    var glowBlue: Color { _glowBlue }
+    var glowPurple: Color { base.glowPurple }
+    var shadowColor: Color { base.shadowColor }
+}
+
 struct ThemeProviderModifier: ViewModifier {
     @Environment(\.colorScheme) private var systemColorScheme
     @AppStorage("appThemeMode") private var appThemeMode = AppThemeMode.system.rawValue
+    @AppStorage("accentColorHex") private var accentColorHex = "#268cf2"
+    @AppStorage("compactMode") private var compactMode = false
 
     private var currentMode: AppThemeMode {
         AppThemeMode(rawValue: appThemeMode) ?? .system
@@ -254,14 +306,23 @@ struct ThemeProviderModifier: ViewModifier {
         }
     }
 
+    private var accentColor: Color {
+        Color(hex: accentColorHex) ?? Color(red: 38/255, green: 140/255, blue: 242/255)
+    }
+
     func body(content: Content) -> some View {
+        let baseTheme: AnyThemeColors = effectiveColorScheme == .dark
+            ? AnyThemeColors(DarkThemeColors())
+            : AnyThemeColors(LightThemeColors())
+
         content
             .environment(
                 \.theme,
-                effectiveColorScheme == .dark
-                    ? AnyThemeColors(DarkThemeColors())
-                    : AnyThemeColors(LightThemeColors())
+                AnyThemeColors(
+                    AccentOverrideTheme(base: baseTheme, accentColor: accentColor)
+                )
             )
+            .environment(\.compactMode, compactMode)
             .preferredColorScheme(
                 currentMode == .system ? nil : effectiveColorScheme
             )
@@ -439,5 +500,32 @@ struct FooterIconButton: View {
         .onHover { hovering in
             isHovered = hovering
         }
+    }
+}
+
+// MARK: - Color Hex Extension
+
+extension Color {
+    init?(hex: String) {
+        var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        hexSanitized = hexSanitized.replacingOccurrences(of: "#", with: "")
+        guard hexSanitized.count == 6 else { return nil }
+        var rgbValue: UInt64 = 0
+        Scanner(string: hexSanitized).scanHexInt64(&rgbValue)
+        self.init(
+            red: Double((rgbValue & 0xFF0000) >> 16) / 255.0,
+            green: Double((rgbValue & 0x00FF00) >> 8) / 255.0,
+            blue: Double(rgbValue & 0x0000FF) / 255.0
+        )
+    }
+
+    var hexString: String {
+        guard let components = NSColor(self).usingColorSpace(.deviceRGB) else {
+            return "#268cf2"
+        }
+        let r = Int(components.redComponent * 255)
+        let g = Int(components.greenComponent * 255)
+        let b = Int(components.blueComponent * 255)
+        return String(format: "#%02x%02x%02x", r, g, b)
     }
 }
