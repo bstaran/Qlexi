@@ -42,6 +42,8 @@ enum LanguageConstants {
         LanguageOption(id: "fr", label: "French", shortLabel: "French"),
         LanguageOption(id: "de", label: "German", shortLabel: "German")
     ]
+
+    static let directTranslationOptions: [LanguageOption] = targetOptions
 }
 
 // MARK: - Translation Header View

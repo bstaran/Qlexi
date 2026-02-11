@@ -8,6 +8,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private let mainWindowCoordinator = MainWindowCoordinator()
     private var captureController: ScreenCaptureController?
+    private var directTranslationController: DirectTranslationController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 아이콘 숨기기 (메뉴바 전용 앱)
@@ -118,7 +119,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do {
                 let selectedText = try await selectionService.getSelectedText()
                 await MainActor.run {
-                    self.openMainWindowWithText(selectedText)
+                    self.showDirectTranslation(text: selectedText)
                 }
             } catch {
                 await MainActor.run {
@@ -171,8 +172,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return
             }
 
-            // 인식된 텍스트로 번역 창 열기
-            openMainWindowWithText(recognizedText)
+            // 인식된 텍스트로 HUD 번역 표시
+            showDirectTranslation(text: recognizedText)
 
         } catch ScreenCaptureService.ScreenCaptureError.permissionDenied {
             // 권한 오류 시 알림 표시
@@ -194,6 +195,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         alert.alertStyle = .warning
         alert.addButton(withTitle: "확인")
         alert.runModal()
+    }
+
+    // MARK: - Direct Translation HUD
+
+    private func showDirectTranslation(text: String) {
+        if directTranslationController == nil {
+            directTranslationController = DirectTranslationController()
+        }
+        directTranslationController?.show(text: text) { [weak self] in
+            self?.openMainWindowWithText(text)
+        }
     }
 
     private func openMainWindowWithText(_ text: String) {

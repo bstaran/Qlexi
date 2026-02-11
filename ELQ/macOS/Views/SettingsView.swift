@@ -215,6 +215,8 @@ struct GeneralSettingsContent: View {
     @Environment(\.theme) private var theme
     @AppStorage("launchAtLogin") private var launchAtLogin = false
     @AppStorage("enableStreaming") private var enableStreaming = true
+    @AppStorage("directPrimaryLanguage") private var directPrimaryLanguage = "ko"
+    @AppStorage("directSecondaryLanguage") private var directSecondaryLanguage = "en"
 
     var body: some View {
         VStack(spacing: 12) {
@@ -258,6 +260,48 @@ struct GeneralSettingsContent: View {
                         .toggleStyle(.switch)
                         .tint(theme.primaryColor)
                         .labelsHidden()
+                }
+            }
+
+            SettingsCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Direct Translation")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(theme.textPrimary)
+
+                    Text("Auto-detect input language and translate between your primary and secondary languages when using shortcuts.")
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.textPlaceholder)
+
+                    VStack(spacing: 8) {
+                        HStack {
+                            Text("Primary Language")
+                                .font(.system(size: 13))
+                                .foregroundColor(theme.textSecondary)
+                                .frame(width: 140, alignment: .leading)
+
+                            Picker("", selection: $directPrimaryLanguage) {
+                                ForEach(LanguageConstants.directTranslationOptions) { option in
+                                    Text(option.label).tag(option.id)
+                                }
+                            }
+                            .labelsHidden()
+                        }
+
+                        HStack {
+                            Text("Secondary Language")
+                                .font(.system(size: 13))
+                                .foregroundColor(theme.textSecondary)
+                                .frame(width: 140, alignment: .leading)
+
+                            Picker("", selection: $directSecondaryLanguage) {
+                                ForEach(LanguageConstants.directTranslationOptions) { option in
+                                    Text(option.label).tag(option.id)
+                                }
+                            }
+                            .labelsHidden()
+                        }
+                    }
                 }
             }
         }

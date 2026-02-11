@@ -1,0 +1,259 @@
+import AppKit
+import NaturalLanguage
+
+/// 직접 번역 HUD 전용 경량 ViewModel
+/// ChatViewModel에서 번역/스트리밍 핵심 로직만 추출
+@Observable
+@MainActor
+final class DirectTranslationViewModel {
+    // MARK: - Properties
+
+    var translatedText: String = ""
+    var streamingText: String = ""
+    var isLoading: Bool = false
+    var isStreaming: Bool = false
+    var errorMessage: String?
+    var sourceText: String = ""
+
+    // MARK: - Private Properties
+
+    private var aiService: (any AIService)?
+    private var currentTask: Task<Void, Never>?
+
+    private var enableStreaming: Bool {
+        if UserDefaults.standard.object(forKey: "enableStreaming") == nil {
+            return true
+        }
+        return UserDefaults.standard.bool(forKey: "enableStreaming")
+    }
+
+    private enum StorageKeys {
+        static let provider = "apiProvider"
+        static let sourceLanguage = "sourceLanguage"
+        static let targetLanguage = "targetLanguage"
+        static let directPrimaryLanguage = "directPrimaryLanguage"
+        static let directSecondaryLanguage = "directSecondaryLanguage"
+    }
+
+    // MARK: - Initialization
+
+    init() {
+        refreshAIService()
+    }
+
+    // MARK: - Public Methods
+
+    /// 텍스트를 번역합니다.
+    func translate(text: String) {
+        sourceText = text
+        translatedText = ""
+        streamingText = ""
+        errorMessage = nil
+
+        let detectedCode = detectLanguage(for: text)
+        let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
+        let sourceLanguage = languages.source
+        let targetLanguage = languages.target
+
+        if enableStreaming {
+            translateStreaming(
+                text: text,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            )
+        } else {
+            performAsyncTask { [weak self] service in
+                let result = try await service.translate(
+                    text: text,
+                    from: sourceLanguage,
+                    to: targetLanguage
+                )
+                self?.translatedText = result
+            }
+        }
+    }
+
+    /// 번역 결과를 클립보드에 복사합니다.
+    func copyToClipboard() {
+        let text = translatedText.isEmpty ? streamingText : translatedText
+        guard !text.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// 현재 진행 중인 요청을 취소합니다.
+    func cancelRequest() {
+        currentTask?.cancel()
+        currentTask = nil
+        isLoading = false
+        isStreaming = false
+    }
+
+    // MARK: - Language Detection
+
+    private func detectLanguage(for text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let language = recognizer.dominantLanguage,
+              let hypotheses = recognizer.languageHypotheses(withMaximum: 1).first,
+              hypotheses.value >= 0.5 else {
+            return nil
+        }
+        return mapNLLanguageToCode(language)
+    }
+
+    private func mapNLLanguageToCode(_ language: NLLanguage) -> String? {
+        switch language {
+        case .korean: return "ko"
+        case .english: return "en"
+        case .japanese: return "ja"
+        case .simplifiedChinese: return "zh-Hans"
+        case .spanish: return "es"
+        case .french: return "fr"
+        case .german: return "de"
+        default: return nil
+        }
+    }
+
+    private func resolveDirectTranslationLanguages(detectedCode: String?) -> (source: String, target: String) {
+        let primary = UserDefaults.standard.string(forKey: StorageKeys.directPrimaryLanguage) ?? "ko"
+        let secondary = UserDefaults.standard.string(forKey: StorageKeys.directSecondaryLanguage) ?? "en"
+
+        guard primary != secondary else {
+            return (source: "auto", target: secondary)
+        }
+
+        guard let detected = detectedCode else {
+            return (source: "auto", target: primary)
+        }
+
+        if detected == primary {
+            return (source: primary, target: secondary)
+        } else if detected == secondary {
+            return (source: secondary, target: primary)
+        } else {
+            return (source: "auto", target: primary)
+        }
+    }
+
+    // MARK: - Private Methods
+
+    private func refreshAIService() {
+        let providerString = UserDefaults.standard.string(forKey: StorageKeys.provider) ?? AIProvider.claude.rawValue
+        let provider = AIProvider(rawValue: providerString) ?? .claude
+        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
+        let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
+        let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawModelName = ProviderSettingsStore.modelName(for: provider)
+        let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
+        let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+        let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
+
+        if provider != .ollama && apiKey.isEmpty {
+            aiService = nil
+            return
+        }
+
+        let configuration = AIServiceConfiguration(
+            apiKey: apiKey,
+            provider: provider,
+            model: modelName,
+            customBaseURL: customBaseURL
+        )
+        aiService = AIServiceFactory.create(configuration: configuration)
+    }
+
+    private func validateCustomBaseURL(_ urlString: String) -> URL? {
+        guard let url = URL(string: urlString),
+              let scheme = url.scheme,
+              ["http", "https"].contains(scheme),
+              url.host != nil else {
+            return nil
+        }
+        return url
+    }
+
+    // MARK: - Streaming Methods
+
+    private func translateStreaming(text: String, sourceLanguage: String, targetLanguage: String) {
+        performStreamingTask { [weak self] service in
+            guard let self else { return }
+            let stream = try await service.translateStreaming(
+                text: text,
+                from: sourceLanguage,
+                to: targetLanguage
+            )
+            for await chunk in stream {
+                guard !Task.isCancelled else { break }
+                self.streamingText += chunk
+            }
+            guard !Task.isCancelled else { return }
+            self.translatedText = self.streamingText
+        }
+    }
+
+    private func performStreamingTask(_ operation: @escaping (any AIService) async throws -> Void) {
+        refreshAIService()
+        cancelRequest()
+
+        guard let service = aiService else {
+            errorMessage = "API 키가 설정되지 않았습니다. 설정에서 API 키를 입력해주세요."
+            return
+        }
+
+        streamingText = ""
+        isStreaming = true
+        isLoading = true
+        errorMessage = nil
+
+        currentTask = Task { @MainActor [weak self] in
+            defer {
+                self?.isStreaming = false
+                self?.isLoading = false
+                self?.currentTask = nil
+            }
+
+            do {
+                try await operation(service)
+            } catch is CancellationError {
+                // 취소됨 - 에러 메시지 불필요
+            } catch let error as AIServiceError {
+                self?.errorMessage = error.localizedDescription
+            } catch {
+                self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func performAsyncTask(_ operation: @escaping (any AIService) async throws -> Void) {
+        refreshAIService()
+        cancelRequest()
+
+        guard let service = aiService else {
+            errorMessage = "API 키가 설정되지 않았습니다. 설정에서 API 키를 입력해주세요."
+            return
+        }
+
+        isLoading = true
+        errorMessage = nil
+
+        currentTask = Task { @MainActor [weak self] in
+            defer {
+                self?.isLoading = false
+                self?.currentTask = nil
+            }
+
+            do {
+                try await operation(service)
+            } catch is CancellationError {
+                // 취소됨 - 에러 메시지 불필요
+            } catch let error as AIServiceError {
+                self?.errorMessage = error.localizedDescription
+            } catch {
+                self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
+            }
+        }
+    }
+}
