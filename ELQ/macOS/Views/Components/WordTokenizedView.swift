@@ -62,7 +62,7 @@ struct WordTokenizedView: View {
     // MARK: - Tokenization
 
     private func tokenize(_ text: String) -> [String] {
-        text.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
+        text.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
     }
 }
 
