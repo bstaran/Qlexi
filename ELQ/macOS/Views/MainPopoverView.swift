@@ -131,7 +131,7 @@ struct MainPopoverView: View {
         .background(Color.white.opacity(0.03))
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(theme.dividerColor)
+                .fill(Color.white.opacity(0.15))
                 .frame(height: 1)
         }
     }
