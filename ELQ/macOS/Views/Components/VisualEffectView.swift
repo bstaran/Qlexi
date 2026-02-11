@@ -154,3 +154,17 @@ struct GlowBackgroundView: View {
         .allowsHitTesting(false)
     }
 }
+
+// MARK: - Overlay Scroll Bar Styler
+struct OverlayScrollBarStyler: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.setFrameSize(.zero)
+        DispatchQueue.main.async {
+            view.enclosingScrollView?.scrollerStyle = .overlay
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}

@@ -41,6 +41,7 @@ struct VocabularyPanelView: View {
             statusBadge(label: "Memorized", count: vocabularyViewModel.memorizedCount, color: .green)
         }
         .padding(.horizontal, 24)
+        .padding(.top, 16)
         .padding(.bottom, 12)
     }
 
@@ -92,6 +93,7 @@ struct VocabularyPanelView: View {
                     RoundedRectangle(cornerRadius: GlassRadius.small)
                         .stroke(isSelected ? theme.primaryColor.opacity(0.3) : theme.borderColor.opacity(0.5), lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small))
         }
         .buttonStyle(.plain)
     }
@@ -136,6 +138,7 @@ struct VocabularyPanelView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
+            .background(OverlayScrollBarStyler())
         }
     }
 

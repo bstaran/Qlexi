@@ -59,6 +59,7 @@ struct HistoryPanelView: View {
                 .stroke(Color.white.opacity(0.10), lineWidth: 1)
         )
         .padding(.horizontal, 24)
+        .padding(.top, 16)
         .padding(.bottom, 8)
     }
 
@@ -104,6 +105,7 @@ struct HistoryPanelView: View {
                 .padding(.top, 8)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
+                .background(OverlayScrollBarStyler())
             }
             .coordinateSpace(name: HistoryScrollCoordinateSpace.name)
             .onPreferenceChange(VisibleSessionPositionPreferenceKey.self) { positionsByID in
