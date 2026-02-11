@@ -5,7 +5,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem?
     private var menu: NSMenu?
     private var mainWindow: NSWindow?
-    private var settingsWindow: NSWindow?
     private let mainWindowCoordinator = MainWindowCoordinator()
     private var captureController: ScreenCaptureController?
     private var directTranslationController: DirectTranslationController?
@@ -142,7 +141,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // 히스토리 패널 토글
         hotkeyService.onShowHistory = { [weak self] in
             self?.openMainWindow()
-            // TODO: 히스토리 패널 토글 연결
+            self?.mainWindowCoordinator.requestSwitchTab(.history)
         }
 
         // 소스/타겟 언어 교환
@@ -302,24 +301,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func openSettings() {
-        let isNewWindow = settingsWindow == nil
-
-        if isNewWindow {
-            settingsWindow = makeSettingsWindow()
-        }
-
-        settingsWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-
-        // 새 윈도우인 경우 위치 설정
-        if isNewWindow, let window = settingsWindow {
-            DispatchQueue.main.async { [weak self] in
-                // 저장된 프레임이 있으면 복원, 없으면 중앙 배치
-                if !window.setFrameUsingName("SettingsWindow") {
-                    self?.centerWindowOnCurrentScreen(window)
-                }
-            }
-        }
+        openMainWindow()
+        mainWindowCoordinator.requestSwitchTab(.settings)
     }
 
     @objc private func quitApp() {
@@ -332,8 +315,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let window = notification.object as? NSWindow else { return }
         if window === mainWindow {
             mainWindow = nil
-        } else if window === settingsWindow {
-            settingsWindow = nil
         }
     }
 
@@ -376,7 +357,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func makeMainWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1200, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -404,7 +385,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
 
         // 윈도우 크기 제한 설정
-        window.minSize = NSSize(width: 1201, height: 500)
+        window.minSize = NSSize(width: 1072, height: 500)
 
         // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
         let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
@@ -431,34 +412,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             mainWindowCoordinator.trafficLightMidY = frame.midY
         }
 
-        return window
-    }
-
-    private func makeSettingsWindow() -> NSWindow {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 520),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "ELQ 설정"
-
-        // 투명 타이틀바 설정 (배경색은 View에서 처리)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isOpaque = false
-        window.backgroundColor = .clear
-
-        window.contentViewController = NSHostingController(rootView: SettingsView().withTheme())
-
-        // 윈도우 크기 고정
-        window.minSize = NSSize(width: 720, height: 520)
-        window.maxSize = NSSize(width: 720, height: 520)
-
-        // 위치 자동 저장/복원
-        window.setFrameAutosaveName("SettingsWindow")
-        window.isReleasedWhenClosed = false
-        window.delegate = self
         return window
     }
 

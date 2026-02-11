@@ -12,8 +12,8 @@ struct MainPopoverView: View {
     @State private var viewModel = ChatViewModel()
     @State private var inputText: String = ""
     @State private var coordinator: MainWindowCoordinator
-    @State private var isSidebarOpen = false
-    @State private var sidebarTab: SidebarTab = .history
+    @State private var selectedTab: NavigationTab = .translate
+    @State private var settingsTab: SettingsView.Tabs = .general
     @State private var historyViewModel = HistoryViewModel()
     @State private var vocabularyViewModel = VocabularyViewModel()
     @State private var isAddingWord = false
@@ -27,15 +27,15 @@ struct MainPopoverView: View {
     // MARK: - Layout Constants
 
     private enum Layout {
-        static let historyPanelWidth: CGFloat = 400
-        static let mainContentMinWidth: CGFloat = 740
-        static let inlineHistoryMinWidth: CGFloat = historyPanelWidth + mainContentMinWidth
-        static let headerHeight: CGFloat = 36
-        static let headerSpacing: CGFloat = 16
+        static let iconBarWidth: CGFloat = 72
+        static let secondarySidebarWidth: CGFloat = 300
+        static let settingsSidebarWidth: CGFloat = 256
+        static let mainContentMinWidth: CGFloat = 600
+        static let titleBarHeight: CGFloat = 52
         static let inputPaneMinWidth: CGFloat = 200
         static let outputPaneMinWidth: CGFloat = 200
         static let insightsPaneWidth: CGFloat = 220
-        static let windowMinWidth: CGFloat = historyPanelWidth + 800 + 1
+        static let windowMinWidth: CGFloat = iconBarWidth + mainContentMinWidth
         static let windowMinHeight: CGFloat = 500
     }
 
@@ -48,33 +48,25 @@ struct MainPopoverView: View {
     // MARK: - Body
 
     var body: some View {
-        GeometryReader { proxy in
-            let showsInlineHistory = proxy.size.width >= Layout.inlineHistoryMinWidth
+        ZStack {
+            GlowBackgroundView()
 
-            ZStack {
-                GlowBackgroundView()
+            VStack(spacing: 0) {
+                windowTitleBar
 
-                VStack(spacing: 0) {
-                    TranslationHeaderView(
-                        sourceLanguage: $sourceLanguage,
-                        targetLanguage: $targetLanguage,
-                        isSidebarOpen: $isSidebarOpen,
-                        trafficLightEndX: coordinator.trafficLightEndX,
-                        trafficLightMidY: coordinator.trafficLightMidY,
-                        headerHeight: Layout.headerHeight,
-                        headerSpacing: Layout.headerSpacing,
-                        onOpenSettings: openSettings
-                    )
+                HStack(spacing: 0) {
+                    IconNavigationBar(selectedTab: $selectedTab)
+                        .overlay(alignment: .trailing) {
+                            Rectangle()
+                                .fill(theme.dividerColor)
+                                .frame(width: 1)
+                        }
 
-                    Rectangle()
-                        .fill(theme.borderColor)
-                        .frame(height: 1)
+                    secondarySidebar
 
-                    contentLayout(showsInlineHistory: showsInlineHistory)
+                    mainContentArea
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeInOut(duration: 0.3), value: isSidebarOpen)
         }
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,6 +74,7 @@ struct MainPopoverView: View {
         .darkGlassBackground()
         .ignoresSafeArea()
         .overlay(borderOverlays)
+        .animation(.easeInOut(duration: 0.3), value: selectedTab)
         .onExitCommand {
             NSApplication.shared.keyWindow?.close()
         }
@@ -95,72 +88,156 @@ struct MainPopoverView: View {
         }
     }
 
-    // MARK: - Content Layout
+    // MARK: - Window Title Bar
 
     @ViewBuilder
-    private func contentLayout(showsInlineHistory: Bool) -> some View {
-        if showsInlineHistory {
-            HStack(spacing: 0) {
-                if isSidebarOpen {
-                    sidebarPanel
-                        .transition(.move(edge: .leading))
-
-                    Rectangle()
-                        .fill(theme.dividerColor)
-                        .frame(width: 1)
-                }
-
-                mainContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        } else {
-            HStack(spacing: 0) {
-                if isSidebarOpen {
-                    sidebarPanel
-                        .transition(.move(edge: .leading))
-
-                    Rectangle()
-                        .fill(theme.dividerColor)
-                        .frame(width: 1)
-                }
-
-                mainContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(
-                        Group {
-                            if isSidebarOpen {
-                                Color.black.opacity(0.001)
-                                    .onTapGesture {
-                                        isSidebarOpen = false
-                                    }
-                            }
-                        }
+    private var windowTitleBar: some View {
+        ZStack {
+            switch selectedTab {
+            case .translate, .history, .vocabulary:
+                HStack(spacing: 16) {
+                    LanguageMenuButton(
+                        options: LanguageConstants.sourceOptions,
+                        selection: $sourceLanguage,
+                        isPrimary: false
                     )
+
+                    Button(action: swapLanguages) {
+                        Image(systemName: "arrow.left.arrow.right")
+                            .font(.system(size: 12))
+                            .foregroundColor(theme.textTertiary)
+                            .frame(width: 24, height: 24)
+                            .background(theme.buttonSecondaryBackground.opacity(0.5))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Swap languages")
+
+                    LanguageMenuButton(
+                        options: LanguageConstants.targetOptions,
+                        selection: $targetLanguage,
+                        isPrimary: true
+                    )
+                }
+
+            case .settings:
+                Text("ELQ \u{2014} Settings")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(theme.textSecondary.opacity(0.6))
             }
+        }
+        .frame(height: Layout.titleBarHeight)
+        .frame(maxWidth: .infinity)
+        .background(Color.white.opacity(0.03))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(height: 1)
         }
     }
 
-    // MARK: - Sidebar Panel
+    // MARK: - Secondary Sidebar
 
-    private var sidebarPanel: some View {
-        SidebarPanelView(
-            selectedTab: $sidebarTab,
-            historyViewModel: historyViewModel,
-            vocabularyViewModel: vocabularyViewModel,
-            onSelectSession: { session in
-                selectedWordForSave = nil
-                selectedWordMeaning = nil
-                isLookingUpWord = false
-                viewModel.loadSession(session)
-                inputText = viewModel.lastOriginalText ?? ""
-            }
-        )
-        .frame(width: Layout.historyPanelWidth)
+    @ViewBuilder
+    private var secondarySidebar: some View {
+        switch selectedTab {
+        case .translate:
+            EmptyView()
+        case .history:
+            historySidebar
+        case .vocabulary:
+            vocabularySidebar
+        case .settings:
+            settingsSidebar
+        }
     }
 
-    // MARK: - Main Content
+    private var historySidebar: some View {
+        HStack(spacing: 0) {
+            HistoryPanelView(
+                historyViewModel: historyViewModel,
+                onSelectSession: selectSessionAction
+            )
+            .frame(width: Layout.secondarySidebarWidth)
 
-    private var mainContent: some View {
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(width: 1)
+        }
+    }
+
+    private var vocabularySidebar: some View {
+        HStack(spacing: 0) {
+            VocabularyPanelView(vocabularyViewModel: vocabularyViewModel)
+                .frame(width: Layout.secondarySidebarWidth)
+
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(width: 1)
+        }
+    }
+
+    private var settingsSidebar: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("APPLICATION")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(theme.textPlaceholder)
+                    .tracking(1.5)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
+
+                ForEach(SettingsView.Tabs.allCases, id: \.self) { tab in
+                    SidebarMenuItem(
+                        icon: tab.icon,
+                        title: tab.title,
+                        isSelected: settingsTab == tab
+                    ) {
+                        settingsTab = tab
+                    }
+                }
+
+                Spacer()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ELQ")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(theme.primaryColor)
+                    Text("AI-Powered Translator")
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.textSecondary)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+            }
+            .frame(width: Layout.settingsSidebarWidth)
+            .background(theme.buttonSecondaryBackground.opacity(0.2))
+
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(width: 1)
+        }
+    }
+
+    // MARK: - Main Content Area
+
+    @ViewBuilder
+    private var mainContentArea: some View {
+        switch selectedTab {
+        case .translate, .history, .vocabulary:
+            translationContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .settings:
+            settingsContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    // MARK: - Translation Content
+
+    private var translationContent: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 InputPaneView(
@@ -186,8 +263,7 @@ struct MainPopoverView: View {
                     isLookingUpWord: $isLookingUpWord,
                     addedWordFeedback: $addedWordFeedback,
                     isAddingWord: $isAddingWord,
-                    sidebarTab: $sidebarTab,
-                    isSidebarOpen: $isSidebarOpen,
+                    selectedTab: $selectedTab,
                     sourceLanguage: sourceLanguage,
                     targetLanguage: targetLanguage
                 )
@@ -208,14 +284,57 @@ struct MainPopoverView: View {
                 .frame(height: 1)
 
             TranslationFooterView(
-                isSidebarOpen: $isSidebarOpen,
-                sidebarTab: $sidebarTab,
                 inputText: inputText,
                 isLoading: viewModel.isLoading,
                 isStreaming: viewModel.isStreaming,
                 onTranslate: translateAction,
                 onCancel: { viewModel.cancelRequest() }
             )
+        }
+    }
+
+    // MARK: - Settings Content
+
+    private var settingsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                settingsContentHeader
+
+                switch settingsTab {
+                case .general:
+                    GeneralSettingsView(navigateToShortcuts: {
+                        settingsTab = .shortcuts
+                    })
+                case .shortcuts:
+                    ShortcutsSettingsView()
+                case .api:
+                    APISettingsView()
+                case .appearance:
+                    AppearanceSettingsView()
+                }
+            }
+            .padding(40)
+        }
+    }
+
+    private var settingsContentHeader: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(settingsTab.title)
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(theme.textPrimary)
+
+            Text(settingsHeaderDescription)
+                .font(.system(size: 14))
+                .foregroundColor(theme.textPlaceholder)
+        }
+    }
+
+    private var settingsHeaderDescription: String {
+        switch settingsTab {
+        case .general: return "Configure general application settings."
+        case .shortcuts: return "Configure keyboard shortcuts for quick access."
+        case .api: return "Manage API providers and keys."
+        case .appearance: return "Customize the look and feel."
         }
     }
 
@@ -240,7 +359,7 @@ struct MainPopoverView: View {
                     .fill(theme.borderColor)
                     .frame(width: 1)
             }
-            .padding(.top, max(Layout.headerHeight, 2 * coordinator.trafficLightMidY) + 1)
+            .padding(.top, Layout.titleBarHeight)
             .ignoresSafeArea()
         }
     }
@@ -254,12 +373,19 @@ struct MainPopoverView: View {
         viewModel.translate(text: inputText)
     }
 
-    private func openSettings() {
-        if let appDelegate = NSApp.delegate as? AppDelegate {
-            appDelegate.openSettings()
-        } else {
-            NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
-        }
+    private func selectSessionAction(_ session: TranslationSession) {
+        selectedWordForSave = nil
+        selectedWordMeaning = nil
+        isLookingUpWord = false
+        viewModel.loadSession(session)
+        inputText = viewModel.lastOriginalText ?? ""
+    }
+
+    private func swapLanguages() {
+        guard sourceLanguage != "auto" else { return }
+        let temp = sourceLanguage
+        sourceLanguage = targetLanguage
+        targetLanguage = temp
     }
 
     private func normalizeLanguageSelection() {
@@ -278,10 +404,13 @@ struct MainPopoverView: View {
         switch action {
         case .translate(let text):
             guard !text.isEmpty else { return }
+            selectedTab = .translate
             inputText = text
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 translateAction()
             }
+        case .switchTab(let tab):
+            selectedTab = tab
         }
     }
 }

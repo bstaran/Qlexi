@@ -10,8 +10,6 @@ import SwiftUI
 struct TranslationFooterView: View {
     @Environment(\.theme) private var theme
     @Environment(\.compactMode) private var compactMode
-    @Binding var isSidebarOpen: Bool
-    @Binding var sidebarTab: SidebarTab
     let inputText: String
     let isLoading: Bool
     var isStreaming: Bool = false
@@ -20,33 +18,6 @@ struct TranslationFooterView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            HStack(spacing: 16) {
-                FooterTextButton(
-                    icon: "clock.arrow.circlepath",
-                    label: "History",
-                    action: {
-                        if isSidebarOpen && sidebarTab == .history {
-                            isSidebarOpen = false
-                        } else {
-                            sidebarTab = .history
-                            isSidebarOpen = true
-                        }
-                    }
-                )
-                FooterTextButton(
-                    icon: "character.book.closed",
-                    label: "Vocab",
-                    action: {
-                        if isSidebarOpen && sidebarTab == .vocabulary {
-                            isSidebarOpen = false
-                        } else {
-                            sidebarTab = .vocabulary
-                            isSidebarOpen = true
-                        }
-                    }
-                )
-            }
-
             Spacer()
 
             if isStreaming {

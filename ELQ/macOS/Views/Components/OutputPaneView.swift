@@ -19,8 +19,7 @@ struct OutputPaneView: View {
     @Binding var isLookingUpWord: Bool
     @Binding var addedWordFeedback: String?
     @Binding var isAddingWord: Bool
-    @Binding var sidebarTab: SidebarTab
-    @Binding var isSidebarOpen: Bool
+    @Binding var selectedTab: NavigationTab
     let sourceLanguage: String
     let targetLanguage: String
 
@@ -96,8 +95,7 @@ struct OutputPaneView: View {
                         onSave: { handleWordSave(word) },
                         onOpenVocab: {
                             vocabularyViewModel.searchText = word
-                            sidebarTab = .vocabulary
-                            isSidebarOpen = true
+                            selectedTab = .vocabulary
                         }
                     )
                 }

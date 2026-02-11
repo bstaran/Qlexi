@@ -60,23 +60,11 @@ struct TranslationHeaderView: View {
     @Environment(\.theme) private var theme
     @Binding var sourceLanguage: String
     @Binding var targetLanguage: String
-    @Binding var isSidebarOpen: Bool
-    let trafficLightEndX: CGFloat
-    let trafficLightMidY: CGFloat
     let headerHeight: CGFloat
-    let headerSpacing: CGFloat
-    var onOpenSettings: () -> Void
+    var trafficLightMidY: CGFloat = 0
 
     var body: some View {
-        HStack(spacing: headerSpacing) {
-            Button(action: { isSidebarOpen.toggle() }) {
-                Image(systemName: "sidebar.left")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(isSidebarOpen ? theme.primaryColor : theme.textTertiary)
-            }
-            .buttonStyle(.plain)
-            .help("Toggle Sidebar")
-
+        HStack(spacing: 16) {
             HStack(spacing: 16) {
                 LanguageMenuButton(
                     options: LanguageConstants.sourceOptions,
@@ -103,11 +91,8 @@ struct TranslationHeaderView: View {
             }
 
             Spacer()
-
-            HeaderIconButton(icon: "gear", action: onOpenSettings)
-                .help("Settings")
         }
-        .padding(.leading, trafficLightEndX + headerSpacing)
+        .padding(.leading, 16)
         .padding(.trailing, 16)
         .frame(height: max(headerHeight, 2 * trafficLightMidY))
         .frame(maxWidth: .infinity, alignment: .leading)
