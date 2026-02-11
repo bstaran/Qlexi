@@ -5,6 +5,7 @@
 //  Extracted from MainPopoverView.swift
 //
 
+import AVFoundation
 import AppKit
 import SwiftUI
 
@@ -22,6 +23,7 @@ struct OutputPaneView: View {
     let sourceLanguage: String
     let targetLanguage: String
 
+    @State private var ttsService = TTSService.shared
     @State private var isHoveringOutput = false
 
     var body: some View {
@@ -52,10 +54,26 @@ struct OutputPaneView: View {
         if let originalText = viewModel.lastOriginalText,
            viewModel.lastTranslationText != nil {
             VStack(alignment: .leading, spacing: 6) {
-                Text("ORIGINAL")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(theme.textTertiary)
-                    .tracking(1.5)
+                HStack(spacing: 6) {
+                    Text("ORIGINAL")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(theme.textTertiary)
+                        .tracking(1.5)
+
+                    Button(action: {
+                        if isPlayingOriginal {
+                            ttsService.stop()
+                        } else {
+                            ttsService.speak(text: originalText, languageCode: sourceLanguage)
+                        }
+                    }) {
+                        Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
+                            .font(.system(size: 10))
+                            .foregroundColor(theme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(isPlayingOriginal ? "Stop" : "Speak Original")
+                }
 
                 WordTokenizedView(
                     text: originalText,
@@ -73,6 +91,7 @@ struct OutputPaneView: View {
                         isLookingUpWord: isLookingUpWord,
                         isAddingWord: isAddingWord,
                         isSavedWord: vocabularyViewModel.savedWordTexts.contains(word.lowercased()),
+                        sourceLanguage: sourceLanguage,
                         onSave: { handleWordSave(word) },
                         onOpenVocab: {
                             vocabularyViewModel.searchText = word
@@ -184,13 +203,19 @@ struct OutputPaneView: View {
                     .buttonStyle(.plain)
                     .help("Copy")
 
-                    Button(action: {}) {
-                        Image(systemName: "speaker.wave.2")
+                    Button(action: {
+                        if isPlayingTranslation {
+                            ttsService.stop()
+                        } else if let text = viewModel.lastTranslationText {
+                            ttsService.speak(text: text, languageCode: targetLanguage)
+                        }
+                    }) {
+                        Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
                             .font(.system(size: 14))
                             .foregroundColor(theme.textTertiary)
                     }
                     .buttonStyle(.plain)
-                    .help("Speak")
+                    .help(isPlayingTranslation ? "Stop" : "Speak")
                 }
                 .opacity(isHoveringOutput ? 1 : 0.5)
                 .animation(.easeInOut(duration: 0.15), value: isHoveringOutput)
@@ -199,6 +224,14 @@ struct OutputPaneView: View {
     }
 
     // MARK: - Computed Properties
+
+    private var isPlayingOriginal: Bool {
+        ttsService.isSpeaking && ttsService.currentText == viewModel.lastOriginalText
+    }
+
+    private var isPlayingTranslation: Bool {
+        ttsService.isSpeaking && ttsService.currentText == viewModel.lastTranslationText
+    }
 
     private var aiProviderDisplayName: String {
         let providerString = UserDefaults.standard.string(forKey: "apiProvider") ?? AIProvider.claude.rawValue

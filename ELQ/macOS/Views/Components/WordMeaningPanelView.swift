@@ -5,6 +5,7 @@
 //  Extracted from MainPopoverView.swift
 //
 
+import AVFoundation
 import SwiftUI
 
 struct WordMeaningPanelView: View {
@@ -14,8 +15,11 @@ struct WordMeaningPanelView: View {
     let isLookingUpWord: Bool
     let isAddingWord: Bool
     let isSavedWord: Bool
+    let sourceLanguage: String
     var onSave: () -> Void
     var onOpenVocab: () -> Void
+
+    @State private var ttsService = TTSService.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -48,6 +52,21 @@ struct WordMeaningPanelView: View {
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(theme.primaryColor)
                     .lineLimit(1)
+
+                Button(action: {
+                    if ttsService.isSpeaking && ttsService.currentText == word {
+                        ttsService.stop()
+                    } else {
+                        ttsService.speakWord(word: word, languageCode: sourceLanguage)
+                    }
+                }) {
+                    Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
+                          ? "stop.fill" : "speaker.wave.2")
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Pronounce")
 
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
