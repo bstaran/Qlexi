@@ -9,6 +9,7 @@ import SwiftUI
 
 struct InputPaneView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.compactMode) private var compactMode
     @Binding var inputText: String
     let hasMessages: Bool
     var onClear: () -> Void
@@ -63,6 +64,6 @@ struct InputPaneView: View {
             }
             .padding(.top, 8)
         }
-        .padding(16)
+        .padding(compactMode ? 10 : 16)
     }
 }

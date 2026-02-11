@@ -76,6 +76,8 @@ struct GlassBackgroundModifier: ViewModifier {
 struct DarkGlassBackgroundModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
+    @AppStorage("panelTransparency") private var panelTransparency = 0.85
+    @AppStorage("blurIntensity") private var blurIntensity = 20.0
 
     func body(content: Content) -> some View {
         content.background(
@@ -84,7 +86,10 @@ struct DarkGlassBackgroundModifier: ViewModifier {
                     material: colorScheme == .dark ? .hudWindow : .contentBackground,
                     blendingMode: .behindWindow
                 )
+                .opacity(blurIntensity / 40.0)
+
                 theme.windowBackgroundTranslucent
+                    .opacity(panelTransparency)
             }
         )
     }

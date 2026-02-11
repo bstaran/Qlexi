@@ -11,6 +11,7 @@ import SwiftUI
 
 struct OutputPaneView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.compactMode) private var compactMode
     let viewModel: ChatViewModel
     let vocabularyViewModel: VocabularyViewModel
     @Binding var selectedWordForSave: String?
@@ -43,7 +44,7 @@ struct OutputPaneView: View {
             statusBar
                 .padding(.top, 8)
         }
-        .padding(16)
+        .padding(compactMode ? 10 : 16)
         .onHover { isHoveringOutput = $0 }
     }
 

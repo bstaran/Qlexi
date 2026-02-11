@@ -9,6 +9,7 @@ import SwiftUI
 
 struct TranslationFooterView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.compactMode) private var compactMode
     @Binding var isSidebarOpen: Bool
     @Binding var sidebarTab: SidebarTab
     let inputText: String
@@ -80,8 +81,8 @@ struct TranslationFooterView: View {
                 .help("Translate (Cmd+Return)")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, compactMode ? 10 : 16)
+        .padding(.vertical, compactMode ? 8 : 12)
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 }
