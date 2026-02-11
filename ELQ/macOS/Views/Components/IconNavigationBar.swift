@@ -17,7 +17,7 @@ struct IconNavigationBar: View {
                 .padding(.top, 24)
                 .padding(.bottom, 32)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
                 ForEach([NavigationTab.translate, .history, .vocabulary], id: \.self) { tab in
                     iconButton(for: tab)
                 }
@@ -90,7 +90,7 @@ private struct IconNavButton: View {
                         .padding(.trailing, 4)
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
             .padding(.horizontal, 10)
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
