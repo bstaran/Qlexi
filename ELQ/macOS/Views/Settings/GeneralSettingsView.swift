@@ -123,16 +123,16 @@ struct GeneralSettingsView: View {
         }
     }
 
-    // MARK: - Auto-translate Clipboard
+    // MARK: - Double Copy Translation
 
     private var clipboardSection: some View {
         SettingsCard {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Auto-translate Clipboard")
+                    Text("Double Copy Translation")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(theme.textPrimary)
-                    Text("Automatically translate text copied to clipboard")
+                    Text("Press ⌘C twice quickly to translate copied text")
                         .font(.system(size: 12))
                         .foregroundColor(theme.textPlaceholder)
                 }

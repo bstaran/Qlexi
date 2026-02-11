@@ -27,6 +27,12 @@ final class ClipboardMonitorService: ObservableObject {
     private var timer: Timer?
     private var lastChangeCount: Int = 0
 
+    private let doubleCopyInterval: TimeInterval = 0.8
+    private let pollingInterval: TimeInterval = 0.2
+    private var firstChangeTime: Date?
+    private var firstChangeText: String?
+    private var pendingWorkItem: DispatchWorkItem?
+
     // MARK: - Initialization
 
     private init() {
@@ -43,8 +49,9 @@ final class ClipboardMonitorService: ObservableObject {
         guard !isMonitoring else { return }
         isMonitoring = true
         lastChangeCount = NSPasteboard.general.changeCount
+        resetDoubleCopyState()
 
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: pollingInterval, repeats: true) { [weak self] _ in
             self?.checkClipboard()
         }
     }
@@ -53,6 +60,7 @@ final class ClipboardMonitorService: ObservableObject {
         timer?.invalidate()
         timer = nil
         isMonitoring = false
+        resetDoubleCopyState()
     }
 
     // MARK: - Private Methods
@@ -64,11 +72,33 @@ final class ClipboardMonitorService: ObservableObject {
 
         guard let text = NSPasteboard.general.string(forType: .string),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            resetDoubleCopyState()
             return
         }
 
-        DispatchQueue.main.async { [weak self] in
-            self?.onClipboardChange?(text)
+        if let firstTime = firstChangeTime,
+           Date().timeIntervalSince(firstTime) <= doubleCopyInterval {
+            resetDoubleCopyState()
+            DispatchQueue.main.async { [weak self] in
+                self?.onClipboardChange?(text)
+            }
+        } else {
+            resetDoubleCopyState()
+            firstChangeTime = Date()
+            firstChangeText = text
+
+            let workItem = DispatchWorkItem { [weak self] in
+                self?.resetDoubleCopyState()
+            }
+            pendingWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + doubleCopyInterval, execute: workItem)
         }
+    }
+
+    private func resetDoubleCopyState() {
+        firstChangeTime = nil
+        firstChangeText = nil
+        pendingWorkItem?.cancel()
+        pendingWorkItem = nil
     }
 }
