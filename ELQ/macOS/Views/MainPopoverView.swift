@@ -213,7 +213,6 @@ struct MainPopoverView: View {
                 .padding(12)
             }
             .frame(width: Layout.settingsSidebarWidth)
-            .background(theme.buttonSecondaryBackground.opacity(0.2))
 
             Rectangle()
                 .fill(theme.dividerColor)

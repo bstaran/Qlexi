@@ -100,7 +100,6 @@ struct SettingsView: View {
             .padding(12)
         }
         .frame(width: 200)
-        .background(theme.buttonSecondaryBackground.opacity(0.2))
     }
 
     // MARK: - Content Area
