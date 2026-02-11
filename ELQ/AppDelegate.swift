@@ -9,6 +9,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let mainWindowCoordinator = MainWindowCoordinator()
     private var captureController: ScreenCaptureController?
     private var directTranslationController: DirectTranslationController?
+    private var settingsObservers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 아이콘 숨기기 (메뉴바 전용 앱)
@@ -17,6 +18,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         setupStatusItem()
         setupMenu()
         setupHotkey()
+        setupSettingsObservers()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -76,6 +78,47 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
 
+    // MARK: - Settings Observers
+
+    private func setupSettingsObservers() {
+        // 초기값 적용
+        let showInMenuBar = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
+        statusItem?.isVisible = showInMenuBar
+
+        let autoTranslate = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
+        updateClipboardMonitoring(enabled: autoTranslate)
+
+        // UserDefaults 변경 감시 (단일 옵저버)
+        let observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            // Show in Menu Bar
+            let menuBarVisible = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
+            self.statusItem?.isVisible = menuBarVisible
+
+            // Auto-translate Clipboard
+            let clipboardEnabled = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
+            self.updateClipboardMonitoring(enabled: clipboardEnabled)
+        }
+        settingsObservers.append(observer)
+    }
+
+    private func updateClipboardMonitoring(enabled: Bool) {
+        let monitor = ClipboardMonitorService.shared
+        if enabled {
+            monitor.onClipboardChange = { [weak self] text in
+                self?.showDirectTranslation(text: text)
+            }
+            monitor.startMonitoring()
+        } else {
+            monitor.stopMonitoring()
+            monitor.onClipboardChange = nil
+        }
+    }
+
     // MARK: - Hotkey Setup
 
     private func setupHotkey() {
@@ -94,6 +137,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // 화면 캡처 + OCR
         hotkeyService.onCaptureScreen = { [weak self] in
             self?.captureScreenForOCR()
+        }
+
+        // 히스토리 패널 토글
+        hotkeyService.onShowHistory = { [weak self] in
+            self?.openMainWindow()
+            // TODO: 히스토리 패널 토글 연결
+        }
+
+        // 소스/타겟 언어 교환
+        hotkeyService.onSwapLanguages = { [weak self] in
+            guard self != nil else { return }
+            let primary = UserDefaults.standard.string(forKey: "directPrimaryLanguage") ?? "ko"
+            let secondary = UserDefaults.standard.string(forKey: "directSecondaryLanguage") ?? "en"
+            UserDefaults.standard.set(secondary, forKey: "directPrimaryLanguage")
+            UserDefaults.standard.set(primary, forKey: "directSecondaryLanguage")
         }
 
         // 모든 글로벌 단축키 등록
