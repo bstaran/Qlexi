@@ -6,12 +6,16 @@ enum HotkeyType: String, CaseIterable, Codable {
     case activateApp = "activateApp"           // ELQ 활성화
     case translateSelection = "translateSelection" // 선택 텍스트 번역
     case captureScreen = "captureScreen"       // 화면 캡처 + OCR
+    case showHistory = "showHistory"           // 히스토리 패널 토글
+    case swapLanguages = "swapLanguages"       // 소스/타겟 언어 교환
 
     var displayName: String {
         switch self {
         case .activateApp: return "ELQ 활성화"
         case .translateSelection: return "선택 텍스트 번역"
         case .captureScreen: return "화면 캡처 + OCR"
+        case .showHistory: return "히스토리 표시"
+        case .swapLanguages: return "언어 교환"
         }
     }
 
@@ -20,6 +24,8 @@ enum HotkeyType: String, CaseIterable, Codable {
         case .activateApp: return "앱을 활성화하고 번역 창을 엽니다"
         case .translateSelection: return "선택한 텍스트를 번역합니다"
         case .captureScreen: return "화면을 캡처하여 OCR 번역합니다"
+        case .showHistory: return "번역 히스토리 패널을 토글합니다"
+        case .swapLanguages: return "소스와 타겟 언어를 교환합니다"
         }
     }
 
@@ -35,6 +41,10 @@ enum HotkeyType: String, CaseIterable, Codable {
             return HotkeyData(keyCode: UInt32(kVK_ANSI_T), modifiers: UInt32(cmdKey | shiftKey)) // ⌘⇧T
         case .captureScreen:
             return HotkeyData(keyCode: UInt32(kVK_ANSI_O), modifiers: UInt32(cmdKey | shiftKey)) // ⌘⇧O
+        case .showHistory:
+            return HotkeyData(keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(optionKey)) // ⌥H
+        case .swapLanguages:
+            return HotkeyData(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(cmdKey)) // ⌘L
         }
     }
 
@@ -44,6 +54,8 @@ enum HotkeyType: String, CaseIterable, Codable {
         case .activateApp: return 1
         case .translateSelection: return 2
         case .captureScreen: return 3
+        case .showHistory: return 4
+        case .swapLanguages: return 5
         }
     }
 }

@@ -15,6 +15,8 @@ final class HotkeyService: ObservableObject {
     var onActivateApp: (() -> Void)?
     var onTranslateSelection: (() -> Void)?
     var onCaptureScreen: (() -> Void)?
+    var onShowHistory: (() -> Void)?
+    var onSwapLanguages: (() -> Void)?
 
     // MARK: - Private Properties
 
@@ -188,6 +190,10 @@ final class HotkeyService: ObservableObject {
                         self.onTranslateSelection?()
                     case .captureScreen:
                         self.onCaptureScreen?()
+                    case .showHistory:
+                        self.onShowHistory?()
+                    case .swapLanguages:
+                        self.onSwapLanguages?()
                     }
                     break
                 }
