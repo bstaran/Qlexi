@@ -13,15 +13,12 @@ struct IconNavigationBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            appLogo
-                .padding(.top, 24)
-                .padding(.bottom, 32)
-
             VStack(spacing: 0) {
                 ForEach([NavigationTab.translate, .history, .vocabulary], id: \.self) { tab in
                     iconButton(for: tab)
                 }
             }
+            .padding(.top, 16)
 
             Spacer()
 
@@ -29,23 +26,6 @@ struct IconNavigationBar: View {
                 .padding(.bottom, 24)
         }
         .frame(width: iconBarWidth)
-    }
-
-    // MARK: - App Logo
-
-    private var appLogo: some View {
-        Image(systemName: "character.bubble")
-            .font(.system(size: 24, weight: .medium))
-            .foregroundColor(theme.primaryColor)
-            .frame(width: 40, height: 40)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.primaryColor.opacity(0.2))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.primaryColor.opacity(0.3), lineWidth: 1)
-                    )
-            )
     }
 
     // MARK: - Icon Button
