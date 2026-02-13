@@ -9,6 +9,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var captureController: ScreenCaptureController?
     private var directTranslationController: DirectTranslationController?
     private var settingsObservers: [NSObjectProtocol] = []
+    private var isHandlingSettingsChange = false
+    private var lastMenuBarVisible: Bool?
+    private var lastClipboardEnabled: Bool?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 아이콘 숨기기 (메뉴바 전용 앱)
@@ -80,12 +83,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Settings Observers
 
     private func setupSettingsObservers() {
-        // 초기값 적용
+        // 초기값 적용 + 추적값 초기화
         let showInMenuBar = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
         statusItem?.isVisible = showInMenuBar
+        lastMenuBarVisible = showInMenuBar
 
         let autoTranslate = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
         updateClipboardMonitoring(enabled: autoTranslate)
+        lastClipboardEnabled = autoTranslate
 
         // UserDefaults 변경 감시 (단일 옵저버)
         let observer = NotificationCenter.default.addObserver(
@@ -94,13 +99,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             queue: .main
         ) { [weak self] _ in
             guard let self else { return }
-            // Show in Menu Bar
-            let menuBarVisible = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
-            self.statusItem?.isVisible = menuBarVisible
 
-            // Auto-translate Clipboard
+            // 방어 1: re-entrancy 차단
+            guard !self.isHandlingSettingsChange else { return }
+            self.isHandlingSettingsChange = true
+            defer { self.isHandlingSettingsChange = false }
+
+            // 방어 2+3: 자체 추적값으로 비교, 변경 시에만 처리
+            let menuBarVisible = UserDefaults.standard.object(forKey: "showInMenuBar") as? Bool ?? true
+            if self.lastMenuBarVisible != menuBarVisible {
+                self.lastMenuBarVisible = menuBarVisible
+                self.statusItem?.isVisible = menuBarVisible
+            }
+
             let clipboardEnabled = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
-            self.updateClipboardMonitoring(enabled: clipboardEnabled)
+            if self.lastClipboardEnabled != clipboardEnabled {
+                self.lastClipboardEnabled = clipboardEnabled
+                self.updateClipboardMonitoring(enabled: clipboardEnabled)
+            }
         }
         settingsObservers.append(observer)
     }
