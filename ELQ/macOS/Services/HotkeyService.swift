@@ -2,6 +2,7 @@ import Carbon
 import Combine
 import Foundation
 
+@MainActor
 final class HotkeyService: ObservableObject {
     static let shared = HotkeyService()
 
@@ -12,11 +13,11 @@ final class HotkeyService: ObservableObject {
 
     // MARK: - Callbacks
 
-    var onActivateApp: (() -> Void)?
-    var onTranslateSelection: (() -> Void)?
-    var onCaptureScreen: (() -> Void)?
-    var onShowHistory: (() -> Void)?
-    var onSwapLanguages: (() -> Void)?
+    internal var onActivateApp: (() -> Void)?
+    internal var onTranslateSelection: (() -> Void)?
+    internal var onCaptureScreen: (() -> Void)?
+    internal var onShowHistory: (() -> Void)?
+    internal var onSwapLanguages: (() -> Void)?
 
     // MARK: - Private Properties
 
@@ -33,8 +34,12 @@ final class HotkeyService: ObservableObject {
     }
 
     deinit {
-        unregisterAllHotkeys()
-        removeEventHandler()
+        for ref in hotkeyRefs.values {
+            UnregisterEventHotKey(ref)
+        }
+        if let ref = eventHandlerRef {
+            RemoveEventHandler(ref)
+        }
     }
 
     // MARK: - Public Methods
@@ -47,7 +52,7 @@ final class HotkeyService: ObservableObject {
     }
 
     /// 모든 단축키 등록
-    func registerAllHotkeys() {
+    internal func registerAllHotkeys() {
         for type in HotkeyType.allCases {
             registerHotkey(for: type)
         }
@@ -55,7 +60,7 @@ final class HotkeyService: ObservableObject {
 
     /// 특정 타입의 단축키 등록
     @discardableResult
-    func registerHotkey(for type: HotkeyType) -> Bool {
+    internal func registerHotkey(for type: HotkeyType) -> Bool {
         guard let hotkey = hotkeys[type] else { return false }
 
         // 이미 등록되어 있으면 먼저 해제
@@ -85,7 +90,7 @@ final class HotkeyService: ObservableObject {
     }
 
     /// 특정 타입의 단축키 해제
-    func unregisterHotkey(for type: HotkeyType) {
+    internal func unregisterHotkey(for type: HotkeyType) {
         guard registeredHotkeys.contains(type),
               let ref = hotkeyRefs[type] else { return }
 
@@ -95,7 +100,7 @@ final class HotkeyService: ObservableObject {
     }
 
     /// 모든 단축키 해제
-    func unregisterAllHotkeys() {
+    internal func unregisterAllHotkeys() {
         for type in HotkeyType.allCases {
             unregisterHotkey(for: type)
         }
@@ -103,7 +108,7 @@ final class HotkeyService: ObservableObject {
 
     /// 단축키 업데이트 및 재등록
     @discardableResult
-    func updateHotkey(_ newHotkey: HotkeyData, for type: HotkeyType) -> Bool {
+    internal func updateHotkey(_ newHotkey: HotkeyData, for type: HotkeyType) -> Bool {
         guard newHotkey.isValid else { return false }
 
         // 기존 단축키 해제
@@ -119,18 +124,18 @@ final class HotkeyService: ObservableObject {
 
     /// 특정 타입 기본값으로 리셋
     @discardableResult
-    func resetToDefault(for type: HotkeyType) -> Bool {
+    internal func resetToDefault(for type: HotkeyType) -> Bool {
         HotkeyData.reset(for: type)
         return updateHotkey(type.defaultHotkey, for: type)
     }
 
     /// 특정 타입의 단축키 표시 문자열
-    func displayString(for type: HotkeyType) -> String {
+    internal func displayString(for type: HotkeyType) -> String {
         hotkeys[type]?.displayString ?? type.defaultHotkey.displayString
     }
 
     /// 특정 타입의 단축키 데이터
-    func hotkey(for type: HotkeyType) -> HotkeyData {
+    internal func hotkey(for type: HotkeyType) -> HotkeyData {
         hotkeys[type] ?? type.defaultHotkey
     }
 
@@ -213,40 +218,40 @@ final class HotkeyService: ObservableObject {
 
 extension HotkeyService {
     /// 레거시 호환: 현재 활성화 단축키
-    var currentHotkey: HotkeyData {
+    internal var currentHotkey: HotkeyData {
         hotkeys[.activateApp] ?? HotkeyType.activateApp.defaultHotkey
     }
 
     /// 레거시 호환: 단축키 문자열 반환
-    var hotkeyDisplayString: String {
+    internal var hotkeyDisplayString: String {
         displayString(for: .activateApp)
     }
 
     /// 레거시 호환: 단축키 등록 여부
-    var isRegistered: Bool {
+    internal var isRegistered: Bool {
         registeredHotkeys.contains(.activateApp)
     }
 
     /// 레거시 호환: 기본 단축키로 등록
     @discardableResult
-    func registerHotkey() -> Bool {
+    internal func registerHotkey() -> Bool {
         registerHotkey(for: .activateApp)
     }
 
     /// 레거시 호환: 단축키 업데이트
     @discardableResult
-    func updateHotkey(_ newHotkey: HotkeyData) -> Bool {
+    internal func updateHotkey(_ newHotkey: HotkeyData) -> Bool {
         updateHotkey(newHotkey, for: .activateApp)
     }
 
     /// 레거시 호환: 기본값으로 리셋
     @discardableResult
-    func resetToDefault() -> Bool {
+    internal func resetToDefault() -> Bool {
         resetToDefault(for: .activateApp)
     }
 
     /// 레거시 호환: onHotkeyPressed
-    var onHotkeyPressed: (() -> Void)? {
+    internal var onHotkeyPressed: (() -> Void)? {
         get { onActivateApp }
         set { onActivateApp = newValue }
     }

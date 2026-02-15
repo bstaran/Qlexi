@@ -139,40 +139,7 @@ final class DirectTranslationViewModel {
     // MARK: - Private Methods
 
     private func refreshAIService() {
-        let providerString = UserDefaults.standard.string(forKey: StorageKeys.provider) ?? AIProvider.claude.rawValue
-        let provider = AIProvider(rawValue: providerString) ?? .claude
-        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
-        let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
-        let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawModelName = ProviderSettingsStore.modelName(for: provider)
-        let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
-        let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
-        let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
-
-        if provider != .ollama && apiKey.isEmpty {
-            aiService = nil
-            return
-        }
-
-        let configuration = AIServiceConfiguration(
-            apiKey: apiKey,
-            provider: provider,
-            model: modelName,
-            customBaseURL: customBaseURL
-        )
-        aiService = AIServiceFactory.create(configuration: configuration)
-    }
-
-    private func validateCustomBaseURL(_ urlString: String) -> URL? {
-        guard let url = URL(string: urlString),
-              let scheme = url.scheme,
-              ["http", "https"].contains(scheme),
-              url.host != nil else {
-            return nil
-        }
-        return url
+        aiService = AIServiceHelper.createAIService()
     }
 
     // MARK: - Streaming Methods

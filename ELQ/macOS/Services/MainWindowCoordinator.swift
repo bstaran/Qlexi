@@ -1,26 +1,38 @@
 import Foundation
 import SwiftUI
 
+@MainActor
 @Observable
 final class MainWindowCoordinator {
+
+    // MARK: - Types
+
     enum PendingAction: Equatable {
         case translate(text: String)
         case switchTab(NavigationTab)
     }
 
-    var pendingAction: PendingAction?
-    var trafficLightEndX: CGFloat = 70
-    var trafficLightMidY: CGFloat = 0
+    // MARK: - Properties
 
-    func requestTranslate(text: String) {
+    internal var pendingAction: PendingAction?
+    internal var trafficLightEndX: CGFloat = 70
+    internal var trafficLightMidY: CGFloat = 0
+
+    // MARK: - Initialization
+
+    nonisolated init() {}
+
+    // MARK: - Internal Methods
+
+    internal func requestTranslate(text: String) {
         pendingAction = .translate(text: text)
     }
 
-    func requestSwitchTab(_ tab: NavigationTab) {
+    internal func requestSwitchTab(_ tab: NavigationTab) {
         pendingAction = .switchTab(tab)
     }
 
-    func consumePendingAction() -> PendingAction? {
+    internal func consumePendingAction() -> PendingAction? {
         let action = pendingAction
         pendingAction = nil
         return action

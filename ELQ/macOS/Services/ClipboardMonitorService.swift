@@ -11,6 +11,7 @@ import Foundation
 
 // MARK: - Clipboard Monitor Service
 
+@MainActor
 final class ClipboardMonitorService: ObservableObject {
     static let shared = ClipboardMonitorService()
 
@@ -20,7 +21,7 @@ final class ClipboardMonitorService: ObservableObject {
 
     // MARK: - Callbacks
 
-    var onClipboardChange: ((String) -> Void)?
+    internal var onClipboardChange: ((String) -> Void)?
 
     // MARK: - Private Properties
 
@@ -40,12 +41,14 @@ final class ClipboardMonitorService: ObservableObject {
     }
 
     deinit {
-        stopMonitoring()
+        timer?.invalidate()
+        timer = nil
+        pendingWorkItem?.cancel()
     }
 
     // MARK: - Public Methods
 
-    func startMonitoring() {
+    internal func startMonitoring() {
         guard !isMonitoring else { return }
         isMonitoring = true
         lastChangeCount = NSPasteboard.general.changeCount
@@ -56,7 +59,7 @@ final class ClipboardMonitorService: ObservableObject {
         }
     }
 
-    func stopMonitoring() {
+    internal func stopMonitoring() {
         timer?.invalidate()
         timer = nil
         isMonitoring = false

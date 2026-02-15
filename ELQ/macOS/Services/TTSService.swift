@@ -2,7 +2,7 @@ import AVFoundation
 
 // MARK: - TTSError
 
-enum TTSError: LocalizedError {
+internal enum TTSError: LocalizedError {
     case noVoiceAvailable(languageCode: String)
     case synthesizeFailed(Error)
 
@@ -38,7 +38,7 @@ final class TTSService: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: - Public Methods
 
-    func speak(text: String, languageCode: String) {
+    internal func speak(text: String, languageCode: String) {
         stopIfSpeaking()
 
         let bcp47 = TTSService.bcp47Code(from: languageCode)
@@ -52,7 +52,7 @@ final class TTSService: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.speak(utterance)
     }
 
-    func speakWord(word: String, languageCode: String) {
+    internal func speakWord(word: String, languageCode: String) {
         stopIfSpeaking()
 
         let bcp47 = TTSService.bcp47Code(from: languageCode)
@@ -66,7 +66,7 @@ final class TTSService: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.speak(utterance)
     }
 
-    func stop() {
+    internal func stop() {
         stopIfSpeaking()
     }
 
@@ -80,7 +80,7 @@ final class TTSService: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: - Language Mapping
 
-    static func bcp47Code(from elqLanguageCode: String) -> String {
+    internal static func bcp47Code(from elqLanguageCode: String) -> String {
         switch elqLanguageCode {
         case "ko":
             return "ko-KR"

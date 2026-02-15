@@ -8,7 +8,7 @@ import ApplicationServices
 
 // MARK: - Text Selection Error
 
-enum TextSelectionError: LocalizedError {
+internal enum TextSelectionError: LocalizedError {
     case accessibilityNotEnabled
     case noFocusedElement
     case noSelectedText
@@ -46,7 +46,7 @@ actor TextSelectionService {
 
     /// 현재 선택된 텍스트를 가져옵니다.
     /// Accessibility API를 먼저 시도하고, 실패하면 클립보드 fallback을 사용합니다.
-    func getSelectedText() async throws -> String {
+    internal func getSelectedText() async throws -> String {
         // 접근성 권한 확인
         guard isAccessibilityEnabled() else {
             requestAccessibilityPermission()
@@ -63,12 +63,12 @@ actor TextSelectionService {
     }
 
     /// 접근성 권한이 활성화되어 있는지 확인합니다.
-    nonisolated func isAccessibilityEnabled() -> Bool {
+    nonisolated internal func isAccessibilityEnabled() -> Bool {
         return AXIsProcessTrusted()
     }
 
     /// 접근성 권한 요청 다이얼로그를 표시합니다.
-    nonisolated func requestAccessibilityPermission() {
+    nonisolated internal func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         AXIsProcessTrustedWithOptions(options)
     }
@@ -212,7 +212,7 @@ actor TextSelectionService {
 extension TextSelectionService {
 
     /// 선택된 텍스트가 있는지 빠르게 확인합니다.
-    func hasSelectedText() async -> Bool {
+    internal func hasSelectedText() async -> Bool {
         guard isAccessibilityEnabled() else { return false }
 
         do {
@@ -224,7 +224,7 @@ extension TextSelectionService {
     }
 
     /// 접근성 권한 상태를 확인하고 필요시 권한 요청 안내를 표시합니다.
-    func checkAccessibilityWithAlert() -> Bool {
+    internal func checkAccessibilityWithAlert() -> Bool {
         if isAccessibilityEnabled() {
             return true
         }
@@ -235,7 +235,7 @@ extension TextSelectionService {
     }
 
     /// 시스템 환경설정의 접근성 설정을 엽니다.
-    func openAccessibilityPreferences() {
+    internal func openAccessibilityPreferences() {
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
         NSWorkspace.shared.open(url)
     }

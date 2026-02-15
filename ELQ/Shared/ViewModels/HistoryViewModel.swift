@@ -10,6 +10,7 @@ import SwiftUI
 
 /// 번역 히스토리를 관리하는 ViewModel
 /// 세션 저장, 로드, 검색, 삭제 등의 기능을 제공합니다.
+@MainActor
 @Observable
 final class HistoryViewModel {
     // MARK: - Properties
@@ -58,7 +59,7 @@ final class HistoryViewModel {
         }
     }
 
-    /// 날짜별로 그룹화된 세션 목록 (시간순 정렬: Today → Yesterday → This Week → Older)
+    /// 날짜별로 그룹화된 세션 목록 (시간순 정렬: Today -> Yesterday -> This Week -> Older)
     var groupedSessions: [(key: String, sessions: [TranslationSession])] {
         let calendar = Calendar.current
         let now = Date()
@@ -108,94 +109,66 @@ final class HistoryViewModel {
 
     /// 세션 목록을 로드합니다
     func loadSessions() async {
-        await MainActor.run {
-            isLoading = true
-            errorMessage = nil
-        }
+        isLoading = true
+        errorMessage = nil
 
-        // HistoryService에서 세션 가져오기 (actor 호출)
         do {
             let loadedSessions = try await historyService.loadSessions()
-            await MainActor.run {
-                self.sessions = loadedSessions
-                isLoading = false
-            }
+            self.sessions = loadedSessions
         } catch {
-            await MainActor.run {
-                self.errorMessage = "세션 로드 실패: \(error.localizedDescription)"
-                isLoading = false
-            }
+            self.errorMessage = "세션 로드 실패: \(error.localizedDescription)"
         }
+
+        isLoading = false
     }
 
     /// 세션을 삭제합니다
     /// - Parameter id: 삭제할 세션 ID
     func deleteSession(id: UUID) async {
-        await MainActor.run {
-            isLoading = true
-            errorMessage = nil
-        }
+        isLoading = true
+        errorMessage = nil
 
-        // 삭제 실행 (actor 호출)
         do {
             try await historyService.deleteSession(id: id)
-            await MainActor.run {
-                // 로컬 배열도 업데이트
-                self.sessions.removeAll { $0.id == id }
-                isLoading = false
-            }
+            self.sessions.removeAll { $0.id == id }
         } catch {
-            await MainActor.run {
-                errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
-                isLoading = false
-            }
+            errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
         }
+
+        isLoading = false
     }
 
     /// 여러 세션을 한 번에 삭제합니다
     /// - Parameter ids: 삭제할 세션 ID 배열
     func deleteSessions(ids: Set<UUID>) async {
-        await MainActor.run {
-            isLoading = true
-            errorMessage = nil
-        }
+        isLoading = true
+        errorMessage = nil
 
         do {
             for id in ids {
                 try await historyService.deleteSession(id: id)
             }
-
-            await MainActor.run {
-                self.sessions.removeAll { ids.contains($0.id) }
-                isLoading = false
-            }
+            self.sessions.removeAll { ids.contains($0.id) }
         } catch {
-            await MainActor.run {
-                errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
-                isLoading = false
-            }
+            errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
         }
+
+        isLoading = false
     }
 
     /// 모든 세션을 삭제합니다
     func deleteAllSessions() async {
-        await MainActor.run {
-            isLoading = true
-            errorMessage = nil
-        }
+        isLoading = true
+        errorMessage = nil
 
         do {
             try await historyService.clearAllSessions()
-            await MainActor.run {
-                self.sessions.removeAll()
-                isLoading = false
-            }
+            self.sessions.removeAll()
         } catch {
-            await MainActor.run {
-                errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
-                isLoading = false
-            }
+            errorMessage = "세션 삭제 실패: \(error.localizedDescription)"
         }
+
+        isLoading = false
     }
 
     /// 선택한 세션을 ChatViewModel에 로드합니다

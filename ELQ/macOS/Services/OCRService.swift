@@ -12,11 +12,11 @@ import AppKit
 // MARK: - Models
 
 /// OCR 인식 정확도 레벨
-enum OCRAccuracyLevel {
+internal enum OCRAccuracyLevel {
     case fast
     case accurate
 
-    var recognitionLevel: VNRequestTextRecognitionLevel {
+    internal var recognitionLevel: VNRequestTextRecognitionLevel {
         switch self {
         case .fast:
             return .fast
@@ -27,28 +27,28 @@ enum OCRAccuracyLevel {
 }
 
 /// 지원 언어
-enum OCRLanguage: String, CaseIterable {
+internal enum OCRLanguage: String, CaseIterable {
     case korean = "ko-KR"
     case english = "en-US"
     case japanese = "ja-JP"
     case chineseSimplified = "zh-Hans"
     case chineseTraditional = "zh-Hant"
 
-    static var allLanguageCodes: [String] {
+    internal static var allLanguageCodes: [String] {
         allCases.map { $0.rawValue }
     }
 }
 
 /// 인식된 텍스트 결과
-struct OCRTextResult: Identifiable {
-    let id = UUID()
-    let text: String
-    let confidence: Float
-    let boundingBox: CGRect
-    let normalizedBoundingBox: CGRect
+internal struct OCRTextResult: Identifiable {
+    internal let id = UUID()
+    internal let text: String
+    internal let confidence: Float
+    internal let boundingBox: CGRect
+    internal let normalizedBoundingBox: CGRect
 
     /// 이미지 좌표계에서의 위치 (좌상단 기준)
-    func boundingBox(in imageSize: CGSize) -> CGRect {
+    internal func boundingBox(in imageSize: CGSize) -> CGRect {
         let x = normalizedBoundingBox.origin.x * imageSize.width
         let y = (1 - normalizedBoundingBox.origin.y - normalizedBoundingBox.height) * imageSize.height
         let width = normalizedBoundingBox.width * imageSize.width
@@ -58,16 +58,16 @@ struct OCRTextResult: Identifiable {
 }
 
 /// OCR 전체 결과
-struct OCRResult {
-    let textResults: [OCRTextResult]
-    let fullText: String
-    let processingTime: TimeInterval
+internal struct OCRResult {
+    internal let textResults: [OCRTextResult]
+    internal let fullText: String
+    internal let processingTime: TimeInterval
 
-    var isEmpty: Bool {
+    internal var isEmpty: Bool {
         textResults.isEmpty
     }
 
-    var averageConfidence: Float {
+    internal var averageConfidence: Float {
         guard !textResults.isEmpty else { return 0 }
         return textResults.reduce(0) { $0 + $1.confidence } / Float(textResults.count)
     }
@@ -97,7 +97,7 @@ enum OCRError: LocalizedError {
 // MARK: - OCRService
 
 /// Vision framework 기반 OCR 서비스
-final class OCRService {
+internal final class OCRService {
 
     // MARK: - Properties
 
@@ -107,7 +107,7 @@ final class OCRService {
 
     // MARK: - Initialization
 
-    init(
+    internal init(
         accuracyLevel: OCRAccuracyLevel = .accurate,
         languages: [OCRLanguage] = [.korean, .english],
         minimumConfidence: Float = 0.0
@@ -120,24 +120,24 @@ final class OCRService {
     // MARK: - Configuration
 
     /// 정확도 레벨 설정
-    func setAccuracyLevel(_ level: OCRAccuracyLevel) {
+    internal func setAccuracyLevel(_ level: OCRAccuracyLevel) {
         self.accuracyLevel = level
     }
 
     /// 인식 언어 설정
-    func setLanguages(_ languages: [OCRLanguage]) {
+    internal func setLanguages(_ languages: [OCRLanguage]) {
         self.languages = languages.map { $0.rawValue }
     }
 
     /// 최소 신뢰도 설정
-    func setMinimumConfidence(_ confidence: Float) {
+    internal func setMinimumConfidence(_ confidence: Float) {
         self.minimumConfidence = max(0, min(1, confidence))
     }
 
     // MARK: - Public Methods
 
     /// CGImage에서 텍스트 인식
-    func recognizeText(from cgImage: CGImage) async throws -> OCRResult {
+    internal func recognizeText(from cgImage: CGImage) async throws -> OCRResult {
         let startTime = Date()
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -171,7 +171,7 @@ final class OCRService {
     }
 
     /// NSImage에서 텍스트 인식
-    func recognizeText(from nsImage: NSImage) async throws -> OCRResult {
+    internal func recognizeText(from nsImage: NSImage) async throws -> OCRResult {
         guard let cgImage = nsImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             throw OCRError.invalidImage
         }
@@ -179,7 +179,7 @@ final class OCRService {
     }
 
     /// 이미지 파일 경로에서 텍스트 인식
-    func recognizeText(fromFileAt url: URL) async throws -> OCRResult {
+    internal func recognizeText(fromFileAt url: URL) async throws -> OCRResult {
         guard let nsImage = NSImage(contentsOf: url) else {
             throw OCRError.invalidImage
         }
@@ -187,7 +187,7 @@ final class OCRService {
     }
 
     /// Data에서 텍스트 인식
-    func recognizeText(from imageData: Data) async throws -> OCRResult {
+    internal func recognizeText(from imageData: Data) async throws -> OCRResult {
         guard let nsImage = NSImage(data: imageData) else {
             throw OCRError.invalidImage
         }
@@ -195,7 +195,7 @@ final class OCRService {
     }
 
     /// 특정 영역에서만 텍스트 인식
-    func recognizeText(from cgImage: CGImage, in region: CGRect) async throws -> OCRResult {
+    internal func recognizeText(from cgImage: CGImage, in region: CGRect) async throws -> OCRResult {
         let startTime = Date()
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -232,7 +232,7 @@ final class OCRService {
     }
 
     /// 지원되는 언어 목록 조회
-    static func supportedLanguages(for level: OCRAccuracyLevel = .accurate) throws -> [String] {
+    internal static func supportedLanguages(for level: OCRAccuracyLevel = .accurate) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level.recognitionLevel
         return try request.supportedRecognitionLanguages()
@@ -292,13 +292,13 @@ final class OCRService {
 extension OCRService {
 
     /// 빠른 텍스트 인식 (결과 문자열만 반환)
-    func quickRecognize(from cgImage: CGImage) async throws -> String {
+    internal func quickRecognize(from cgImage: CGImage) async throws -> String {
         let result = try await recognizeText(from: cgImage)
         return result.fullText
     }
 
     /// 빠른 텍스트 인식 (NSImage)
-    func quickRecognize(from nsImage: NSImage) async throws -> String {
+    internal func quickRecognize(from nsImage: NSImage) async throws -> String {
         let result = try await recognizeText(from: nsImage)
         return result.fullText
     }
@@ -309,27 +309,27 @@ extension OCRService {
 extension OCRService {
 
     /// 한국어 전용 OCR 서비스
-    static var korean: OCRService {
+    internal static var korean: OCRService {
         OCRService(languages: [.korean, .english])
     }
 
     /// 일본어 전용 OCR 서비스
-    static var japanese: OCRService {
+    internal static var japanese: OCRService {
         OCRService(languages: [.japanese, .english])
     }
 
     /// 중국어 전용 OCR 서비스
-    static var chinese: OCRService {
+    internal static var chinese: OCRService {
         OCRService(languages: [.chineseSimplified, .chineseTraditional, .english])
     }
 
     /// 빠른 인식 모드 OCR 서비스
-    static var fast: OCRService {
+    internal static var fast: OCRService {
         OCRService(accuracyLevel: .fast)
     }
 
     /// 정확한 인식 모드 OCR 서비스
-    static var accurate: OCRService {
+    internal static var accurate: OCRService {
         OCRService(accuracyLevel: .accurate)
     }
 }
