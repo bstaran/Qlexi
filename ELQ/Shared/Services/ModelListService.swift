@@ -21,6 +21,18 @@ enum ModelListServiceError: LocalizedError {
 }
 
 struct ModelListService {
+    private static var urlSession: URLSession = .shared
+
+#if DEBUG
+    static func setURLSessionForTesting(_ session: URLSession) {
+        urlSession = session
+    }
+
+    static func resetURLSessionForTesting() {
+        urlSession = .shared
+    }
+#endif
+
     static func fetchModels(
         provider: AIProvider,
         apiKey: String,
@@ -96,7 +108,6 @@ struct ModelListService {
         repeat {
             var components = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models")!
             var items = [
-                URLQueryItem(name: "key", value: apiKey),
                 URLQueryItem(name: "pageSize", value: "200")
             ]
             if let token = pageToken {
@@ -106,6 +117,7 @@ struct ModelListService {
 
             var request = URLRequest(url: components.url!)
             request.httpMethod = "GET"
+            request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
 
             let data = try await perform(request)
             let response = try JSONDecoder().decode(GeminiModelListResponse.self, from: data)
@@ -154,7 +166,7 @@ struct ModelListService {
     }
 
     private static func perform(_ request: URLRequest) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await urlSession.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw ModelListServiceError.invalidResponse
         }

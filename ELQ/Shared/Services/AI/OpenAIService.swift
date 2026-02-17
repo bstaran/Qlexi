@@ -12,9 +12,9 @@ actor OpenAIService: AIService {
     private let configuration: AIServiceConfiguration
     private let session: URLSession
 
-    init(configuration: AIServiceConfiguration) {
+    init(configuration: AIServiceConfiguration, session: URLSession = .shared) {
         self.configuration = configuration
-        self.session = URLSession.shared
+        self.session = session
     }
 
     // MARK: - Non-Streaming Methods

@@ -12,9 +12,9 @@ actor GeminiService: AIService {
     private let configuration: AIServiceConfiguration
     private let session: URLSession
 
-    init(configuration: AIServiceConfiguration) {
+    init(configuration: AIServiceConfiguration, session: URLSession = .shared) {
         self.configuration = configuration
-        self.session = URLSession.shared
+        self.session = session
     }
 
     // MARK: - Non-Streaming Methods
@@ -38,16 +38,14 @@ actor GeminiService: AIService {
 
     func chat(messages: [Message]) async throws -> String {
         let baseURLString = "\(configuration.provider.baseURL.absoluteString)/models/\(configuration.defaultModel):generateContent"
-        var urlComponents = URLComponents(string: baseURLString)
-        urlComponents?.queryItems = [URLQueryItem(name: "key", value: configuration.apiKey)]
-
-        guard let url = urlComponents?.url else {
+        guard let url = URL(string: baseURLString) else {
             throw AIServiceError.invalidResponse
         }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(configuration.apiKey, forHTTPHeaderField: "x-goog-api-key")
 
         let contents = convertToGeminiContents(messages: messages)
 
@@ -106,19 +104,18 @@ actor GeminiService: AIService {
 
     func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
         let baseURLString = "\(configuration.provider.baseURL.absoluteString)/models/\(configuration.defaultModel):streamGenerateContent"
-        var urlComponents = URLComponents(string: baseURLString)
-        urlComponents?.queryItems = [
-            URLQueryItem(name: "key", value: configuration.apiKey),
-            URLQueryItem(name: "alt", value: "sse")
-        ]
-
-        guard let url = urlComponents?.url else {
+        guard var urlComponents = URLComponents(string: baseURLString) else {
+            throw AIServiceError.invalidResponse
+        }
+        urlComponents.queryItems = [URLQueryItem(name: "alt", value: "sse")]
+        guard let url = urlComponents.url else {
             throw AIServiceError.invalidResponse
         }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(configuration.apiKey, forHTTPHeaderField: "x-goog-api-key")
 
         let contents = convertToGeminiContents(messages: messages)
 
