@@ -146,4 +146,15 @@ final class VocabularyServiceTests: XCTestCase {
         XCTAssertEqual(MemorizationStatus.learning.next, .memorized)
         XCTAssertEqual(MemorizationStatus.memorized.next, .new)
     }
+
+    func testSavedFileHasSecurePOSIXPermissions() async throws {
+        let word = makeWord(word: "secure")
+        try await service.addWord(word)
+
+        let fileURL = await service.getFileURL()
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        let permissions = attributes[.posixPermissions] as? NSNumber
+
+        XCTAssertEqual(permissions?.intValue, 0o600)
+    }
 }

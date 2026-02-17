@@ -19,6 +19,9 @@ actor MockAIService: AIService {
     var chatResult: String = "응답 텍스트"
     var streamingChunks: [String] = ["안녕", "하세요"]
     var shouldThrowError: AIServiceError?
+    var responseDelayNanoseconds: UInt64 = 0
+    var streamingChunkDelayNanoseconds: UInt64 = 0
+    var streamingChecksCancellation: Bool = false
 
     // MARK: - Call Tracking
 
@@ -42,6 +45,7 @@ actor MockAIService: AIService {
         lastTranslateText = text
         lastTranslateSourceLanguage = sourceLanguage
         lastTranslateTargetLanguage = targetLanguage
+        try await sleepIfNeeded()
         if let error = shouldThrowError { throw error }
         return translateResult
     }
@@ -49,6 +53,7 @@ actor MockAIService: AIService {
     func explain(text: String) async throws -> String {
         explainCallCount += 1
         lastExplainText = text
+        try await sleepIfNeeded()
         if let error = shouldThrowError { throw error }
         return explainResult
     }
@@ -56,6 +61,7 @@ actor MockAIService: AIService {
     func chat(messages: [Message]) async throws -> String {
         chatCallCount += 1
         lastChatMessages = messages
+        try await sleepIfNeeded()
         if let error = shouldThrowError { throw error }
         return chatResult
     }
@@ -70,11 +76,20 @@ actor MockAIService: AIService {
         translateStreamingCallCount += 1
         if let error = shouldThrowError { throw error }
         let chunks = streamingChunks
+        let chunkDelay = streamingChunkDelayNanoseconds
+        let checksCancellation = streamingChecksCancellation
         return AsyncStream { continuation in
-            for chunk in chunks {
-                continuation.yield(chunk)
+            Task {
+                for chunk in chunks {
+                    if checksCancellation && Task.isCancelled { break }
+                    if chunkDelay > 0 {
+                        try? await Task.sleep(nanoseconds: chunkDelay)
+                    }
+                    if checksCancellation && Task.isCancelled { break }
+                    continuation.yield(chunk)
+                }
+                continuation.finish()
             }
-            continuation.finish()
         }
     }
 
@@ -82,11 +97,20 @@ actor MockAIService: AIService {
         chatStreamingCallCount += 1
         if let error = shouldThrowError { throw error }
         let chunks = streamingChunks
+        let chunkDelay = streamingChunkDelayNanoseconds
+        let checksCancellation = streamingChecksCancellation
         return AsyncStream { continuation in
-            for chunk in chunks {
-                continuation.yield(chunk)
+            Task {
+                for chunk in chunks {
+                    if checksCancellation && Task.isCancelled { break }
+                    if chunkDelay > 0 {
+                        try? await Task.sleep(nanoseconds: chunkDelay)
+                    }
+                    if checksCancellation && Task.isCancelled { break }
+                    continuation.yield(chunk)
+                }
+                continuation.finish()
             }
-            continuation.finish()
         }
     }
 
@@ -94,11 +118,20 @@ actor MockAIService: AIService {
         explainStreamingCallCount += 1
         if let error = shouldThrowError { throw error }
         let chunks = streamingChunks
+        let chunkDelay = streamingChunkDelayNanoseconds
+        let checksCancellation = streamingChecksCancellation
         return AsyncStream { continuation in
-            for chunk in chunks {
-                continuation.yield(chunk)
+            Task {
+                for chunk in chunks {
+                    if checksCancellation && Task.isCancelled { break }
+                    if chunkDelay > 0 {
+                        try? await Task.sleep(nanoseconds: chunkDelay)
+                    }
+                    if checksCancellation && Task.isCancelled { break }
+                    continuation.yield(chunk)
+                }
+                continuation.finish()
             }
-            continuation.finish()
         }
     }
 
@@ -110,6 +143,9 @@ actor MockAIService: AIService {
         chatResult = "응답 텍스트"
         streamingChunks = ["안녕", "하세요"]
         shouldThrowError = nil
+        responseDelayNanoseconds = 0
+        streamingChunkDelayNanoseconds = 0
+        streamingChecksCancellation = false
 
         translateCallCount = 0
         explainCallCount = 0
@@ -123,5 +159,10 @@ actor MockAIService: AIService {
         lastTranslateTargetLanguage = nil
         lastExplainText = nil
         lastChatMessages = nil
+    }
+
+    private func sleepIfNeeded() async throws {
+        guard responseDelayNanoseconds > 0 else { return }
+        try await Task.sleep(nanoseconds: responseDelayNanoseconds)
     }
 }

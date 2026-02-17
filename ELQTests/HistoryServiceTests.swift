@@ -283,4 +283,15 @@ final class HistoryServiceTests: XCTestCase {
         XCTAssertEqual(loadedSession.messages[1].role, .assistant)
         XCTAssertEqual(loadedSession.messages[1].content, "Translation result")
     }
+
+    func testSavedFileHasSecurePOSIXPermissions() async throws {
+        let session = makeSession(messages: [makeMessage(content: "secure")])
+        try await service.addSession(session)
+
+        let fileURL = await service.getFileURL()
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        let permissions = attributes[.posixPermissions] as? NSNumber
+
+        XCTAssertEqual(permissions?.intValue, 0o600)
+    }
 }

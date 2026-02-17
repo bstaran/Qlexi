@@ -402,6 +402,20 @@ final class ChatViewModelDITests: XCTestCase {
         XCTAssertFalse(viewModel.isLoading)
     }
 
+    func testCancelRequestDoesNotApplyLateResult() async throws {
+        await mockService.setTranslateResult("늦은 응답")
+        await mockService.setResponseDelay(nanoseconds: 300_000_000)
+
+        viewModel.translate(text: "Hello")
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        viewModel.cancelRequest()
+        try? await Task.sleep(nanoseconds: 400_000_000)
+
+        XCTAssertNil(viewModel.lastTranslationText)
+        XCTAssertEqual(viewModel.messages.count, 1)
+        XCTAssertEqual(viewModel.messages.first?.role, .user)
+    }
+
     // MARK: - Follow-up Tests with Mock
 
     func testExplainGrammarSuccess() async throws {
@@ -535,5 +549,9 @@ private extension MockAIService {
 
     func setError(_ error: AIServiceError?) {
         shouldThrowError = error
+    }
+
+    func setResponseDelay(nanoseconds: UInt64) {
+        responseDelayNanoseconds = nanoseconds
     }
 }
