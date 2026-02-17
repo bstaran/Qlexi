@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 
 /// 번역 세션 히스토리를 관리하는 서비스
 /// Actor 패턴을 사용하여 thread-safe한 파일 시스템 기반 JSON 저장소를 제공합니다.
@@ -23,6 +24,20 @@ actor HistoryService {
 
     /// FileManager 인스턴스
     private let fileManager: FileManager
+
+    private static let logger = Logger(subsystem: "com.elq.app", category: "HistoryService")
+
+    private enum StorageProtection {
+        static let directoryPermissions: NSNumber = 0o700
+        static let filePermissions: NSNumber = 0o600
+
+        static var fileAttributes: [FileAttributeKey: Any] {
+            [
+                .posixPermissions: filePermissions,
+                .protectionKey: FileProtectionType.completeUnlessOpen
+            ]
+        }
+    }
 
     // MARK: - Errors
 
@@ -92,6 +107,19 @@ actor HistoryService {
         try HistoryService.createDirectoryIfNeeded(for: fileURL, fileManager: fileManager)
     }
 
+    private init(fallbackFileURL: URL, fileManager: FileManager) {
+        self.fileManager = fileManager
+        self.fileURL = fallbackFileURL
+        self.encoder = JSONEncoder()
+        self.decoder = JSONDecoder()
+
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .iso8601
+
+        try? HistoryService.createDirectoryIfNeeded(for: fileURL, fileManager: fileManager)
+    }
+
     // MARK: - Directory Management
 
     /// 필요한 경우 디렉토리를 생성합니다.
@@ -103,11 +131,20 @@ actor HistoryService {
                 try fileManager.createDirectory(
                     at: directory,
                     withIntermediateDirectories: true,
-                    attributes: nil
+                    attributes: [.posixPermissions: StorageProtection.directoryPermissions]
                 )
             } catch {
                 throw HistoryError.directoryCreationFailed
             }
+        }
+
+        do {
+            try fileManager.setAttributes(
+                [.posixPermissions: StorageProtection.directoryPermissions],
+                ofItemAtPath: directory.path
+            )
+        } catch {
+            // 기존 디렉토리 권한 변경 실패는 치명적이지 않으므로 저장 단계에서 다시 시도합니다.
         }
     }
 
@@ -145,7 +182,11 @@ actor HistoryService {
     func saveSessions(_ sessions: [TranslationSession]) async throws {
         do {
             let data = try encoder.encode(sessions)
-            try data.write(to: fileURL, options: [.atomic])
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            try fileManager.setAttributes(
+                StorageProtection.fileAttributes,
+                ofItemAtPath: fileURL.path
+            )
         } catch is EncodingError {
             throw HistoryError.encodingFailed
         } catch {
@@ -240,7 +281,11 @@ extension HistoryService {
         do {
             return try HistoryService()
         } catch {
-            fatalError("HistoryService 초기화 실패: \(error.localizedDescription)")
+            logger.error("HistoryService 초기화 실패. fallback 저장소 사용: \(error.localizedDescription)")
+            let fallbackURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ELQ", isDirectory: true)
+                .appendingPathComponent("history.json")
+            return HistoryService(fallbackFileURL: fallbackURL, fileManager: .default)
         }
     }()
 }

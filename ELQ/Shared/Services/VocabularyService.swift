@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import OSLog
 
 /// 단어장 데이터를 관리하는 서비스
 /// Actor 패턴을 사용하여 thread-safe한 파일 시스템 기반 JSON 저장소를 제공합니다.
@@ -21,6 +22,20 @@ actor VocabularyService {
 
     /// FileManager 인스턴스
     private let fileManager: FileManager
+
+    private static let logger = Logger(subsystem: "com.elq.app", category: "VocabularyService")
+
+    private enum StorageProtection {
+        static let directoryPermissions: NSNumber = 0o700
+        static let filePermissions: NSNumber = 0o600
+
+        static var fileAttributes: [FileAttributeKey: Any] {
+            [
+                .posixPermissions: filePermissions,
+                .protectionKey: FileProtectionType.completeUnlessOpen
+            ]
+        }
+    }
 
     // MARK: - Errors
 
@@ -82,6 +97,19 @@ actor VocabularyService {
         try VocabularyService.createDirectoryIfNeeded(for: fileURL, fileManager: fileManager)
     }
 
+    private init(fallbackFileURL: URL, fileManager: FileManager) {
+        self.fileManager = fileManager
+        self.fileURL = fallbackFileURL
+        self.encoder = JSONEncoder()
+        self.decoder = JSONDecoder()
+
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .iso8601
+
+        try? VocabularyService.createDirectoryIfNeeded(for: fileURL, fileManager: fileManager)
+    }
+
     // MARK: - Directory Management
 
     private static func createDirectoryIfNeeded(for fileURL: URL, fileManager: FileManager) throws {
@@ -92,11 +120,20 @@ actor VocabularyService {
                 try fileManager.createDirectory(
                     at: directory,
                     withIntermediateDirectories: true,
-                    attributes: nil
+                    attributes: [.posixPermissions: StorageProtection.directoryPermissions]
                 )
             } catch {
                 throw VocabularyError.directoryCreationFailed
             }
+        }
+
+        do {
+            try fileManager.setAttributes(
+                [.posixPermissions: StorageProtection.directoryPermissions],
+                ofItemAtPath: directory.path
+            )
+        } catch {
+            // 기존 디렉토리 권한 변경 실패는 저장 단계에서 재시도합니다.
         }
     }
 
@@ -130,7 +167,11 @@ actor VocabularyService {
     private func saveWords(_ words: [VocabularyWord]) async throws {
         do {
             let data = try encoder.encode(words)
-            try data.write(to: fileURL, options: [.atomic])
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            try fileManager.setAttributes(
+                StorageProtection.fileAttributes,
+                ofItemAtPath: fileURL.path
+            )
         } catch is EncodingError {
             throw VocabularyError.encodingFailed
         } catch {
@@ -190,7 +231,11 @@ extension VocabularyService {
         do {
             return try VocabularyService()
         } catch {
-            fatalError("VocabularyService 초기화 실패: \(error.localizedDescription)")
+            logger.error("VocabularyService 초기화 실패. fallback 저장소 사용: \(error.localizedDescription)")
+            let fallbackURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ELQ", isDirectory: true)
+                .appendingPathComponent("vocabulary.json")
+            return VocabularyService(fallbackFileURL: fallbackURL, fileManager: .default)
         }
     }()
 }
