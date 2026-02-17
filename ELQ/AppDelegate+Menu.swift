@@ -37,7 +37,7 @@ extension AppDelegate {
         if event.type == .rightMouseUp {
             showMenu()
         } else {
-            openMainWindow()
+            toggleMainWindow()
         }
     }
 
@@ -64,6 +64,27 @@ extension AppDelegate {
         mainWindow?.level = .floating
         mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func toggleMainWindow() {
+        guard let window = mainWindow, window.isVisible else {
+            openMainWindow()
+            return
+        }
+
+        if window.isMiniaturized {
+            openMainWindow()
+            return
+        }
+
+        if !NSApp.isActive || !window.isKeyWindow {
+            window.level = .floating
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        window.orderOut(nil)
     }
 
     @objc func openSettings() {

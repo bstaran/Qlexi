@@ -201,12 +201,20 @@ extension Color {
     }
 
     var hexString: String {
-        guard let components = NSColor(self).usingColorSpace(.deviceRGB) else {
-            return "#268cf2"
+        let nsColor = NSColor(self)
+        if let components = nsColor.usingColorSpace(.sRGB)
+            ?? nsColor.usingColorSpace(.deviceRGB) {
+            let r = Int(components.redComponent * 255)
+            let g = Int(components.greenComponent * 255)
+            let b = Int(components.blueComponent * 255)
+            return String(format: "#%02x%02x%02x", r, g, b)
         }
-        let r = Int(components.redComponent * 255)
-        let g = Int(components.greenComponent * 255)
-        let b = Int(components.blueComponent * 255)
-        return String(format: "#%02x%02x%02x", r, g, b)
+        let cgColor = nsColor.cgColor
+        if let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
+           let converted = cgColor.converted(to: sRGB, intent: .defaultIntent, options: nil),
+           let c = converted.components, c.count >= 3 {
+            return String(format: "#%02x%02x%02x", Int(c[0] * 255), Int(c[1] * 255), Int(c[2] * 255))
+        }
+        return "#268cf2"
     }
 }

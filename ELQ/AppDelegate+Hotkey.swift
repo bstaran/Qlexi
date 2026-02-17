@@ -10,9 +10,9 @@ extension AppDelegate {
     func setupHotkey() {
         let hotkeyService = HotkeyService.shared
 
-        // ELQ 활성화 (메인 윈도우 열기)
+        // ELQ 활성화 (메인 윈도우 토글)
         hotkeyService.onActivateApp = { [weak self] in
-            self?.openMainWindow()
+            self?.toggleMainWindow()
         }
 
         // 선택 텍스트 번역
@@ -96,18 +96,18 @@ extension AppDelegate {
     @MainActor
     func performOCRAndShowResult(rect: CGRect, displayID: CGDirectDisplayID) async {
         do {
-            // 권한 확인
-            let hasPermission = await ScreenCaptureService.shared.checkPermission()
-            if !hasPermission {
-                _ = try await ScreenCaptureService.shared.requestPermission()
-            }
+            let recognizedText = try await Task.detached(priority: .userInitiated) { () async throws -> String in
+                let captureService = ScreenCaptureService.shared
 
-            // 영역 캡처 (displayID 전달)
-            let cgImage = try await ScreenCaptureService.shared.captureRegion(rect, displayID: displayID)
+                let hasPermission = await captureService.checkPermission()
+                if !hasPermission {
+                    _ = try await captureService.requestPermission()
+                }
 
-            // OCR 수행
-            let ocrService = OCRService.korean
-            let recognizedText = try await ocrService.quickRecognize(from: cgImage)
+                let cgImage = try await captureService.captureRegion(rect, displayID: displayID)
+                let ocrService = OCRService.korean
+                return try await ocrService.quickRecognize(from: cgImage)
+            }.value
 
             // 결과 처리
             guard !recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
