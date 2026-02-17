@@ -12,11 +12,11 @@ import AppKit
 // MARK: - Models
 
 /// OCR 인식 정확도 레벨
-internal enum OCRAccuracyLevel {
+internal enum OCRAccuracyLevel: Sendable {
     case fast
     case accurate
 
-    internal var recognitionLevel: VNRequestTextRecognitionLevel {
+    nonisolated internal var recognitionLevel: VNRequestTextRecognitionLevel {
         switch self {
         case .fast:
             return .fast
@@ -27,7 +27,7 @@ internal enum OCRAccuracyLevel {
 }
 
 /// 지원 언어
-internal enum OCRLanguage: String, CaseIterable {
+internal enum OCRLanguage: String, CaseIterable, Sendable {
     case korean = "ko-KR"
     case english = "en-US"
     case japanese = "ja-JP"
@@ -40,7 +40,7 @@ internal enum OCRLanguage: String, CaseIterable {
 }
 
 /// 인식된 텍스트 결과
-internal struct OCRTextResult: Identifiable {
+internal struct OCRTextResult: Identifiable, Sendable {
     internal let id = UUID()
     internal let text: String
     internal let confidence: Float
@@ -58,7 +58,7 @@ internal struct OCRTextResult: Identifiable {
 }
 
 /// OCR 전체 결과
-internal struct OCRResult {
+internal struct OCRResult: Sendable {
     internal let textResults: [OCRTextResult]
     internal let fullText: String
     internal let processingTime: TimeInterval
@@ -97,13 +97,17 @@ enum OCRError: LocalizedError {
 // MARK: - OCRService
 
 /// Vision framework 기반 OCR 서비스
-internal final class OCRService {
+internal actor OCRService {
 
     // MARK: - Properties
 
-    private var accuracyLevel: OCRAccuracyLevel
-    private var languages: [String]
-    private var minimumConfidence: Float
+    private struct OCRConfiguration: Sendable {
+        var accuracyLevel: OCRAccuracyLevel
+        var languages: [String]
+        var minimumConfidence: Float
+    }
+
+    private var configuration: OCRConfiguration
 
     // MARK: - Initialization
 
@@ -112,26 +116,28 @@ internal final class OCRService {
         languages: [OCRLanguage] = [.korean, .english],
         minimumConfidence: Float = 0.0
     ) {
-        self.accuracyLevel = accuracyLevel
-        self.languages = languages.map { $0.rawValue }
-        self.minimumConfidence = minimumConfidence
+        self.configuration = OCRConfiguration(
+            accuracyLevel: accuracyLevel,
+            languages: languages.map { $0.rawValue },
+            minimumConfidence: max(0, min(1, minimumConfidence))
+        )
     }
 
     // MARK: - Configuration
 
     /// 정확도 레벨 설정
     internal func setAccuracyLevel(_ level: OCRAccuracyLevel) {
-        self.accuracyLevel = level
+        configuration.accuracyLevel = level
     }
 
     /// 인식 언어 설정
     internal func setLanguages(_ languages: [OCRLanguage]) {
-        self.languages = languages.map { $0.rawValue }
+        configuration.languages = languages.map { $0.rawValue }
     }
 
     /// 최소 신뢰도 설정
     internal func setMinimumConfidence(_ confidence: Float) {
-        self.minimumConfidence = max(0, min(1, confidence))
+        configuration.minimumConfidence = max(0, min(1, confidence))
     }
 
     // MARK: - Public Methods
@@ -139,12 +145,17 @@ internal final class OCRService {
     /// CGImage에서 텍스트 인식
     internal func recognizeText(from cgImage: CGImage) async throws -> OCRResult {
         let startTime = Date()
+        let snapshot = configuration
+        try Task.checkCancellation()
 
         return try await withCheckedThrowingContinuation { continuation in
-            let request = createTextRecognitionRequest { result in
+            let request = Self.createTextRecognitionRequest(configuration: snapshot) { result in
                 switch result {
                 case .success(let observations):
-                    let textResults = self.processObservations(observations)
+                    let textResults = Self.processObservations(
+                        observations,
+                        minimumConfidence: snapshot.minimumConfidence
+                    )
                     let fullText = textResults.map { $0.text }.joined(separator: "\n")
                     let processingTime = Date().timeIntervalSince(startTime)
 
@@ -197,12 +208,17 @@ internal final class OCRService {
     /// 특정 영역에서만 텍스트 인식
     internal func recognizeText(from cgImage: CGImage, in region: CGRect) async throws -> OCRResult {
         let startTime = Date()
+        let snapshot = configuration
+        try Task.checkCancellation()
 
         return try await withCheckedThrowingContinuation { continuation in
-            let request = createTextRecognitionRequest { result in
+            let request = Self.createTextRecognitionRequest(configuration: snapshot) { result in
                 switch result {
                 case .success(let observations):
-                    let textResults = self.processObservations(observations)
+                    let textResults = Self.processObservations(
+                        observations,
+                        minimumConfidence: snapshot.minimumConfidence
+                    )
                     let fullText = textResults.map { $0.text }.joined(separator: "\n")
                     let processingTime = Date().timeIntervalSince(startTime)
 
@@ -240,7 +256,8 @@ internal final class OCRService {
 
     // MARK: - Private Methods
 
-    private func createTextRecognitionRequest(
+    private static func createTextRecognitionRequest(
+        configuration: OCRConfiguration,
         completion: @escaping (Result<[VNRecognizedTextObservation], OCRError>) -> Void
     ) -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest { request, error in
@@ -257,14 +274,17 @@ internal final class OCRService {
             completion(.success(observations))
         }
 
-        request.recognitionLevel = accuracyLevel.recognitionLevel
-        request.recognitionLanguages = languages
+        request.recognitionLevel = configuration.accuracyLevel.recognitionLevel
+        request.recognitionLanguages = configuration.languages
         request.usesLanguageCorrection = true
 
         return request
     }
 
-    private func processObservations(_ observations: [VNRecognizedTextObservation]) -> [OCRTextResult] {
+    private static func processObservations(
+        _ observations: [VNRecognizedTextObservation],
+        minimumConfidence: Float
+    ) -> [OCRTextResult] {
         return observations.compactMap { observation -> OCRTextResult? in
             guard let topCandidate = observation.topCandidates(1).first else {
                 return nil

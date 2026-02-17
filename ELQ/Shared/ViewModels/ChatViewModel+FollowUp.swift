@@ -40,6 +40,7 @@ extension ChatViewModel {
         performAsyncTask { [weak self] service in
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
+            try Task.checkCancellation()
             self.lastGrammarExplanation = result
             self.addAssistantMessage(result)
             await self.saveCurrentSession()
@@ -57,6 +58,7 @@ extension ChatViewModel {
         performAsyncTask { [weak self] service in
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
+            try Task.checkCancellation()
             self.lastAlternativeSuggestions = result
             self.addAssistantMessage(result)
             await self.saveCurrentSession()
@@ -74,6 +76,7 @@ extension ChatViewModel {
         performAsyncTask { [weak self] service in
             guard let self else { return }
             let result = try await service.chat(messages: self.messages)
+            try Task.checkCancellation()
             self.lastVocabularyExplanation = result
             self.addAssistantMessage(result)
             await self.saveCurrentSession()

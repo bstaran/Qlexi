@@ -92,6 +92,7 @@ extension ChatViewModel {
 
             do {
                 try await operation(service)
+                try Task.checkCancellation()
             } catch is CancellationError {
                 #if DEBUG
                 print("[DEBUG] 스트리밍 취소됨")
@@ -138,6 +139,7 @@ extension ChatViewModel {
 
             do {
                 try await operation(service)
+                try Task.checkCancellation()
             } catch is CancellationError {
                 self?.errorMessage = "요청이 취소되었습니다."
             } catch let error as AIServiceError {

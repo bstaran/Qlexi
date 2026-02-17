@@ -25,6 +25,7 @@ struct OutputPaneView: View {
 
     @State private var ttsService = TTSService.shared
     @State private var isHoveringOutput = false
+    @State private var lookupTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -251,6 +252,8 @@ struct OutputPaneView: View {
 
         withAnimation(.easeInOut(duration: 0.2)) {
             if selectedWordForSave == word {
+                lookupTask?.cancel()
+                lookupTask = nil
                 selectedWordForSave = nil
                 selectedWordMeaning = nil
                 isLookingUpWord = false
@@ -267,16 +270,19 @@ struct OutputPaneView: View {
     private func lookupWordMeaning(_ word: String) {
         guard let originalText = viewModel.lastOriginalText else { return }
 
+        lookupTask?.cancel()
         isLookingUpWord = true
 
-        Task {
+        lookupTask = Task {
             do {
                 let meaning = try await viewModel.lookupWordMeaning(word: word, sentence: originalText)
+                guard !Task.isCancelled else { return }
                 guard selectedWordForSave == word else { return }
                 withAnimation(.easeInOut(duration: 0.15)) {
                     selectedWordMeaning = meaning
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 guard selectedWordForSave == word else { return }
                 withAnimation(.easeInOut(duration: 0.15)) {
                     selectedWordMeaning = WordMeaningInfo(
@@ -287,7 +293,10 @@ struct OutputPaneView: View {
                     )
                 }
             }
-            isLookingUpWord = false
+            guard !Task.isCancelled else { return }
+            if selectedWordForSave == word {
+                isLookingUpWord = false
+            }
         }
     }
 

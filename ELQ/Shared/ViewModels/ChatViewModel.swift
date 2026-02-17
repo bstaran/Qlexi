@@ -157,6 +157,7 @@ final class ChatViewModel {
                     from: sourceLanguage,
                     to: targetLanguage
                 )
+                try Task.checkCancellation()
                 self?.lastTranslationText = result
                 self?.addAssistantMessage(result)
                 await self?.saveCurrentSession()
@@ -179,6 +180,7 @@ final class ChatViewModel {
             performAsyncTask { [weak self] service in
                 guard let self else { return }
                 let result = try await service.chat(messages: self.messages)
+                try Task.checkCancellation()
                 self.addAssistantMessage(result)
                 await self.saveCurrentSession()
             }
@@ -194,6 +196,7 @@ final class ChatViewModel {
 
         performAsyncTask { [weak self] service in
             let result = try await service.explain(text: text)
+            try Task.checkCancellation()
             self?.addAssistantMessage(result)
             await self?.saveCurrentSession()
         }

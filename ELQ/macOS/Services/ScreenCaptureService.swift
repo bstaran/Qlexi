@@ -6,8 +6,7 @@ import CoreGraphics
 /// macOS 화면 캡처 서비스
 /// ScreenCaptureKit을 사용하여 화면, 영역, 윈도우 캡처 기능 제공
 @available(macOS 12.3, *)
-@MainActor
-public final class ScreenCaptureService: NSObject {
+public actor ScreenCaptureService {
 
     // MARK: - Errors
 
@@ -41,15 +40,9 @@ public final class ScreenCaptureService: NSObject {
 
     public static let shared = ScreenCaptureService()
 
-    // MARK: - Properties
-
-    private var isAuthorized: Bool = false
-
     // MARK: - Initialization
 
-    private override init() {
-        super.init()
-    }
+    private init() {}
 
     // MARK: - Permission
 
@@ -58,13 +51,11 @@ public final class ScreenCaptureService: NSObject {
         do {
             // SCShareableContent 접근 시도로 권한 확인
             _ = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            isAuthorized = true
             return true
         } catch {
             if let scError = error as? SCStreamError {
                 switch scError.code {
                 case .userDeclined:
-                    isAuthorized = false
                     throw ScreenCaptureError.permissionDenied
                 default:
                     throw ScreenCaptureError.captureError(error)
@@ -78,10 +69,8 @@ public final class ScreenCaptureService: NSObject {
     public func checkPermission() async -> Bool {
         do {
             _ = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            isAuthorized = true
             return true
         } catch {
-            isAuthorized = false
             return false
         }
     }

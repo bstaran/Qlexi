@@ -42,6 +42,17 @@ actor TextSelectionService {
 
     private init() {}
 
+    private struct ClipboardSnapshot: Sendable {
+        let previousContents: String?
+        let previousChangeCount: Int
+    }
+
+    private enum PasteboardPollResult: Sendable {
+        case pending
+        case copied(String)
+        case failed
+    }
+
     // MARK: - Public Methods
 
     /// 현재 선택된 텍스트를 가져옵니다.
@@ -110,7 +121,10 @@ actor TextSelectionService {
             throw TextSelectionError.noFocusedElement
         }
 
-        let axElement = element as! AXUIElement
+        guard CFGetTypeID(element) == AXUIElementGetTypeID() else {
+            throw TextSelectionError.noFocusedElement
+        }
+        let axElement = unsafeBitCast(element, to: AXUIElement.self)
 
         // 선택된 텍스트 가져오기
         var selectedText: CFTypeRef?
@@ -132,52 +146,63 @@ actor TextSelectionService {
     // MARK: - Clipboard Fallback Method
 
     private func getSelectedTextViaClipboard() async throws -> String {
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.main.async {
-                let pasteboard = NSPasteboard.general
-                let previousContents = pasteboard.string(forType: .string)
-                let previousChangeCount = pasteboard.changeCount
+        let snapshot = await MainActor.run { () -> ClipboardSnapshot in
+            let pasteboard = NSPasteboard.general
+            let previousContents = pasteboard.string(forType: .string)
+            let previousChangeCount = pasteboard.changeCount
+            self.simulateCopyCommand()
+            return ClipboardSnapshot(
+                previousContents: previousContents,
+                previousChangeCount: previousChangeCount
+            )
+        }
 
-                // Command+C 시뮬레이션
-                self.simulateCopyCommand()
+        return try await withTaskCancellationHandler {
+            let deadline = ContinuousClock.now + .milliseconds(800)
 
-                let pollInterval: DispatchTimeInterval = .milliseconds(50)
-                let timeout: DispatchTimeInterval = .milliseconds(800)
-                let deadline = DispatchTime.now() + timeout
+            while ContinuousClock.now < deadline {
+                try Task.checkCancellation()
 
-                func pollPasteboard() {
-                    let currentChangeCount = pasteboard.changeCount
-
-                    if currentChangeCount != previousChangeCount {
-                        guard let copiedText = pasteboard.string(forType: .string),
-                              !copiedText.isEmpty else {
-                            continuation.resume(throwing: TextSelectionError.clipboardFailed)
-                            return
-                        }
-
-                        if let previous = previousContents {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                                pasteboard.clearContents()
-                                pasteboard.setString(previous, forType: .string)
-                            }
-                        }
-
-                        continuation.resume(returning: copiedText)
-                        return
+                let pollResult = await MainActor.run { () -> PasteboardPollResult in
+                    let pasteboard = NSPasteboard.general
+                    guard pasteboard.changeCount != snapshot.previousChangeCount else {
+                        return .pending
                     }
-
-                    if DispatchTime.now() < deadline {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + pollInterval) {
-                            pollPasteboard()
-                        }
-                    } else {
-                        continuation.resume(throwing: TextSelectionError.noSelectedText)
+                    guard let copiedText = pasteboard.string(forType: .string),
+                          !copiedText.isEmpty else {
+                        return .failed
                     }
+                    return .copied(copiedText)
                 }
 
-                pollPasteboard()
+                switch pollResult {
+                case .pending:
+                    try await Task.sleep(for: .milliseconds(50))
+                case .failed:
+                    throw TextSelectionError.clipboardFailed
+                case .copied(let copiedText):
+                    if snapshot.previousContents != nil {
+                        try await Task.sleep(for: .milliseconds(50))
+                        await Self.restoreClipboardIfNeeded(snapshot.previousContents)
+                    }
+                    return copiedText
+                }
+            }
+
+            throw TextSelectionError.noSelectedText
+        } onCancel: {
+            Task { @MainActor [snapshot] in
+                Self.restoreClipboardIfNeeded(snapshot.previousContents)
             }
         }
+    }
+
+    @MainActor
+    private static func restoreClipboardIfNeeded(_ previousContents: String?) {
+        guard let previousContents else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(previousContents, forType: .string)
     }
 
     private nonisolated func simulateCopyCommand() {
