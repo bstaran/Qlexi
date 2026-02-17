@@ -27,6 +27,15 @@ struct TranslationSession: Identifiable, Codable {
     /// 대상 언어 코드 (예: "ko", "en", "ja")
     var targetLanguage: String
 
+    /// 즐겨찾기 여부
+    var isFavorite: Bool
+
+    // MARK: - CodingKeys
+
+    private enum CodingKeys: String, CodingKey {
+        case id, createdAt, messages, sourceLanguage, targetLanguage, isFavorite
+    }
+
     // MARK: - Computed Properties
 
     /// 미리보기 텍스트 - 첫 번째 사용자 메시지의 앞 50자
@@ -72,18 +81,34 @@ struct TranslationSession: Identifiable, Codable {
     ///   - messages: 초기 메시지 목록 (기본값: 빈 배열)
     ///   - sourceLanguage: 원본 언어
     ///   - targetLanguage: 대상 언어
+    ///   - isFavorite: 즐겨찾기 여부 (기본값: false)
     init(
         id: UUID = UUID(),
         createdAt: Date = Date(),
         messages: [Message] = [],
         sourceLanguage: String,
-        targetLanguage: String
+        targetLanguage: String,
+        isFavorite: Bool = false
     ) {
         self.id = id
         self.createdAt = createdAt
         self.messages = messages
         self.sourceLanguage = sourceLanguage
         self.targetLanguage = targetLanguage
+        self.isFavorite = isFavorite
+    }
+
+    // MARK: - Decodable
+
+    /// 기존 JSON 데이터와 호환되는 커스텀 디코더
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.messages = try container.decode([Message].self, forKey: .messages)
+        self.sourceLanguage = try container.decode(String.self, forKey: .sourceLanguage)
+        self.targetLanguage = try container.decode(String.self, forKey: .targetLanguage)
+        self.isFavorite = try container.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
     }
 }
 

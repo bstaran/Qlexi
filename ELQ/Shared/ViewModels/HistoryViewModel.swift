@@ -195,6 +195,22 @@ final class HistoryViewModel {
         errorMessage = nil
     }
 
+    /// 세션의 즐겨찾기 상태를 토글합니다
+    /// - Parameter id: 토글할 세션 ID
+    func toggleFavorite(id: UUID) async {
+        guard let index = sessions.firstIndex(where: { $0.id == id }) else { return }
+
+        sessions[index].isFavorite.toggle()
+
+        do {
+            try await historyService.updateSession(sessions[index])
+        } catch {
+            // 실패 시 롤백
+            sessions[index].isFavorite.toggle()
+            errorMessage = "즐겨찾기 변경 실패: \(error.localizedDescription)"
+        }
+    }
+
     // MARK: - Private Helper Methods
 
     /// 주어진 날짜가 이번 주에 속하는지 확인합니다

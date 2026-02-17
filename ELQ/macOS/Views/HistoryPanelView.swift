@@ -20,6 +20,7 @@ struct HistoryPanelView: View {
     @State private var hoveredStarId: UUID?
     @State private var hoveredDeleteId: UUID?
     @State private var activeHeaderTitle: String?
+    @State private var showClearConfirmation = false
 
     // MARK: - Body
 
@@ -33,6 +34,14 @@ struct HistoryPanelView: View {
             Task {
                 await historyViewModel.loadSessions()
             }
+        }
+        .alert("Clear All History", isPresented: $showClearConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear All", role: .destructive) {
+                Task { await historyViewModel.deleteAllSessions() }
+            }
+        } message: {
+            Text("All translation history will be deleted. This action cannot be undone.")
         }
     }
 
@@ -217,30 +226,36 @@ struct HistoryPanelView: View {
 
                     Spacer()
 
-                    if isHovered {
+                    if isHovered || session.isFavorite {
                         HStack(spacing: 4) {
                             actionButton(
-                                icon: "star",
+                                icon: session.isFavorite ? "star.fill" : "star",
                                 isButtonHovered: hoveredStarId == session.id,
                                 hoverColor: theme.primaryColor,
-                                action: {}
+                                action: {
+                                    Task {
+                                        await historyViewModel.toggleFavorite(id: session.id)
+                                    }
+                                }
                             )
                             .onHover { hovering in
                                 hoveredStarId = hovering ? session.id : nil
                             }
 
-                            actionButton(
-                                icon: "trash",
-                                isButtonHovered: hoveredDeleteId == session.id,
-                                hoverColor: Color.red.opacity(0.7),
-                                action: {
-                                    Task {
-                                        await historyViewModel.deleteSession(id: session.id)
+                            if isHovered {
+                                actionButton(
+                                    icon: "trash",
+                                    isButtonHovered: hoveredDeleteId == session.id,
+                                    hoverColor: Color.red.opacity(0.7),
+                                    action: {
+                                        Task {
+                                            await historyViewModel.deleteSession(id: session.id)
+                                        }
                                     }
+                                )
+                                .onHover { hovering in
+                                    hoveredDeleteId = hovering ? session.id : nil
                                 }
-                            )
-                            .onHover { hovering in
-                                hoveredDeleteId = hovering ? session.id : nil
                             }
                         }
                         .transition(.asymmetric(
@@ -312,9 +327,7 @@ struct HistoryPanelView: View {
     private var bottomActionView: some View {
         VStack {
             Button(action: {
-                Task {
-                    await historyViewModel.deleteAllSessions()
-                }
+                showClearConfirmation = true
             }) {
                 HStack(spacing: 8) {
                     Image(systemName: "clock.badge.xmark")

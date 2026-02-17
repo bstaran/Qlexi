@@ -14,9 +14,13 @@ final class DirectTranslationViewModel {
     var isStreaming: Bool = false
     var errorMessage: String?
     var sourceText: String = ""
+    private(set) var lastResolvedSourceLanguage: String = "auto"
+    private(set) var lastResolvedTargetLanguage: String = "en"
 
     // MARK: - Private Properties
 
+    private let historyService: HistoryService
+    private let aiServiceFactory: () -> (any AIService)?
     private var aiService: (any AIService)?
     private var currentTask: Task<Void, Never>?
 
@@ -37,7 +41,12 @@ final class DirectTranslationViewModel {
 
     // MARK: - Initialization
 
-    init() {
+    init(
+        historyService: HistoryService = .shared,
+        aiServiceFactory: (() -> (any AIService)?)? = nil
+    ) {
+        self.historyService = historyService
+        self.aiServiceFactory = aiServiceFactory ?? { AIServiceHelper.createAIService() }
         refreshAIService()
     }
 
@@ -54,6 +63,8 @@ final class DirectTranslationViewModel {
         let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
         let sourceLanguage = languages.source
         let targetLanguage = languages.target
+        lastResolvedSourceLanguage = sourceLanguage
+        lastResolvedTargetLanguage = targetLanguage
 
         if enableStreaming {
             translateStreaming(
@@ -63,12 +74,20 @@ final class DirectTranslationViewModel {
             )
         } else {
             performAsyncTask { [weak self] service in
+                guard let self else { return }
                 let result = try await service.translate(
                     text: text,
                     from: sourceLanguage,
                     to: targetLanguage
                 )
-                self?.translatedText = result
+                try Task.checkCancellation()
+                self.translatedText = result
+                await self.saveToHistoryIfCompleted(
+                    original: text,
+                    translated: result,
+                    sourceLanguage: sourceLanguage,
+                    targetLanguage: targetLanguage
+                )
             }
         }
     }
@@ -139,7 +158,7 @@ final class DirectTranslationViewModel {
     // MARK: - Private Methods
 
     private func refreshAIService() {
-        aiService = AIServiceHelper.createAIService()
+        aiService = aiServiceFactory()
     }
 
     // MARK: - Streaming Methods
@@ -158,6 +177,12 @@ final class DirectTranslationViewModel {
             }
             guard !Task.isCancelled else { return }
             self.translatedText = self.streamingText
+            await self.saveToHistoryIfCompleted(
+                original: text,
+                translated: self.streamingText,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            )
         }
     }
 
@@ -184,6 +209,7 @@ final class DirectTranslationViewModel {
 
             do {
                 try await operation(service)
+                try Task.checkCancellation()
             } catch is CancellationError {
                 // 취소됨 - 에러 메시지 불필요
             } catch let error as AIServiceError {
@@ -221,6 +247,36 @@ final class DirectTranslationViewModel {
             } catch {
                 self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
             }
+        }
+    }
+
+    private func saveToHistoryIfCompleted(
+        original: String,
+        translated: String,
+        sourceLanguage: String,
+        targetLanguage: String
+    ) async {
+        guard !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !translated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+
+        let session = TranslationSession(
+            messages: [
+                Message(role: .user, content: original),
+                Message(role: .assistant, content: translated)
+            ],
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            isFavorite: false
+        )
+
+        do {
+            try await historyService.addSession(session)
+        } catch {
+            #if DEBUG
+            print("[DEBUG] Direct translation history save failed: \(error)")
+            #endif
         }
     }
 }
