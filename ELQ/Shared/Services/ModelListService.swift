@@ -1,5 +1,7 @@
 import Foundation
 
+// MARK: - Error Types
+
 enum ModelListServiceError: LocalizedError {
     case missingAPIKey(provider: AIProvider)
     case invalidBaseURL
@@ -33,6 +35,8 @@ struct ModelListService {
     }
 #endif
 
+    // MARK: - Public API
+
     static func fetchModels(
         provider: AIProvider,
         apiKey: String,
@@ -51,6 +55,8 @@ struct ModelListService {
             return try await ollamaModels(apiKey: trimmedAPIKey, customBaseURL: customBaseURL)
         }
     }
+
+    // MARK: - Provider-Specific Fetchers
 
     private static func openAIModels(apiKey: String) async throws -> [String] {
         guard !apiKey.isEmpty else {
@@ -165,6 +171,8 @@ struct ModelListService {
         return response.models.map { $0.name }
     }
 
+    // MARK: - Network Helper
+
     private static func perform(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await urlSession.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -176,6 +184,8 @@ struct ModelListService {
         return data
     }
 }
+
+// MARK: - Response Models
 
 private struct OpenAIModelListResponse: Decodable {
     let data: [OpenAIModelItem]

@@ -312,7 +312,9 @@ struct ScreenCaptureButton: View {
 // MARK: - Preview
 #Preview {
     ScreenCaptureButton { result in
+        #if DEBUG
         print("Selected rect: \(result.rect), displayID: \(result.displayID)")
+        #endif
     }
     .padding()
 }
