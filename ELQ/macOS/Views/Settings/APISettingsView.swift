@@ -57,7 +57,7 @@ struct APISettingsView: View {
                         .foregroundColor(theme.textPrimary)
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(isConnected ? Color.green : Color.orange)
+                            .fill(isConnected ? theme.statusSuccess : theme.statusWarning)
                             .frame(width: 8, height: 8)
                         Text(isConnected ? "Connected" : "Not configured")
                             .font(.system(size: 12))

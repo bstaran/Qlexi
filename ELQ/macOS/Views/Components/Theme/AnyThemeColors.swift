@@ -25,6 +25,14 @@ struct AnyThemeColors: ThemeColors {
     private let _glowBlue: Color
     private let _glowPurple: Color
     private let _shadowColor: Color
+    private let _statusSuccess: Color
+    private let _statusError: Color
+    private let _statusWarning: Color
+    private let _statusInfo: Color
+    private let _deleteAction: Color
+    private let _hoverOverlay: Color
+    private let _subtleBorder: Color
+    private let _surfaceOverlay: Color
 
     init(_ base: some ThemeColors) {
         _windowBackground = base.windowBackground
@@ -49,6 +57,14 @@ struct AnyThemeColors: ThemeColors {
         _glowBlue = base.glowBlue
         _glowPurple = base.glowPurple
         _shadowColor = base.shadowColor
+        _statusSuccess = base.statusSuccess
+        _statusError = base.statusError
+        _statusWarning = base.statusWarning
+        _statusInfo = base.statusInfo
+        _deleteAction = base.deleteAction
+        _hoverOverlay = base.hoverOverlay
+        _subtleBorder = base.subtleBorder
+        _surfaceOverlay = base.surfaceOverlay
     }
 
     var windowBackground: Color { _windowBackground }
@@ -73,6 +89,14 @@ struct AnyThemeColors: ThemeColors {
     var glowBlue: Color { _glowBlue }
     var glowPurple: Color { _glowPurple }
     var shadowColor: Color { _shadowColor }
+    var statusSuccess: Color { _statusSuccess }
+    var statusError: Color { _statusError }
+    var statusWarning: Color { _statusWarning }
+    var statusInfo: Color { _statusInfo }
+    var deleteAction: Color { _deleteAction }
+    var hoverOverlay: Color { _hoverOverlay }
+    var subtleBorder: Color { _subtleBorder }
+    var surfaceOverlay: Color { _surfaceOverlay }
 }
 
 // MARK: - Accent Override Theme
@@ -110,4 +134,12 @@ struct AccentOverrideTheme: ThemeColors {
     var glowBlue: Color { _glowBlue }
     var glowPurple: Color { base.glowPurple }
     var shadowColor: Color { base.shadowColor }
+    var statusSuccess: Color { base.statusSuccess }
+    var statusError: Color { base.statusError }
+    var statusWarning: Color { base.statusWarning }
+    var statusInfo: Color { base.statusInfo }
+    var deleteAction: Color { base.deleteAction }
+    var hoverOverlay: Color { base.hoverOverlay }
+    var subtleBorder: Color { base.subtleBorder }
+    var surfaceOverlay: Color { base.surfaceOverlay }
 }

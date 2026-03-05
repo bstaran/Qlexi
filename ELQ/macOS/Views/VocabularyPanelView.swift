@@ -200,7 +200,7 @@ struct VocabularyPanelView: View {
                         }) {
                             Image(systemName: "trash")
                                 .font(.system(size: 12))
-                                .foregroundColor(.red.opacity(0.7))
+                                .foregroundColor(theme.deleteAction)
                                 .frame(width: 28, height: 28)
                                 .background(theme.windowBackground.opacity(0.8))
                                 .cornerRadius(GlassRadius.small)

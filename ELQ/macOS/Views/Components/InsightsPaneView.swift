@@ -35,7 +35,7 @@ struct InsightsPaneView: View {
                         if let alternatives = viewModel.lastAlternativeSuggestions {
                             InsightCard(
                                 icon: "sparkles",
-                                iconColor: Color.purple,
+                                iconColor: theme.statusInfo,
                                 title: "Daily Usage",
                                 content: alternatives
                             )
@@ -44,7 +44,7 @@ struct InsightsPaneView: View {
                         if let vocabulary = viewModel.lastVocabularyExplanation {
                             InsightCard(
                                 icon: "character.book.closed",
-                                iconColor: Color.orange,
+                                iconColor: theme.statusWarning,
                                 title: "Vocabulary",
                                 content: vocabulary
                             )

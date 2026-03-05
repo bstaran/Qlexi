@@ -36,4 +36,18 @@ struct DarkThemeColors: ThemeColors {
 
     // Shadow
     let shadowColor = Color.black.opacity(0.3)
+
+    // Status
+    let statusSuccess = Color.green
+    let statusError = Color.red.opacity(0.8)
+    let statusWarning = Color.orange
+    let statusInfo = Color.purple
+
+    // Action
+    let deleteAction = Color.red.opacity(0.7)
+
+    // Surface
+    let hoverOverlay = Color.white.opacity(0.04)
+    let subtleBorder = Color.white.opacity(0.05)
+    let surfaceOverlay = Color.white.opacity(0.03)
 }

@@ -49,10 +49,10 @@ extension MainPopoverView {
         }
         .frame(height: Layout.titleBarHeight)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.03))
+        .background(theme.surfaceOverlay)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color.white.opacity(0.15))
+                .fill(theme.borderColorHover)
                 .frame(height: 1)
         }
     }

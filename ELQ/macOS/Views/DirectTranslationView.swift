@@ -37,9 +37,9 @@ struct DirectTranslationView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                .stroke(theme.borderColor, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.3), radius: 15, x: 0, y: 10)
+        .shadow(color: theme.shadowColor, radius: 15, x: 0, y: 10)
     }
 
     // MARK: - Content Views
@@ -59,7 +59,7 @@ struct DirectTranslationView: View {
         } else if let error = viewModel.errorMessage {
             Text(error)
                 .font(.system(size: 13))
-                .foregroundColor(.red.opacity(0.9))
+                .foregroundColor(theme.statusError)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
