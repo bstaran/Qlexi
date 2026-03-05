@@ -9,7 +9,7 @@ import Foundation
 
 /// 번역 세션을 나타내는 모델
 /// 사용자와 AI 간의 대화 흐름과 번역 설정을 관리합니다.
-struct TranslationSession: Identifiable, Codable {
+struct TranslationSession: Identifiable, Codable, Sendable {
     // MARK: - Properties
 
     /// 세션의 고유 식별자
