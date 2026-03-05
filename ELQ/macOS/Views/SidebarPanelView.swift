@@ -111,3 +111,29 @@ struct SidebarPanelView: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    SidebarPanelView(
+        selectedTab: .constant(.history),
+        historyViewModel: HistoryViewModel(),
+        vocabularyViewModel: VocabularyViewModel(),
+        onSelectSession: { _ in }
+    )
+    .frame(width: 300, height: 500)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    SidebarPanelView(
+        selectedTab: .constant(.history),
+        historyViewModel: HistoryViewModel(),
+        vocabularyViewModel: VocabularyViewModel(),
+        onSelectSession: { _ in }
+    )
+    .frame(width: 300, height: 500)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

@@ -131,3 +131,17 @@ private struct HUDIconButton: View {
         .onHover { isHovered = $0 }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    DirectTranslationView(viewModel: DirectTranslationViewModel())
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    DirectTranslationView(viewModel: DirectTranslationViewModel())
+        .withTheme()
+        .preferredColorScheme(.light)
+}

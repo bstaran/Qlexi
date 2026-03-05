@@ -129,3 +129,29 @@ struct FlowLayout: Layout {
         )
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    WordTokenizedView(
+        text: "The quick brown fox jumps over the lazy dog",
+        savedWords: ["quick", "lazy"],
+        selectedWord: "fox",
+        onWordTap: { _ in }
+    )
+    .frame(width: 300, height: 100)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    WordTokenizedView(
+        text: "The quick brown fox jumps over the lazy dog",
+        savedWords: ["quick", "lazy"],
+        selectedWord: "fox",
+        onWordTap: { _ in }
+    )
+    .frame(width: 300, height: 100)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

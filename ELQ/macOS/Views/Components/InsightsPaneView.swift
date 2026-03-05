@@ -184,3 +184,19 @@ struct FollowUpButton: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    InsightsPaneView(viewModel: ChatViewModel())
+        .frame(width: 360, height: 400)
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    InsightsPaneView(viewModel: ChatViewModel())
+        .frame(width: 360, height: 400)
+        .withTheme()
+        .preferredColorScheme(.light)
+}

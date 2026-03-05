@@ -227,3 +227,47 @@ struct WordMeaningPanelView: View {
             }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    WordMeaningPanelView(
+        word: "beautiful",
+        selectedWordMeaning: WordMeaningInfo(
+            meaning: "Having qualities that delight the senses",
+            usage: "Used as an adjective to describe something pleasing",
+            forms: "comparative: more beautiful, superlative: most beautiful",
+            baseForm: nil
+        ),
+        isLookingUpWord: false,
+        isAddingWord: false,
+        isSavedWord: false,
+        sourceLanguage: "en",
+        onSave: {},
+        onOpenVocab: {}
+    )
+    .frame(width: 300, height: 200)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    WordMeaningPanelView(
+        word: "beautiful",
+        selectedWordMeaning: WordMeaningInfo(
+            meaning: "Having qualities that delight the senses",
+            usage: "Used as an adjective to describe something pleasing",
+            forms: "comparative: more beautiful, superlative: most beautiful",
+            baseForm: nil
+        ),
+        isLookingUpWord: false,
+        isAddingWord: false,
+        isSavedWord: false,
+        sourceLanguage: "en",
+        onSave: {},
+        onOpenVocab: {}
+    )
+    .frame(width: 300, height: 200)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

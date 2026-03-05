@@ -85,3 +85,19 @@ private struct IconNavButton: View {
         return isHovered ? theme.textPrimary : theme.textTertiary
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    IconNavigationBar(selectedTab: .constant(.translate))
+        .frame(width: 72, height: 400)
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    IconNavigationBar(selectedTab: .constant(.translate))
+        .frame(width: 72, height: 400)
+        .withTheme()
+        .preferredColorScheme(.light)
+}
