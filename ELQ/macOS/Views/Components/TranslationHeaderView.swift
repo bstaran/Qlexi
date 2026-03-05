@@ -190,3 +190,27 @@ struct LanguageMenuButton: View {
         return option.shortLabel.uppercased()
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    TranslationHeaderView(
+        sourceLanguage: .constant("auto"),
+        targetLanguage: .constant("ko"),
+        headerHeight: 44
+    )
+    .frame(width: 360, height: 60)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    TranslationHeaderView(
+        sourceLanguage: .constant("auto"),
+        targetLanguage: .constant("ko"),
+        headerHeight: 44
+    )
+    .frame(width: 360, height: 60)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

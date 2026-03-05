@@ -358,3 +358,41 @@ struct OutputPaneView: View {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    OutputPaneView(
+        viewModel: ChatViewModel(),
+        vocabularyViewModel: VocabularyViewModel(),
+        selectedWordForSave: .constant(nil),
+        selectedWordMeaning: .constant(nil),
+        isLookingUpWord: .constant(false),
+        addedWordFeedback: .constant(nil),
+        isAddingWord: .constant(false),
+        selectedTab: .constant(.translate),
+        sourceLanguage: "en",
+        targetLanguage: "ko"
+    )
+    .frame(width: 360, height: 300)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    OutputPaneView(
+        viewModel: ChatViewModel(),
+        vocabularyViewModel: VocabularyViewModel(),
+        selectedWordForSave: .constant(nil),
+        selectedWordMeaning: .constant(nil),
+        isLookingUpWord: .constant(false),
+        addedWordFeedback: .constant(nil),
+        isAddingWord: .constant(false),
+        selectedTab: .constant(.translate),
+        sourceLanguage: "en",
+        targetLanguage: "ko"
+    )
+    .frame(width: 360, height: 300)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

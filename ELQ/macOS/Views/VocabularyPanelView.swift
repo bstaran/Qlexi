@@ -280,3 +280,19 @@ struct VocabularyPanelView: View {
         )
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    VocabularyPanelView(vocabularyViewModel: VocabularyViewModel())
+        .frame(width: 360, height: 500)
+        .withTheme()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    VocabularyPanelView(vocabularyViewModel: VocabularyViewModel())
+        .frame(width: 360, height: 500)
+        .withTheme()
+        .preferredColorScheme(.light)
+}

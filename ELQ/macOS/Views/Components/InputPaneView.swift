@@ -67,3 +67,27 @@ struct InputPaneView: View {
         .padding(compactMode ? 10 : 16)
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    InputPaneView(
+        inputText: .constant("Hello, how are you?"),
+        hasMessages: true,
+        onClear: {}
+    )
+    .frame(width: 360, height: 200)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    InputPaneView(
+        inputText: .constant("Hello, how are you?"),
+        hasMessages: true,
+        onClear: {}
+    )
+    .frame(width: 360, height: 200)
+    .withTheme()
+    .preferredColorScheme(.light)
+}

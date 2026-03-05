@@ -57,3 +57,27 @@ struct TranslationFooterView: View {
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 }
+
+// MARK: - Preview
+
+#Preview("Dark") {
+    TranslationFooterView(
+        inputText: "Hello, world!",
+        isLoading: false,
+        onTranslate: {}
+    )
+    .frame(width: 360, height: 60)
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    TranslationFooterView(
+        inputText: "Hello, world!",
+        isLoading: false,
+        onTranslate: {}
+    )
+    .frame(width: 360, height: 60)
+    .withTheme()
+    .preferredColorScheme(.light)
+}
