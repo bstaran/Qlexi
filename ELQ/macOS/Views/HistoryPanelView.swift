@@ -61,11 +61,11 @@ struct HistoryPanelView: View {
         .padding(.vertical, 10)
         .padding(.leading, 12)
         .padding(.trailing, 16)
-        .background(Color.white.opacity(0.03))
+        .background(theme.surfaceOverlay)
         .cornerRadius(GlassRadius.medium)
         .overlay(
             RoundedRectangle(cornerRadius: GlassRadius.medium)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                .stroke(theme.borderColor, lineWidth: 1)
         )
         .padding(.horizontal, 24)
         .padding(.top, 16)
@@ -246,7 +246,7 @@ struct HistoryPanelView: View {
                                 actionButton(
                                     icon: "trash",
                                     isButtonHovered: hoveredDeleteId == session.id,
-                                    hoverColor: Color.red.opacity(0.7),
+                                    hoverColor: theme.deleteAction,
                                     action: {
                                         Task {
                                             await historyViewModel.deleteSession(id: session.id)
@@ -287,11 +287,11 @@ struct HistoryPanelView: View {
             .padding(14)
             .background(
                 RoundedRectangle(cornerRadius: GlassRadius.large)
-                    .fill(isHovered ? Color.white.opacity(0.04) : Color.clear)
+                    .fill(isHovered ? theme.hoverOverlay : Color.clear)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: GlassRadius.large)
-                    .stroke(isHovered ? Color.white.opacity(0.05) : Color.clear, lineWidth: 1)
+                    .stroke(isHovered ? theme.subtleBorder : Color.clear, lineWidth: 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: GlassRadius.large))
         }
@@ -345,10 +345,10 @@ struct HistoryPanelView: View {
             .buttonStyle(PlainButtonStyle())
         }
         .padding(16)
-        .background(Color.black.opacity(0.2))
+        .background(theme.footerBackground)
         .overlay(
             Rectangle()
-                .fill(Color.white.opacity(0.05))
+                .fill(theme.subtleBorder)
                 .frame(height: 1),
             alignment: .top
         )

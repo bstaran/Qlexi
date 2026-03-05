@@ -44,6 +44,20 @@ protocol ThemeColors {
 
     // Shadow
     var shadowColor: Color { get }
+
+    // Status
+    var statusSuccess: Color { get }
+    var statusError: Color { get }
+    var statusWarning: Color { get }
+    var statusInfo: Color { get }
+
+    // Action
+    var deleteAction: Color { get }
+
+    // Surface
+    var hoverOverlay: Color { get }
+    var subtleBorder: Color { get }
+    var surfaceOverlay: Color { get }
 }
 
 // MARK: - Theme Environment Key

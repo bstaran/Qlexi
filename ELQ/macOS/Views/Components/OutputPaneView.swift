@@ -105,7 +105,7 @@ struct OutputPaneView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 10))
-                            .foregroundColor(.green)
+                            .foregroundColor(theme.statusSuccess)
                         Text(feedback)
                             .font(.system(size: 10))
                             .foregroundColor(theme.textSecondary)
@@ -169,7 +169,7 @@ struct OutputPaneView: View {
         } else if let errorMessage = viewModel.errorMessage {
             Text(errorMessage)
                 .font(.system(size: 13))
-                .foregroundColor(.red.opacity(0.8))
+                .foregroundColor(theme.statusError)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             Text("Translation will appear here...")
@@ -184,7 +184,7 @@ struct OutputPaneView: View {
     private var statusBar: some View {
         HStack(spacing: 6) {
             Circle()
-                .fill(Color.green.opacity(0.5))
+                .fill(theme.statusSuccess.opacity(0.5))
                 .frame(width: 6, height: 6)
             Text("ACCURATE \u{2022} \(aiProviderDisplayName)")
                 .font(.system(size: 10, weight: .medium))

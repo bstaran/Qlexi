@@ -65,7 +65,7 @@ struct SidebarPanelView: View {
             .padding(.bottom, 8)
 
             Rectangle()
-                .fill(Color.white.opacity(0.05))
+                .fill(theme.subtleBorder)
                 .frame(height: 1)
         }
         .padding(.bottom, 24)
