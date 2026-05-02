@@ -39,30 +39,44 @@ final class HistoryViewModelTests: XCTestCase {
         )
     }
 
-    func testGroupedSessionsContainsExpectedBuckets() async throws {
-        let calendar = Calendar.current
-        let now = Date()
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
+    func testSortedSessionsNewestFirst() async throws {
+        let older = makeSession(createdAt: Date().addingTimeInterval(-200), text: "older")
+        let newer = makeSession(createdAt: Date(), text: "newer")
 
-        var thisWeek = calendar.date(byAdding: .day, value: -2, to: now)!
-        if calendar.isDateInToday(thisWeek) || calendar.isDateInYesterday(thisWeek) {
-            thisWeek = calendar.date(byAdding: .day, value: -3, to: now)!
-        }
-
-        let older = calendar.date(byAdding: .day, value: -10, to: now)!
-
-        try await service.addSession(makeSession(createdAt: now, text: "today"))
-        try await service.addSession(makeSession(createdAt: yesterday, text: "yesterday"))
-        try await service.addSession(makeSession(createdAt: thisWeek, text: "week"))
-        try await service.addSession(makeSession(createdAt: older, text: "older"))
-
+        try await service.addSession(older)
+        try await service.addSession(newer)
         await viewModel.loadSessions()
 
-        let keys = Set(viewModel.groupedSessions.map { $0.key })
-        XCTAssertTrue(keys.contains("Today"))
-        XCTAssertTrue(keys.contains("Yesterday"))
-        XCTAssertTrue(keys.contains("This Week"))
-        XCTAssertTrue(keys.contains("Older"))
+        let sorted = viewModel.sortedSessions(order: .newest)
+        XCTAssertEqual(sorted.map(\.id), [newer.id, older.id])
+    }
+
+    func testSortedSessionsOldestFirst() async throws {
+        let older = makeSession(createdAt: Date().addingTimeInterval(-200), text: "older")
+        let newer = makeSession(createdAt: Date(), text: "newer")
+
+        try await service.addSession(older)
+        try await service.addSession(newer)
+        await viewModel.loadSessions()
+
+        let sorted = viewModel.sortedSessions(order: .oldest)
+        XCTAssertEqual(sorted.map(\.id), [older.id, newer.id])
+    }
+
+    func testSortedSessionsAppliesSearchFilterBeforeSorting() async throws {
+        let matchingOlder = makeSession(createdAt: Date().addingTimeInterval(-300), text: "match older")
+        let excludedMiddle = makeSession(createdAt: Date().addingTimeInterval(-200), text: "ignored")
+        let matchingNewer = makeSession(createdAt: Date().addingTimeInterval(-100), text: "match newer")
+
+        try await service.addSession(matchingOlder)
+        try await service.addSession(excludedMiddle)
+        try await service.addSession(matchingNewer)
+        await viewModel.loadSessions()
+
+        viewModel.searchText = "match"
+
+        let sorted = viewModel.sortedSessions(order: .oldest)
+        XCTAssertEqual(sorted.map(\.id), [matchingOlder.id, matchingNewer.id])
     }
 
     func testToggleFavoritePersistsToService() async throws {

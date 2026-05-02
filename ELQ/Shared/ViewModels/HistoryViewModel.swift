@@ -8,6 +8,22 @@
 import Foundation
 import SwiftUI
 
+enum HistorySortOrder: String, CaseIterable, Identifiable {
+    case newest
+    case oldest
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .newest:
+            "Newest"
+        case .oldest:
+            "Oldest"
+        }
+    }
+}
+
 /// 번역 히스토리를 관리하는 ViewModel
 /// 세션 저장, 로드, 검색, 삭제 등의 기능을 제공합니다.
 @MainActor
@@ -59,34 +75,16 @@ final class HistoryViewModel {
         }
     }
 
-    /// 날짜별로 그룹화된 세션 목록 (시간순 정렬: Today -> Yesterday -> This Week -> Older)
-    var groupedSessions: [(key: String, sessions: [TranslationSession])] {
-        let calendar = Calendar.current
-        let now = Date()
-
-        var today: [TranslationSession] = []
-        var yesterday: [TranslationSession] = []
-        var thisWeek: [TranslationSession] = []
-        var older: [TranslationSession] = []
-
-        for session in filteredSessions {
-            if calendar.isDateInToday(session.createdAt) {
-                today.append(session)
-            } else if calendar.isDateInYesterday(session.createdAt) {
-                yesterday.append(session)
-            } else if isInThisWeek(session.createdAt, relativeTo: now, using: calendar) {
-                thisWeek.append(session)
-            } else {
-                older.append(session)
-            }
+    /// 검색 결과를 날짜 기준으로 정렬한 표시용 세션 목록
+    /// - Parameter order: 날짜 정렬 방향
+    /// - Returns: 정렬된 세션 배열
+    func sortedSessions(order: HistorySortOrder) -> [TranslationSession] {
+        switch order {
+        case .newest:
+            filteredSessions.sorted { $0.createdAt > $1.createdAt }
+        case .oldest:
+            filteredSessions.sorted { $0.createdAt < $1.createdAt }
         }
-
-        return [
-            ("Today", today),
-            ("Yesterday", yesterday),
-            ("This Week", thisWeek),
-            ("Older", older)
-        ].filter { !$0.sessions.isEmpty }
     }
 
     // MARK: - Initialization
@@ -211,19 +209,4 @@ final class HistoryViewModel {
         }
     }
 
-    // MARK: - Private Helper Methods
-
-    /// 주어진 날짜가 이번 주에 속하는지 확인합니다
-    /// - Parameters:
-    ///   - date: 확인할 날짜
-    ///   - now: 현재 시간
-    ///   - calendar: 캘린더 인스턴스
-    /// - Returns: 이번 주에 속하면 true
-    private func isInThisWeek(_ date: Date, relativeTo now: Date, using calendar: Calendar) -> Bool {
-        guard let weekOfDate = calendar.dateInterval(of: .weekOfYear, for: date),
-              let weekOfNow = calendar.dateInterval(of: .weekOfYear, for: now) else {
-            return false
-        }
-        return weekOfDate == weekOfNow
-    }
 }

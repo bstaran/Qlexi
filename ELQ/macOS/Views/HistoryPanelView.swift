@@ -19,8 +19,8 @@ struct HistoryPanelView: View {
     @State private var hoveredSessionId: UUID?
     @State private var hoveredStarId: UUID?
     @State private var hoveredDeleteId: UUID?
-    @State private var activeHeaderTitle: String?
     @State private var showClearConfirmation = false
+    @AppStorage("historySortOrder") private var historySortOrderRaw = HistorySortOrder.newest.rawValue
 
     // MARK: - Body
 
@@ -48,6 +48,16 @@ struct HistoryPanelView: View {
     // MARK: - Search Bar
 
     private var searchBar: some View {
+        HStack(spacing: 10) {
+            searchField
+            sortOrderPicker
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var searchField: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14))
@@ -67,136 +77,36 @@ struct HistoryPanelView: View {
             RoundedRectangle(cornerRadius: GlassRadius.medium)
                 .stroke(theme.borderColor, lineWidth: 1)
         )
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var sortOrderPicker: some View {
+        Picker("", selection: historySortOrderBinding) {
+            ForEach(HistorySortOrder.allCases) { order in
+                Text(order.displayName).tag(order.rawValue)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 132)
     }
 
     // MARK: - Session List
 
     private var sessionList: some View {
-        let groups = historyViewModel.groupedSessions
-        let displayedHeaderTitle = activeHeaderTitle ?? groups.first?.key
+        let sessions = historyViewModel.sortedSessions(order: historySortOrder)
 
-        return VStack(spacing: 0) {
-            if let displayedHeaderTitle {
-                pinnedHeaderView(displayedHeaderTitle)
-                    .padding(.horizontal, 16)
-            }
-
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(groups.enumerated()), id: \.element.key) { index, group in
-                        if index != 0 {
-                            groupBoundaryHeader(group.key)
-                        }
-
-                        ForEach(group.sessions) { session in
-                            sessionItemCard(session)
-                                .padding(.bottom, 8)
-                                .background(
-                                    GeometryReader { proxy in
-                                        Color.clear.preference(
-                                            key: VisibleSessionPositionPreferenceKey.self,
-                                            value: [
-                                                session.id: VisibleSessionPosition(
-                                                    id: session.id,
-                                                    groupKey: group.key,
-                                                    minY: proxy.frame(in: .named(HistoryScrollCoordinateSpace.name)).minY
-                                                )
-                                            ]
-                                        )
-                                    }
-                                )
-                        }
-                    }
+        return ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(sessions) { session in
+                    sessionItemCard(session)
+                        .padding(.bottom, 8)
                 }
-                .padding(.top, 8)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-                .background(OverlayScrollBarStyler())
             }
-            .coordinateSpace(name: HistoryScrollCoordinateSpace.name)
-            .onPreferenceChange(VisibleSessionPositionPreferenceKey.self) { positionsByID in
-                updateActiveHeader(using: positionsByID)
-            }
-        }
-        .onAppear {
-            syncActiveHeader()
-        }
-        .onChange(of: historyViewModel.groupedSessions.map { $0.key }) { _, _ in
-            syncActiveHeader()
-        }
-    }
-
-    // MARK: - Header
-
-    private func pinnedHeaderView(_ title: String) -> some View {
-        headerLabel(title)
-    }
-
-    private func groupBoundaryHeader(_ title: String) -> some View {
-        headerLabel(title)
-    }
-
-    private func headerLabel(_ title: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(theme.textTertiary.opacity(0.6))
-                .textCase(.uppercase)
-                .tracking(1.0)
-
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-    }
-
-    // MARK: - Header Sync
-
-    private func syncActiveHeader() {
-        activeHeaderTitle = historyViewModel.groupedSessions.first?.key
-    }
-
-    private func updateActiveHeader(using positionsByID: [UUID: VisibleSessionPosition]) {
-        let groups = historyViewModel.groupedSessions
-        guard let firstKey = groups.first?.key else {
-            activeHeaderTitle = nil
-            return
-        }
-
-        guard !positionsByID.isEmpty else {
-            if activeHeaderTitle == nil {
-                activeHeaderTitle = firstKey
-            }
-            return
-        }
-
-        let validGroupKeys = Set(groups.map(\.key))
-        let visibleSessions = positionsByID.values.filter { validGroupKeys.contains($0.groupKey) }
-
-        guard !visibleSessions.isEmpty else {
-            if activeHeaderTitle == nil {
-                activeHeaderTitle = firstKey
-            }
-            return
-        }
-
-        let nextHeaderTitle: String
-        if let closestPassedSession = visibleSessions
-            .filter({ $0.minY <= 0 })
-            .max(by: { $0.minY < $1.minY }) {
-            nextHeaderTitle = closestPassedSession.groupKey
-        } else if let nearestVisibleSession = visibleSessions.min(by: { $0.minY < $1.minY }) {
-            nextHeaderTitle = nearestVisibleSession.groupKey
-        } else {
-            nextHeaderTitle = firstKey
-        }
-
-        if activeHeaderTitle != nextHeaderTitle {
-            activeHeaderTitle = nextHeaderTitle
+            .padding(.top, 8)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+            .background(OverlayScrollBarStyler())
         }
     }
 
@@ -356,6 +266,21 @@ struct HistoryPanelView: View {
 
     // MARK: - Helper Methods
 
+    private var historySortOrder: HistorySortOrder {
+        HistorySortOrder(rawValue: historySortOrderRaw) ?? .newest
+    }
+
+    private var historySortOrderBinding: Binding<String> {
+        Binding(
+            get: {
+                historySortOrder.rawValue
+            },
+            set: { newValue in
+                historySortOrderRaw = HistorySortOrder(rawValue: newValue)?.rawValue ?? HistorySortOrder.newest.rawValue
+            }
+        )
+    }
+
     private func formatDate(_ date: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) {
@@ -367,26 +292,6 @@ struct HistoryPanelView: View {
             formatter.dateFormat = "MMM d"
             return formatter.string(from: date)
         }
-    }
-}
-
-// MARK: - Scroll Tracking
-
-private enum HistoryScrollCoordinateSpace {
-    static let name = "HistoryScrollCoordinateSpace"
-}
-
-private struct VisibleSessionPosition: Equatable {
-    let id: UUID
-    let groupKey: String
-    let minY: CGFloat
-}
-
-private struct VisibleSessionPositionPreferenceKey: PreferenceKey {
-    static var defaultValue: [UUID: VisibleSessionPosition] = [:]
-
-    static func reduce(value: inout [UUID: VisibleSessionPosition], nextValue: () -> [UUID: VisibleSessionPosition]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }
 
