@@ -8,73 +8,6 @@ import XCTest
 
 final class OllamaServiceTests: XCTestCase {
 
-    // MARK: - MockURLProtocol
-
-    private final class MockURLProtocol: URLProtocol {
-        private enum MockResponse {
-            case success(statusCode: Int, data: Data)
-            case failure(Error)
-        }
-
-        private static let lock = NSLock()
-        private static var responses: [String: MockResponse] = [:]
-
-        static func registerSuccess(statusCode: Int = 200, data: Data, for url: URL) {
-            lock.lock()
-            responses[url.absoluteString] = .success(statusCode: statusCode, data: data)
-            lock.unlock()
-        }
-
-        static func registerFailure(_ error: Error, for url: URL) {
-            lock.lock()
-            responses[url.absoluteString] = .failure(error)
-            lock.unlock()
-        }
-
-        static func reset() {
-            lock.lock()
-            responses.removeAll()
-            lock.unlock()
-        }
-
-        private static func takeResponse(for url: URL) -> MockResponse? {
-            lock.lock()
-            defer { lock.unlock() }
-            return responses.removeValue(forKey: url.absoluteString)
-        }
-
-        override class func canInit(with request: URLRequest) -> Bool { true }
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-        override func startLoading() {
-            guard let url = request.url,
-                  let mockResponse = MockURLProtocol.takeResponse(for: url) else {
-                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-                return
-            }
-
-            switch mockResponse {
-            case .success(let statusCode, let data):
-                guard let response = HTTPURLResponse(
-                    url: url,
-                    statusCode: statusCode,
-                    httpVersion: nil,
-                    headerFields: nil
-                ) else {
-                    client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-                    return
-                }
-                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-                client?.urlProtocol(self, didLoad: data)
-                client?.urlProtocolDidFinishLoading(self)
-            case .failure(let error):
-                client?.urlProtocol(self, didFailWithError: error)
-            }
-        }
-
-        override func stopLoading() {}
-    }
-
     // MARK: - Helpers
 
     override func setUp() {
@@ -85,12 +18,6 @@ final class OllamaServiceTests: XCTestCase {
     override func tearDown() {
         MockURLProtocol.reset()
         super.tearDown()
-    }
-
-    private func makeMockSession() -> URLSession {
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockURLProtocol.self]
-        return URLSession(configuration: config)
     }
 
     private func makeService(customBaseURL: URL? = nil, session: URLSession? = nil) -> OllamaService {
