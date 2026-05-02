@@ -8,73 +8,6 @@ import XCTest
 
 final class OpenAIServiceTests: XCTestCase {
 
-    // MARK: - MockURLProtocol
-
-    private final class MockURLProtocol: URLProtocol {
-        private enum MockResponse {
-            case success(statusCode: Int, data: Data)
-            case failure(Error)
-        }
-
-        private static let lock = NSLock()
-        private static var responses: [String: MockResponse] = [:]
-
-        static func registerSuccess(statusCode: Int = 200, data: Data, for url: URL) {
-            lock.lock()
-            responses[url.absoluteString] = .success(statusCode: statusCode, data: data)
-            lock.unlock()
-        }
-
-        static func registerFailure(_ error: Error, for url: URL) {
-            lock.lock()
-            responses[url.absoluteString] = .failure(error)
-            lock.unlock()
-        }
-
-        static func reset() {
-            lock.lock()
-            responses.removeAll()
-            lock.unlock()
-        }
-
-        private static func takeResponse(for url: URL) -> MockResponse? {
-            lock.lock()
-            defer { lock.unlock() }
-            return responses.removeValue(forKey: url.absoluteString)
-        }
-
-        override class func canInit(with request: URLRequest) -> Bool { true }
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-        override func startLoading() {
-            guard let url = request.url,
-                  let mockResponse = MockURLProtocol.takeResponse(for: url) else {
-                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-                return
-            }
-
-            switch mockResponse {
-            case .success(let statusCode, let data):
-                guard let response = HTTPURLResponse(
-                    url: url,
-                    statusCode: statusCode,
-                    httpVersion: nil,
-                    headerFields: nil
-                ) else {
-                    client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
-                    return
-                }
-                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-                client?.urlProtocol(self, didLoad: data)
-                client?.urlProtocolDidFinishLoading(self)
-            case .failure(let error):
-                client?.urlProtocol(self, didFailWithError: error)
-            }
-        }
-
-        override func stopLoading() {}
-    }
-
     // MARK: - Properties
 
     private let endpointURL = URL(string: "https://api.openai.com/v1/chat/completions")!
@@ -84,17 +17,13 @@ final class OpenAIServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         MockURLProtocol.reset()
+        RequestCapturingProtocol.reset()
     }
 
     override func tearDown() {
         MockURLProtocol.reset()
+        RequestCapturingProtocol.reset()
         super.tearDown()
-    }
-
-    private func makeMockSession() -> URLSession {
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockURLProtocol.self]
-        return URLSession(configuration: config)
     }
 
     private func makeService(apiKey: String = "test-api-key", model: String = "gpt-4o") -> OpenAIService {
@@ -221,40 +150,8 @@ final class OpenAIServiceTests: XCTestCase {
     // MARK: - Header/Format Cases
 
     func testRequestHeaders() async throws {
-        final class RequestCapturingProtocol: URLProtocol {
-            static var capturedRequest: URLRequest?
-
-            override class func canInit(with request: URLRequest) -> Bool {
-                capturedRequest = request
-                return true
-            }
-
-            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-            override func startLoading() {
-                let json: [String: Any] = [
-                    "choices": [
-                        ["message": ["role": "assistant", "content": "response"]]
-                    ]
-                ]
-                let data = try! JSONSerialization.data(withJSONObject: json)
-                let response = HTTPURLResponse(
-                    url: request.url!,
-                    statusCode: 200,
-                    httpVersion: nil,
-                    headerFields: nil
-                )!
-                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-                client?.urlProtocol(self, didLoad: data)
-                client?.urlProtocolDidFinishLoading(self)
-            }
-
-            override func stopLoading() {}
-        }
-
-        let sessionConfig = URLSessionConfiguration.ephemeral
-        sessionConfig.protocolClasses = [RequestCapturingProtocol.self]
-        let session = URLSession(configuration: sessionConfig)
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "response")
+        let session = makeCapturingSession()
 
         let config = AIServiceConfiguration(
             apiKey: "test-key-123",
