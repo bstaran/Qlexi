@@ -31,7 +31,14 @@ enum AIServiceHelper {
         let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
 
-        if provider != .ollama && apiKey.isEmpty {
+        let rawCodexCLIPath = ProviderSettingsStore.codexCLIPath()
+        let codexCLIPath = rawCodexCLIPath.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if provider == .codex && codexCLIPath.isEmpty {
+            return nil
+        }
+
+        if provider != .ollama && provider != .codex && apiKey.isEmpty {
             return nil
         }
 
@@ -39,7 +46,8 @@ enum AIServiceHelper {
             apiKey: apiKey,
             provider: provider,
             model: modelName,
-            customBaseURL: customBaseURL
+            customBaseURL: customBaseURL,
+            codexCLIPath: codexCLIPath.isEmpty ? nil : codexCLIPath
         )
         return AIServiceFactory.create(configuration: configuration)
     }

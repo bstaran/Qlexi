@@ -14,6 +14,7 @@ struct AIServiceConfiguration: Sendable {
     let maxTokens: Int
     let temperature: Double
     let customBaseURL: URL?
+    let codexCLIPath: String?
 
     init(
         apiKey: String,
@@ -21,7 +22,8 @@ struct AIServiceConfiguration: Sendable {
         model: String? = nil,
         maxTokens: Int = 4096,
         temperature: Double = 0.7,
-        customBaseURL: URL? = nil
+        customBaseURL: URL? = nil,
+        codexCLIPath: String? = nil
     ) {
         self.apiKey = apiKey
         self.provider = provider
@@ -29,6 +31,7 @@ struct AIServiceConfiguration: Sendable {
         self.maxTokens = maxTokens
         self.temperature = temperature
         self.customBaseURL = customBaseURL
+        self.codexCLIPath = codexCLIPath
     }
 
     nonisolated var defaultModel: String {
@@ -44,6 +47,8 @@ struct AIServiceConfiguration: Sendable {
             return "gemini-2.5-flash-lite"
         case .ollama:
             return "llama2"
+        case .codex:
+            return "gpt-5.5"
         }
     }
 

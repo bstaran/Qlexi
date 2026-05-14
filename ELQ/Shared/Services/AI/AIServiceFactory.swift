@@ -18,6 +18,8 @@ enum AIServiceFactory {
             return GeminiService(configuration: configuration)
         case .ollama:
             return OllamaService(configuration: configuration)
+        case .codex:
+            return CodexCLIService(configuration: configuration)
         }
     }
 }
