@@ -126,14 +126,6 @@ final class ProviderSettingsStoreTests: XCTestCase {
         XCTAssertFalse(ProviderSettingsStore.isConnected(for: .claude, defaults: testDefaults))
     }
 
-    func testCodexConnectionStatusUsesExistingCodexKey() {
-        ProviderSettingsStore.setConnected(true, for: .codex, defaults: testDefaults)
-
-        XCTAssertTrue(ProviderSettingsStore.isCodexConnected(defaults: testDefaults))
-        XCTAssertTrue(ProviderSettingsStore.isConnected(for: .codex, defaults: testDefaults))
-        XCTAssertFalse(testDefaults.bool(forKey: "providerConnected.codex"))
-    }
-
     // MARK: - Migration Tests
 
     func testMigrateLegacySettingsMovesApiKey() {
@@ -211,57 +203,6 @@ final class ProviderSettingsStoreTests: XCTestCase {
 
         XCTAssertEqual(ProviderSettingsStore.modelName(for: .claude, defaults: testDefaults), "claude-model")
         XCTAssertEqual(ProviderSettingsStore.modelName(for: .openai, defaults: testDefaults), "gpt-model")
-    }
-
-    func testSetAndGetCodexCLIPathDoesNotAffectAPIKeys() {
-        ProviderSettingsStore.setCodexCLIPath("/usr/local/bin/codex", defaults: testDefaults)
-        ProviderSettingsStore.setApiKey("openai-key", for: .openai, defaults: testDefaults)
-
-        XCTAssertEqual(ProviderSettingsStore.codexCLIPath(defaults: testDefaults), "/usr/local/bin/codex")
-        XCTAssertEqual(ProviderSettingsStore.apiKey(for: .openai, defaults: testDefaults), "openai-key")
-        XCTAssertEqual(ProviderSettingsStore.apiKey(for: .codex, defaults: testDefaults), "")
-    }
-
-    func testCodexCLIPathFallsBackToExecutableCandidateWhenUnset() throws {
-        let tempDirectory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("elq-codex-path-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.removeItem(at: tempDirectory)
-        }
-
-        let executableURL = tempDirectory.appendingPathComponent("codex")
-        FileManager.default.createFile(atPath: executableURL.path, contents: Data())
-        try FileManager.default.setAttributes(
-            [.posixPermissions: 0o755],
-            ofItemAtPath: executableURL.path
-        )
-
-        let loaded = ProviderSettingsStore.codexCLIPath(
-            defaults: testDefaults,
-            candidatePaths: [executableURL.path]
-        )
-
-        XCTAssertEqual(loaded, executableURL.path)
-    }
-
-    func testStoredCodexCLIPathWinsOverAutoDetectedCandidate() throws {
-        ProviderSettingsStore.setCodexCLIPath("/custom/codex", defaults: testDefaults)
-
-        let loaded = ProviderSettingsStore.codexCLIPath(
-            defaults: testDefaults,
-            candidatePaths: ["/usr/local/bin/codex"]
-        )
-
-        XCTAssertEqual(loaded, "/custom/codex")
-    }
-
-    func testCodexConnectionFlagDefaultsToFalseAndCanBeStored() {
-        XCTAssertFalse(ProviderSettingsStore.isCodexConnected(defaults: testDefaults))
-
-        ProviderSettingsStore.setCodexConnected(true, defaults: testDefaults)
-
-        XCTAssertTrue(ProviderSettingsStore.isCodexConnected(defaults: testDefaults))
     }
 
 }

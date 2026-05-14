@@ -71,27 +71,6 @@ final class AIProviderConnectionCheckerTests: XCTestCase {
             XCTFail("예상하지 못한 에러 타입: \(error)")
         }
     }
-
-    func testConnectRejectsProviderOutsideAPISettingsWithoutFetchingModels() async {
-        let fetcher = MockProviderModelFetcher(result: .success(["codex-model"]))
-        let checker = AIProviderConnectionChecker(modelFetcher: fetcher)
-
-        do {
-            _ = try await checker.connect(provider: .codex, apiKey: "", customBaseURL: nil)
-            XCTFail("지원하지 않는 provider 에러가 발생해야 합니다.")
-        } catch let error as AIProviderConnectionError {
-            guard case .unsupportedProvider(let provider) = error else {
-                return XCTFail("unsupportedProvider가 필요하지만 \(error)가 발생했습니다.")
-            }
-            XCTAssertEqual(provider, .codex)
-            XCTAssertEqual(error.errorDescription, "Codex은 이 방식으로 연결을 확인할 수 없습니다.")
-        } catch {
-            XCTFail("예상하지 못한 에러 타입: \(error)")
-        }
-
-        let invocationCount = await fetcher.invocationCount()
-        XCTAssertEqual(invocationCount, 0)
-    }
 }
 
 // MARK: - Mock Fetcher

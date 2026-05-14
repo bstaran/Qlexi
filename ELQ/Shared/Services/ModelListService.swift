@@ -53,8 +53,6 @@ struct ModelListService {
             return try await geminiModels(apiKey: trimmedAPIKey)
         case .ollama:
             return try await ollamaModels(apiKey: trimmedAPIKey, customBaseURL: customBaseURL)
-        case .codex:
-            return []
         }
     }
 

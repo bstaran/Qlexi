@@ -81,36 +81,6 @@ struct ProviderSettingsStore {
         defaults.set(value, forKey: connectionStatusKey(for: provider))
     }
 
-    // MARK: - Codex CLI Path (UserDefaults)
-
-    static func codexCLIPath(defaults: UserDefaults = .standard) -> String {
-        codexCLIPath(defaults: defaults, candidatePaths: defaultCodexCLICandidatePaths())
-    }
-
-    static func storedCodexCLIPath(defaults: UserDefaults = .standard) -> String {
-        defaults.string(forKey: key("codexCLIPath", provider: .codex)) ?? ""
-    }
-
-    static func codexCLIPath(defaults: UserDefaults = .standard, candidatePaths: [String]) -> String {
-        let storedPath = storedCodexCLIPath(defaults: defaults)
-        if storedPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return storedPath
-        }
-        return firstExecutablePath(in: candidatePaths) ?? ""
-    }
-
-    static func setCodexCLIPath(_ value: String, defaults: UserDefaults = .standard) {
-        defaults.set(value, forKey: key("codexCLIPath", provider: .codex))
-    }
-
-    static func isCodexConnected(defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: key("codexConnected", provider: .codex))
-    }
-
-    static func setCodexConnected(_ value: Bool, defaults: UserDefaults = .standard) {
-        defaults.set(value, forKey: key("codexConnected", provider: .codex))
-    }
-
     // MARK: - Migration
 
     static func migrateLegacySettingsIfNeeded(for provider: AIProvider, defaults: UserDefaults = .standard) {
@@ -182,43 +152,7 @@ struct ProviderSettingsStore {
     }
 
     private static func connectionStatusKey(for provider: AIProvider) -> String {
-        if provider == .codex {
-            return key("codexConnected", provider: .codex)
-        }
         return key("providerConnected", provider: provider)
-    }
-
-    private static func firstExecutablePath(in candidatePaths: [String]) -> String? {
-        let fileManager = FileManager.default
-        return candidatePaths.first { path in
-            fileManager.isExecutableFile(atPath: path)
-        }
-    }
-
-    private static func defaultCodexCLICandidatePaths() -> [String] {
-        var paths: [String] = [
-            "/opt/homebrew/bin/codex",
-            "/usr/local/bin/codex",
-            "/usr/bin/codex"
-        ]
-
-        paths.append(contentsOf: pathEnvironmentCandidates())
-
-        var seen = Set<String>()
-        return paths.filter { path in
-            guard seen.contains(path) == false else { return false }
-            seen.insert(path)
-            return true
-        }
-    }
-
-    private static func pathEnvironmentCandidates() -> [String] {
-        let pathValue = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        return pathValue
-            .split(separator: ":")
-            .map { String($0) }
-            .filter { $0.isEmpty == false }
-            .map { URL(fileURLWithPath: $0).appendingPathComponent("codex").path }
     }
 
 }

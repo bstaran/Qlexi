@@ -7,8 +7,8 @@
 import XCTest
 
 final class AIProviderTests: XCTestCase {
-    func testSettingsSelectableProvidersExcludeCodex() {
+    func testSettingsSelectableProvidersMatchSupportedProviders() {
         XCTAssertEqual(AIProvider.settingsSelectableProviders, [.claude, .openai, .gemini, .ollama])
-        XCTAssertFalse(AIProvider.settingsSelectableProviders.contains(.codex))
+        XCTAssertEqual(AIProvider.settingsSelectableProviders, AIProvider.allCases)
     }
 }

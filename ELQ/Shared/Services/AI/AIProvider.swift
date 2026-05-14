@@ -12,7 +12,6 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
     case openai
     case gemini
     case ollama
-    case codex
 
     nonisolated static let settingsSelectableProviders: [AIProvider] = [.claude, .openai, .gemini, .ollama]
 
@@ -24,7 +23,6 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
         case .openai: return "OpenAI"
         case .gemini: return "Gemini"
         case .ollama: return "Ollama"
-        case .codex: return "Codex"
         }
     }
 
@@ -38,8 +36,6 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
             return URL(string: "https://generativelanguage.googleapis.com/v1beta")!
         case .ollama:
             return URL(string: "http://localhost:11434")!
-        case .codex:
-            return URL(string: "https://codex.local")!
         }
     }
 }
