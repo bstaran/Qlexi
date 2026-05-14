@@ -39,11 +39,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: "ELQ")
+            button.image = Self.makeStatusItemImage()
             button.action = #selector(handleStatusItemClick)
             button.target = self
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
+    }
+
+    static func makeStatusItemImage() -> NSImage? {
+        let image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: "ELQ")
+        image?.isTemplate = true
+        return image
     }
 
     // MARK: - Settings Observers
