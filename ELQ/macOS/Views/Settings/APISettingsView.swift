@@ -14,16 +14,21 @@ struct APISettingsView: View {
 
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
     @AppStorage("enableiCloudSync") private var enableiCloudSync = false
+    @State private var settingsRefreshToken = 0
 
     // MARK: - Computed Properties
 
     private var currentProvider: AIProvider {
-        AIProvider(rawValue: apiProviderRaw) ?? .claude
+        let provider = AIProvider(rawValue: apiProviderRaw) ?? .claude
+        guard AIProvider.settingsSelectableProviders.contains(provider) else {
+            return .claude
+        }
+        return provider
     }
 
     private var isConnected: Bool {
-        let key = ProviderSettingsStore.apiKey(for: currentProvider)
-        return !key.isEmpty
+        _ = settingsRefreshToken
+        return ProviderSettingsStore.isConnected(for: currentProvider)
     }
 
     // MARK: - Body
@@ -34,6 +39,12 @@ struct APISettingsView: View {
             providerSelectionSection
             providerSettingsSection
             iCloudSyncSection
+        }
+        .onAppear {
+            ensureSelectableProvider()
+        }
+        .onChange(of: apiProviderRaw) { _, _ in
+            ensureSelectableProvider()
         }
     }
 
@@ -59,7 +70,7 @@ struct APISettingsView: View {
                         Circle()
                             .fill(isConnected ? theme.statusSuccess : theme.statusWarning)
                             .frame(width: 8, height: 8)
-                        Text(isConnected ? "Connected" : "Not configured")
+                        Text(isConnected ? "Connected" : "Not connected")
                             .font(.system(size: 12))
                             .foregroundColor(theme.textSecondary)
                     }
@@ -79,12 +90,13 @@ struct APISettingsView: View {
                     .foregroundColor(theme.textPrimary)
 
                 Picker("", selection: $apiProviderRaw) {
-                    ForEach(AIProvider.allCases) { provider in
+                    ForEach(AIProvider.settingsSelectableProviders) { provider in
                         Text(provider.displayName).tag(provider.rawValue)
                     }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .labelsHidden()
+                .frame(maxWidth: 220, alignment: .leading)
             }
         }
     }
@@ -95,7 +107,9 @@ struct APISettingsView: View {
         ProviderSettingsFields(
             provider: currentProvider,
             isActive: true
-        )
+        ) {
+            settingsRefreshToken += 1
+        }
     }
 
     // MARK: - iCloud Sync
@@ -124,11 +138,19 @@ struct APISettingsView: View {
     // MARK: - Private Methods
 
     private func providerIcon(for provider: AIProvider) -> String {
-        switch provider {
-        case .claude: return "brain.head.profile"
-        case .openai: return "cpu"
-        case .gemini: return "sparkles"
-        case .ollama: return "server.rack"
+        [
+            .claude: "brain.head.profile",
+            .openai: "cpu",
+            .gemini: "sparkles",
+            .ollama: "server.rack"
+        ][provider] ?? "gearshape"
+    }
+
+    private func ensureSelectableProvider() {
+        guard let provider = AIProvider(rawValue: apiProviderRaw),
+              AIProvider.settingsSelectableProviders.contains(provider) else {
+            apiProviderRaw = AIProvider.claude.rawValue
+            return
         }
     }
 }
@@ -140,11 +162,21 @@ struct ProviderSettingsFields: View {
 
     let provider: AIProvider
     let isActive: Bool
+    let onSettingsChanged: () -> Void
 
     @State private var apiKey = ""
     @State private var modelName = ""
     @State private var customBaseURL = ""
+    @State private var connectionState = ProviderConnectionViewState.idle
+    @State private var connectionMessage: String?
+    @State private var connectionTask: Task<Void, Never>?
     @State private var showAPIKey = false
+
+    init(provider: AIProvider, isActive: Bool, onSettingsChanged: @escaping () -> Void = {}) {
+        self.provider = provider
+        self.isActive = isActive
+        self.onSettingsChanged = onSettingsChanged
+    }
 
     var body: some View {
         SettingsCard {
@@ -154,11 +186,18 @@ struct ProviderSettingsFields: View {
                     .foregroundColor(theme.textPrimary)
 
                 apiKeyField
+
                 modelNameField
 
                 if provider == .ollama {
                     baseURLField
                 }
+
+                if let connectionMessage {
+                    connectionStatus(message: connectionMessage)
+                }
+
+                saveButton
             }
         }
         .onAppear {
@@ -166,6 +205,9 @@ struct ProviderSettingsFields: View {
         }
         .onChange(of: provider) { _, _ in
             loadSettings()
+        }
+        .onDisappear {
+            connectionTask?.cancel()
         }
     }
 
@@ -203,17 +245,6 @@ struct ProviderSettingsFields: View {
                         .foregroundColor(theme.textSecondary)
                 }
                 .buttonStyle(.plain)
-
-                Button("Save") {
-                    ProviderSettingsStore.setApiKey(apiKey, for: provider)
-                }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(theme.primaryColor.opacity(0.1))
-                .cornerRadius(6)
-                .buttonStyle(.plain)
             }
         }
     }
@@ -237,17 +268,6 @@ struct ProviderSettingsFields: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(theme.borderColor, lineWidth: 1)
                     )
-
-                Button("Save") {
-                    ProviderSettingsStore.setModelName(modelName, for: provider)
-                }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(theme.primaryColor.opacity(0.1))
-                .cornerRadius(6)
-                .buttonStyle(.plain)
             }
         }
     }
@@ -271,28 +291,161 @@ struct ProviderSettingsFields: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(theme.borderColor, lineWidth: 1)
                     )
-
-                Button("Save") {
-                    ProviderSettingsStore.setCustomBaseURL(customBaseURL, for: provider)
-                }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(theme.primaryColor.opacity(0.1))
-                .cornerRadius(6)
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    // MARK: - Save Button
+
+    private var saveButton: some View {
+        HStack {
+            Spacer()
+
+            Button(connectionState.isBusy ? "Saving..." : "Save") {
+                saveAndCheckConnection()
+            }
+            .disabled(connectionState.isBusy)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(theme.primaryColor)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(theme.primaryColor.opacity(0.1))
+            .cornerRadius(6)
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func connectionStatus(message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: connectionState.statusIcon)
+                .font(.system(size: 12))
+                .foregroundColor(connectionState.statusColor(theme: theme))
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundColor(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        }
+        .padding(10)
+        .background(connectionState.statusColor(theme: theme).opacity(0.1))
+        .cornerRadius(8)
     }
 
     // MARK: - Private Methods
 
     private func loadSettings() {
+        connectionTask?.cancel()
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
         apiKey = ProviderSettingsStore.apiKey(for: provider)
         modelName = ProviderSettingsStore.modelName(for: provider) ?? ""
         customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+        connectionState = .idle
+        connectionMessage = nil
+    }
+
+    private func saveAndCheckConnection() {
+        connectionTask?.cancel()
+        saveCurrentSettings()
+        ProviderSettingsStore.setConnected(false, for: provider)
+        onSettingsChanged()
+
+        connectCurrentAIProvider()
+    }
+
+    private func saveCurrentSettings() {
+        ProviderSettingsStore.setModelName(modelName, for: provider)
+        ProviderSettingsStore.setApiKey(apiKey, for: provider)
+
+        if provider == .ollama {
+            ProviderSettingsStore.setCustomBaseURL(customBaseURL, for: provider)
+        }
+    }
+
+    private func connectCurrentAIProvider() {
+        connectionState = .checking
+        connectionMessage = "Saving settings and checking connection..."
+
+        let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedBaseURL = customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        var baseURL: URL?
+
+        if provider == .ollama, trimmedBaseURL.isEmpty == false {
+            guard let parsedURL = URL(string: trimmedBaseURL) else {
+                ProviderSettingsStore.setConnected(false, for: provider)
+                connectionState = .failed
+                connectionMessage = "유효하지 않은 Base URL입니다."
+                onSettingsChanged()
+                return
+            }
+            baseURL = parsedURL
+        }
+
+        let currentProvider = provider
+
+        connectionTask = Task {
+            let checker = AIProviderConnectionChecker()
+
+            do {
+                let result = try await checker.connect(
+                    provider: currentProvider,
+                    apiKey: trimmedAPIKey,
+                    customBaseURL: baseURL
+                )
+                guard Task.isCancelled == false else { return }
+
+                ProviderSettingsStore.setConnected(true, for: currentProvider)
+                connectionState = .connected
+                connectionMessage = result.message
+                onSettingsChanged()
+            } catch {
+                guard Task.isCancelled == false else { return }
+
+                ProviderSettingsStore.setConnected(false, for: currentProvider)
+                connectionState = .failed
+                connectionMessage = error.localizedDescription
+                onSettingsChanged()
+            }
+        }
+    }
+}
+
+// MARK: - Provider Connection View State
+
+private enum ProviderConnectionViewState {
+    case idle
+    case checking
+    case connected
+    case failed
+
+    var isBusy: Bool {
+        switch self {
+        case .checking:
+            return true
+        case .idle, .connected, .failed:
+            return false
+        }
+    }
+
+    var statusIcon: String {
+        switch self {
+        case .idle, .checking:
+            return "clock"
+        case .connected:
+            return "checkmark.circle.fill"
+        case .failed:
+            return "exclamationmark.triangle.fill"
+        }
+    }
+
+    func statusColor(theme: AnyThemeColors) -> Color {
+        switch self {
+        case .idle, .checking:
+            return theme.statusWarning
+        case .connected:
+            return theme.statusSuccess
+        case .failed:
+            return theme.statusError
+        }
     }
 }
 
