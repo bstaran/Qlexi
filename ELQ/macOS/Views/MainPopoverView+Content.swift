@@ -8,7 +8,6 @@ import SwiftUI
 // MARK: - Content Views
 
 extension MainPopoverView {
-
     // MARK: - Window Title Bar
 
     @ViewBuilder
@@ -49,12 +48,6 @@ extension MainPopoverView {
         }
         .frame(height: Layout.titleBarHeight)
         .frame(maxWidth: .infinity)
-        .background(theme.surfaceOverlay)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(theme.borderColorHover)
-                .frame(height: 1)
-        }
     }
 
     // MARK: - Main Content Area
@@ -78,12 +71,11 @@ extension MainPopoverView {
             HStack(spacing: 0) {
                 InputPaneView(
                     inputText: $inputText,
-                    hasMessages: !viewModel.messages.isEmpty,
-                    onClear: {
-                        viewModel.clearHistory()
-                        inputText = ""
-                    }
-                )
+                    hasMessages: !viewModel.messages.isEmpty
+                ) {
+                    viewModel.clearHistory()
+                    inputText = ""
+                }
                 .frame(minWidth: Layout.inputPaneMinWidth, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
 
@@ -123,9 +115,10 @@ extension MainPopoverView {
                 inputText: inputText,
                 isLoading: viewModel.isLoading,
                 isStreaming: viewModel.isStreaming,
-                onTranslate: translateAction,
-                onCancel: { viewModel.cancelRequest() }
-            )
+                onTranslate: translateAction
+            ) {
+                viewModel.cancelRequest()
+            }
         }
     }
 
@@ -138,9 +131,9 @@ extension MainPopoverView {
 
                 switch settingsTab {
                 case .general:
-                    GeneralSettingsView(navigateToShortcuts: {
+                    GeneralSettingsView {
                         settingsTab = .shortcuts
-                    })
+                    }
                 case .shortcuts:
                     ShortcutsSettingsView()
                 case .api:
@@ -200,5 +193,6 @@ extension MainPopoverView {
             .padding(.top, Layout.titleBarHeight)
             .ignoresSafeArea()
         }
+        .allowsHitTesting(false)
     }
 }

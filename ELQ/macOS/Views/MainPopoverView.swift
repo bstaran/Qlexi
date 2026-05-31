@@ -50,6 +50,7 @@ struct MainPopoverView: View {
     var body: some View {
         ZStack {
             GlowBackgroundView()
+                .ignoresSafeArea()
 
             VStack(spacing: 0) {
                 windowTitleBar
@@ -71,8 +72,7 @@ struct MainPopoverView: View {
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .darkGlassBackground()
-        .ignoresSafeArea()
+        .darkGlassBackground(ignoresSafeArea: true)
         .overlay(borderOverlays)
         .animation(.easeInOut(duration: 0.3), value: selectedTab)
         .onExitCommand {

@@ -2,7 +2,6 @@ import Cocoa
 import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-
     // MARK: - Properties
 
     var statusItem: NSStatusItem?
@@ -30,7 +29,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         // 메뉴바 전용 앱이므로 창이 닫혀도 앱이 종료되지 않도록 함
-        return false
+        false
     }
 
     // MARK: - Status Item
@@ -166,12 +165,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.backgroundColor = .clear
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-
-        // NSToolbar 추가로 타이틀바 높이 확장 (신호등 버튼 영역 여유 확보)
-        let toolbar = NSToolbar(identifier: "MainToolbar")
-        toolbar.showsBaselineSeparator = false
-        window.toolbar = toolbar
-        window.toolbarStyle = .unified
+        window.titlebarSeparatorStyle = .none
 
         // 타이틀바를 콘텐츠 영역에 통합
         window.styleMask.insert(.fullSizeContentView)

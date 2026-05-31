@@ -117,12 +117,22 @@ struct LanguageMenuButton: View {
     @Binding var selection: String
     let isPrimary: Bool
 
-    @State private var isMenuPresented = false
     @State private var isHovered = false
-    @State private var hoveredOptionID: String?
 
     var body: some View {
-        Button(action: { isMenuPresented.toggle() }) {
+        Menu {
+            ForEach(options) { option in
+                Button {
+                    selection = option.id
+                } label: {
+                    if option.id == selection {
+                        Label(option.displayLabel(showFlag: showLanguageFlags), systemImage: "checkmark")
+                    } else {
+                        Text(option.displayLabel(showFlag: showLanguageFlags))
+                    }
+                }
+            }
+        } label: {
             HStack(spacing: 4) {
                 Text(currentLabel)
                     .font(.system(size: 11, weight: .semibold))
@@ -143,40 +153,6 @@ struct LanguageMenuButton: View {
         .buttonStyle(.plain)
         .onHover { hovering in
             isHovered = hovering
-        }
-        .popover(isPresented: $isMenuPresented, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(options) { option in
-                    Button(action: {
-                        selection = option.id
-                        isMenuPresented = false
-                    }) {
-                        HStack(spacing: 8) {
-                            Text(option.displayLabel(showFlag: showLanguageFlags))
-                                .font(.system(size: 12, weight: option.id == selection ? .semibold : .regular))
-                                .foregroundColor(theme.textPrimary)
-                            Spacer(minLength: 8)
-                            if option.id == selection {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundColor(theme.primaryColor)
-                            }
-                        }
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(hoveredOptionID == option.id ? theme.buttonSecondaryHover : Color.clear)
-                        .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        hoveredOptionID = hovering ? option.id : nil
-                    }
-                }
-            }
-            .padding(8)
-            .frame(minWidth: 180)
-            .background(theme.glassPanelBackground)
         }
     }
 

@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 /// NSVisualEffectView를 SwiftUI에서 사용하기 위한 래퍼
 struct VisualEffectView: NSViewRepresentable {
@@ -49,8 +49,8 @@ extension View {
     }
 
     /// 다크 글래스 배경 효과 적용 (Theme-aware)
-    func darkGlassBackground() -> some View {
-        modifier(DarkGlassBackgroundModifier())
+    func darkGlassBackground(ignoresSafeArea: Bool = false) -> some View {
+        modifier(DarkGlassBackgroundModifier(ignoresSafeArea: ignoresSafeArea))
     }
 
     /// 사이드바 스타일 글래스 배경 (Theme-aware)
@@ -74,24 +74,36 @@ struct GlassBackgroundModifier: ViewModifier {
 }
 
 struct DarkGlassBackgroundModifier: ViewModifier {
+    let ignoresSafeArea: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if ignoresSafeArea {
+            content.background(DarkGlassBackgroundView().ignoresSafeArea())
+        } else {
+            content.background(DarkGlassBackgroundView())
+        }
+    }
+}
+
+struct DarkGlassBackgroundView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
     @AppStorage("panelTransparency") private var panelTransparency = 0.85
     @AppStorage("blurIntensity") private var blurIntensity = 20.0
 
-    func body(content: Content) -> some View {
-        content.background(
-            ZStack {
-                VisualEffectView(
-                    material: colorScheme == .dark ? .hudWindow : .contentBackground,
-                    blendingMode: .behindWindow
-                )
-                .opacity(blurIntensity / 40.0)
+    var body: some View {
+        ZStack {
+            VisualEffectView(
+                material: colorScheme == .dark ? .hudWindow : .contentBackground,
+                blendingMode: .behindWindow
+            )
+            .opacity(blurIntensity / 40.0)
 
-                theme.windowBackgroundTranslucent
-                    .opacity(panelTransparency)
-            }
-        )
+            theme.windowBackgroundTranslucent
+                .opacity(panelTransparency)
+        }
+        .allowsHitTesting(false)
     }
 }
 
