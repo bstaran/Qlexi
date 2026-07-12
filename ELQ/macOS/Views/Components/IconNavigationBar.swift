@@ -21,9 +21,6 @@ struct IconNavigationBar: View {
             .padding(.top, 16)
 
             Spacer()
-
-            iconButton(for: .settings)
-                .padding(.bottom, 24)
         }
         .frame(width: iconBarWidth)
     }

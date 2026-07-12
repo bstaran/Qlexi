@@ -5,7 +5,6 @@
 //  Extracted from MainPopoverView.swift
 //
 
-import AVFoundation
 import SwiftUI
 
 struct WordMeaningPanelView: View {
@@ -49,8 +48,8 @@ struct WordMeaningPanelView: View {
         HStack(alignment: .top) {
             FlowLayout(spacing: 6) {
                 Text(word)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(theme.primaryColor)
+                    .font(AppTypography.sectionTitle)
+                    .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
                 Button(action: {
@@ -62,17 +61,18 @@ struct WordMeaningPanelView: View {
                 }) {
                     Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
                           ? "stop.fill" : "speaker.wave.2")
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.textTertiary)
+                        .font(AppTypography.control)
+                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.plain)
-                .help("Pronounce")
+                .buttonStyle(.borderless)
+                .help("Pronounce \(word)")
+                .accessibilityLabel("Pronounce \(word)")
 
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
                     Text("(\(base))")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.textSecondary)
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(1)
                 }
 
@@ -98,59 +98,34 @@ struct WordMeaningPanelView: View {
     private var actionButton: some View {
         if isSavedWord {
             Button(action: onOpenVocab) {
-                HStack(spacing: 4) {
-                    Image(systemName: "character.book.closed")
-                        .font(.system(size: 11))
-                    Text("Vocab")
-                        .font(.system(size: 11, weight: .medium))
-                        .lineLimit(1)
-                }
-                .foregroundColor(theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(theme.buttonSecondaryBackground.opacity(0.5))
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(theme.borderColor, lineWidth: 1)
-                )
+                Label("Vocabulary", systemImage: "character.book.closed")
+                    .font(AppTypography.control)
+                    .lineLimit(1)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .help("Open in vocabulary")
+            .accessibilityLabel("Open \(word) in vocabulary")
         } else {
             Button(action: onSave) {
-                HStack(spacing: 4) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 11))
-                    Text("Save")
-                        .font(.system(size: 11, weight: .medium))
-                        .lineLimit(1)
-                }
-                .foregroundColor(isAddingWord ? theme.textTertiary : theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(theme.buttonSecondaryBackground.opacity(0.5))
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(theme.borderColor, lineWidth: 1)
-                )
+                Label("Save", systemImage: "square.and.arrow.down")
+                    .font(AppTypography.control)
+                    .lineLimit(1)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .disabled(isAddingWord)
+            .help("Save to vocabulary")
+            .accessibilityLabel("Save \(word) to vocabulary")
         }
     }
 
     // MARK: - Loading Indicator
 
     private var loadingIndicator: some View {
-        HStack(spacing: 4) {
-            ProgressView()
-                .scaleEffect(0.5)
-                .tint(theme.primaryColor)
-            Text("Looking up...")
-                .font(.system(size: 11))
-                .foregroundColor(theme.textTertiary)
-        }
+        ProgressView("Looking up…")
+            .font(AppTypography.supporting)
+            .controlSize(.small)
+            .tint(theme.primaryColor)
+            .foregroundStyle(theme.textSecondary)
     }
 
     // MARK: - Meaning Content
@@ -169,15 +144,14 @@ struct WordMeaningPanelView: View {
 
     private func meaningSection(label: String, content: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased())
-                .font(.system(size: 9, weight: .bold))
-                .foregroundColor(theme.textTertiary)
-                .tracking(1.0)
+            Text(label)
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.textSecondary)
                 .lineLimit(1)
 
             Text(content)
-                .font(.system(size: 11))
-                .foregroundColor(theme.textSecondary)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -187,8 +161,8 @@ struct WordMeaningPanelView: View {
     private func formEntryView(_ entry: FormEntry) -> some View {
         HStack(spacing: 3) {
             Text(entry.label)
-                .font(.system(size: 8, weight: .bold))
-                .foregroundColor(theme.primaryColor)
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.primaryColor)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 1)
                 .background(theme.primaryColor.opacity(0.15))
@@ -196,8 +170,8 @@ struct WordMeaningPanelView: View {
                 .lineLimit(1)
 
             Text(entry.value)
-                .font(.system(size: 9, weight: .medium))
-                .foregroundColor(theme.textTertiary)
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.textSecondary)
                 .lineLimit(1)
         }
         .fixedSize()

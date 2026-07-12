@@ -5,74 +5,51 @@
 //  Created by BongChun An on 2/11/26.
 //
 
-import SwiftUI
 import Carbon
+import SwiftUI
 
 // MARK: - Shortcuts Settings View
 
 struct ShortcutsSettingsView: View {
-    @Environment(\.theme) private var theme
-
     @State private var recordingType: HotkeyType?
     @State private var resetID = UUID()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(HotkeyType.allCases, id: \.self) { hotkeyType in
-                StitchShortcutRow(
-                    hotkeyType: hotkeyType,
-                    isRecording: Binding(
-                        get: { recordingType == hotkeyType },
-                        set: { newValue in
-                            recordingType = newValue ? hotkeyType : nil
-                        }
+        Form {
+            Section("Keyboard Shortcuts") {
+                ForEach(HotkeyType.allCases, id: \.self) { hotkeyType in
+                    StitchShortcutRow(
+                        hotkeyType: hotkeyType,
+                        isRecording: Binding(
+                            get: { recordingType == hotkeyType },
+                            set: { newValue in
+                                recordingType = newValue ? hotkeyType : nil
+                            }
+                        )
                     )
-                )
-                .id("\(hotkeyType.rawValue)-\(resetID)")
-            }
-
-            resetButton
-
-            infoText
-        }
-    }
-
-    // MARK: - Reset Button
-
-    private var resetButton: some View {
-        HStack {
-            Spacer()
-            Button(action: resetAllToDefaults) {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.counterclockwise")
-                    Text("Reset to Default")
+                    .id("\(hotkeyType.rawValue)-\(resetID)")
                 }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.textSecondary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(theme.buttonSecondaryBackground)
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.borderColor, lineWidth: 1)
-                )
             }
-            .buttonStyle(.plain)
-        }
-    }
 
-    // MARK: - Info Text
-
-    private var infoText: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "info.circle")
-                .font(.system(size: 14))
-            Text("Click a shortcut field to record a new key combination.")
-                .font(.system(size: 11))
+            Section {
+                HStack {
+                    Spacer()
+                    Button(action: resetAllToDefaults) {
+                        Label("Reset to Default", systemImage: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(.bordered)
+                    Spacer()
+                }
+            } footer: {
+                Label(
+                    "Select a shortcut, then press a new key combination.",
+                    systemImage: "info.circle"
+                )
+                .font(AppTypography.metadata)
+                .foregroundStyle(.secondary)
+            }
         }
-        .foregroundColor(theme.textPlaceholder)
-        .padding(.top, 16)
+        .formStyle(.grouped)
     }
 
     // MARK: - Private Methods
@@ -89,74 +66,75 @@ struct ShortcutsSettingsView: View {
 // MARK: - Stitch Shortcut Row
 
 private struct StitchShortcutRow: View {
-    @Environment(\.theme) private var theme
-
     let hotkeyType: HotkeyType
     @Binding var isRecording: Bool
 
     var body: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(hotkeyType.displayName)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text(hotkeyType.description)
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
-                }
+        HStack(spacing: 16) {
+            SettingsRowLabel(
+                title: hotkeyType.displayName,
+                description: hotkeyType.description
+            )
 
-                Spacer()
+            Spacer()
 
-                ShortcutRecorderView(
-                    hotkeyType: hotkeyType,
-                    isActive: $isRecording
-                )
-            }
+            ShortcutRecorderView(
+                hotkeyType: hotkeyType,
+                isActive: $isRecording
+            )
         }
+        .padding(.vertical, 2)
     }
 }
 
 // MARK: - Shortcut Recorder View
 
 private struct ShortcutRecorderView: View {
-    @Environment(\.theme) private var theme
-
     let hotkeyType: HotkeyType
     @Binding var isActive: Bool
     @State private var displayText: String = ""
     @State private var localMonitor: Any?
 
     var body: some View {
-        HStack(spacing: 4) {
-            if displayText.isEmpty {
-                Text("Click to record")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.textPlaceholder)
-            } else {
-                ForEach(parseKeyComponents(displayText), id: \.self) { key in
-                    KeyTag(key: key)
+        Button {
+            toggleRecording()
+        } label: {
+            HStack(spacing: 4) {
+                if isActive {
+                    Text("Press shortcut…")
+                        .font(AppTypography.control)
+                        .foregroundStyle(.secondary)
+                } else if displayText.isEmpty {
+                    Text("Record Shortcut")
+                        .font(AppTypography.control)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(parseKeyComponents(displayText), id: \.self) { key in
+                        KeyTag(key: key)
+                    }
                 }
             }
+            .frame(minWidth: 120, minHeight: 22)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(minWidth: 120)
-        .background(theme.inputBackground)
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isActive ? theme.primaryColor : theme.borderColor, lineWidth: 1)
+        .buttonStyle(.bordered)
+        .accessibilityLabel("\(hotkeyType.displayName) shortcut")
+        .accessibilityValue(isActive ? "Recording" : displayText)
+        .accessibilityHint(
+            isActive
+                ? "Press the new key combination"
+                : "Starts recording a new key combination"
         )
-        .shadow(color: isActive ? theme.primaryColor.opacity(0.3) : .clear, radius: 4)
         .onAppear { loadCurrentShortcut() }
-        .onTapGesture { toggleRecording() }
         .onChange(of: isActive) { _, newValue in
             if newValue {
                 startRecording()
             } else {
                 stopRecording()
             }
+        }
+        .onDisappear {
+            stopRecording()
+            isActive = false
         }
     }
 
@@ -177,6 +155,7 @@ private struct ShortcutRecorderView: View {
     }
 
     private func startRecording() {
+        removeLocalMonitor()
         HotkeyService.shared.unregisterHotkey(for: hotkeyType)
 
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -194,11 +173,15 @@ private struct ShortcutRecorderView: View {
     }
 
     private func stopRecording() {
-        if let monitor = localMonitor {
-            NSEvent.removeMonitor(monitor)
-            localMonitor = nil
-        }
+        removeLocalMonitor()
         HotkeyService.shared.registerHotkey(for: hotkeyType)
+    }
+
+    private func removeLocalMonitor() {
+        guard let localMonitor else { return }
+
+        NSEvent.removeMonitor(localMonitor)
+        self.localMonitor = nil
     }
 
     /// displayString(예: "⌘⇧E", "⌥H", "⌃⌥F12")을 개별 키 컴포넌트로 분리
@@ -245,21 +228,15 @@ private extension NSEvent.ModifierFlags {
 // MARK: - Preview
 
 #Preview("Dark") {
-    ScrollView {
-        ShortcutsSettingsView()
-            .padding(24)
-    }
-    .frame(width: 500, height: 600)
-    .withTheme()
-    .preferredColorScheme(.dark)
+    ShortcutsSettingsView()
+        .frame(width: 620, height: 600)
+        .withTheme()
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    ScrollView {
-        ShortcutsSettingsView()
-            .padding(24)
-    }
-    .frame(width: 500, height: 600)
-    .withTheme()
-    .preferredColorScheme(.light)
+    ShortcutsSettingsView()
+        .frame(width: 620, height: 600)
+        .withTheme()
+        .preferredColorScheme(.light)
 }

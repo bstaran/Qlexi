@@ -63,7 +63,7 @@ protocol ThemeColors {
 // MARK: - Theme Environment Key
 
 private struct ThemeKey: EnvironmentKey {
-    static let defaultValue: AnyThemeColors = AnyThemeColors(DarkThemeColors())
+    static let defaultValue = AnyThemeColors(SystemThemeColors())
 }
 
 extension EnvironmentValues {
@@ -86,34 +86,54 @@ extension EnvironmentValues {
     }
 }
 
-// MARK: - Theme Mode
+// MARK: - System Theme Colors
 
-enum AppThemeMode: String, CaseIterable {
-    case system = "system"
-    case light = "light"
-    case dark = "dark"
+struct SystemThemeColors: ThemeColors {
+    // Background
+    let windowBackground = Color(nsColor: .windowBackgroundColor)
+    let windowBackgroundTranslucent = Color(nsColor: .windowBackgroundColor)
+    let outerBackground = Color(nsColor: .underPageBackgroundColor)
+    let glassPanelBackground = Color(nsColor: .controlBackgroundColor)
+    let cardBackground = Color(nsColor: .controlBackgroundColor)
+    let inputBackground = Color(nsColor: .textBackgroundColor)
+    let footerBackground = Color(nsColor: .windowBackgroundColor)
+    let outputBackground = Color(nsColor: .textBackgroundColor)
+    let insightsBackground = Color(nsColor: .controlBackgroundColor)
 
-    var displayName: String {
-        switch self {
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
-        }
-    }
+    // Text
+    let textPrimary = Color(nsColor: .labelColor)
+    let textSecondary = Color(nsColor: .secondaryLabelColor)
+    let textTertiary = Color(nsColor: .tertiaryLabelColor)
+    let textPlaceholder = Color(nsColor: .placeholderTextColor)
 
-    var icon: String {
-        switch self {
-        case .system: return "gear"
-        case .light: return "sun.max"
-        case .dark: return "moon"
-        }
-    }
+    // Border
+    let borderColor = Color(nsColor: .separatorColor)
+    let borderColorHover = Color(nsColor: .gridColor)
+    let dividerColor = Color(nsColor: .separatorColor)
 
-    var description: String {
-        switch self {
-        case .system: return "Follows your Mac settings"
-        case .light: return "Always use light mode"
-        case .dark: return "Always use dark mode"
-        }
-    }
+    // Interactive
+    let buttonSecondaryBackground = Color(nsColor: .controlBackgroundColor)
+    let buttonSecondaryHover = Color(nsColor: .selectedContentBackgroundColor).opacity(0.16)
+
+    // Accent
+    let primaryColor = Color.accentColor
+    let glowBlue = Color.clear
+    let glowPurple = Color.clear
+
+    // Shadow
+    let shadowColor = Color.black.opacity(0.18)
+
+    // Status
+    let statusSuccess = Color(nsColor: .systemGreen)
+    let statusError = Color(nsColor: .systemRed)
+    let statusWarning = Color(nsColor: .systemOrange)
+    let statusInfo = Color(nsColor: .systemBlue)
+
+    // Action
+    let deleteAction = Color(nsColor: .systemRed)
+
+    // Surface
+    let hoverOverlay = Color(nsColor: .selectedContentBackgroundColor).opacity(0.08)
+    let subtleBorder = Color(nsColor: .separatorColor).opacity(0.7)
+    let surfaceOverlay = Color(nsColor: .controlBackgroundColor)
 }

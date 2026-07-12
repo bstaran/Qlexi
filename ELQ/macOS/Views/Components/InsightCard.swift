@@ -14,29 +14,18 @@ struct InsightCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 12))
-                    .foregroundColor(iconColor)
-                Text(title)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(iconColor)
-            }
+            Label(title, systemImage: icon)
+                .font(AppTypography.control)
+                .foregroundStyle(iconColor)
 
             Text(content)
-                .font(.system(size: 11))
-                .foregroundColor(theme.textSecondary)
-                .lineLimit(6)
-                .lineSpacing(2)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.textPrimary)
+                .textSelection(.enabled)
         }
-        .padding(12)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.buttonSecondaryBackground.opacity(0.3))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.small)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
-        .cornerRadius(GlassRadius.small)
     }
 }
 
@@ -44,7 +33,7 @@ struct InsightCard: View {
     VStack(spacing: 12) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: Color(red: 38/255, green: 140/255, blue: 242/255),
+            iconColor: .accentColor,
             title: "Grammar Tip",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
@@ -58,7 +47,7 @@ struct InsightCard: View {
     }
     .padding()
     .frame(width: 220)
-    .background(Color(red: 16/255, green: 25/255, blue: 34/255))
+    .background(Color(nsColor: .windowBackgroundColor))
     .withTheme()
     .preferredColorScheme(.dark)
 }
@@ -67,7 +56,7 @@ struct InsightCard: View {
     VStack(spacing: 12) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: Color(red: 38/255, green: 140/255, blue: 242/255),
+            iconColor: .accentColor,
             title: "Grammar Tip",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
@@ -81,7 +70,7 @@ struct InsightCard: View {
     }
     .padding()
     .frame(width: 220)
-    .background(Color(red: 248/255, green: 250/255, blue: 252/255))
+    .background(Color(nsColor: .windowBackgroundColor))
     .withTheme()
     .preferredColorScheme(.light)
 }

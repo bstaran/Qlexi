@@ -5,7 +5,6 @@
 //  Extracted from MainPopoverView.swift
 //
 
-import AVFoundation
 import AppKit
 import SwiftUI
 
@@ -24,203 +23,60 @@ struct OutputPaneView: View {
     let targetLanguage: String
 
     @State private var ttsService = TTSService.shared
-    @State private var isHoveringOutput = false
     @State private var lookupTask: Task<Void, Never>?
+    @State private var feedbackTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    originalTextSection
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Translation")
+                .font(AppTypography.sectionTitle)
+                .foregroundStyle(theme.textPrimary)
 
-                    translationResultSection
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    TranslationResultSectionView(
+                        isStreaming: viewModel.isStreaming,
+                        streamingText: viewModel.streamingText,
+                        lastTranslationText: viewModel.lastTranslationText,
+                        isLoading: viewModel.isLoading,
+                        errorMessage: viewModel.errorMessage,
+                        onCancel: { viewModel.cancelRequest() }
+                    )
+
+                    OriginalTextSectionView(
+                        originalText: viewModel.lastOriginalText,
+                        hasTranslation: viewModel.lastTranslationText != nil,
+                        savedWords: vocabularyViewModel.savedWordTexts,
+                        selectedWord: selectedWordForSave,
+                        selectedWordMeaning: selectedWordMeaning,
+                        isLookingUpWord: isLookingUpWord,
+                        isAddingWord: isAddingWord,
+                        addedWordFeedback: addedWordFeedback,
+                        isPlayingOriginal: isPlayingOriginal,
+                        sourceLanguage: sourceLanguage,
+                        onSpeakOriginal: speakOriginal,
+                        onWordTap: handleWordSelection,
+                        onSaveWord: handleWordSave,
+                        onOpenVocabulary: openVocabulary
+                    )
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
             }
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            statusBar
-                .padding(.top, 8)
+            Divider()
+
+            OutputStatusBarView(
+                aiProviderDisplayName: aiProviderDisplayName,
+                hasTranslation: viewModel.lastTranslationText != nil,
+                isPlayingTranslation: isPlayingTranslation,
+                onCopy: copyTranslation,
+                onSpeakTranslation: speakTranslation
+            )
         }
         .padding(compactMode ? 10 : 16)
-        .onHover { isHoveringOutput = $0 }
-    }
-
-    // MARK: - Original Text Section
-
-    @ViewBuilder
-    private var originalTextSection: some View {
-        if let originalText = viewModel.lastOriginalText,
-           viewModel.lastTranslationText != nil {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("ORIGINAL")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundColor(theme.textTertiary)
-                        .tracking(1.5)
-
-                    Button(action: {
-                        if isPlayingOriginal {
-                            ttsService.stop()
-                        } else {
-                            ttsService.speak(text: originalText, languageCode: sourceLanguage)
-                        }
-                    }) {
-                        Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
-                            .font(.system(size: 10))
-                            .foregroundColor(theme.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(isPlayingOriginal ? "Stop" : "Speak Original")
-                }
-
-                WordTokenizedView(
-                    text: originalText,
-                    savedWords: vocabularyViewModel.savedWordTexts,
-                    selectedWord: selectedWordForSave,
-                    onWordTap: { word in
-                        handleWordSelection(word)
-                    }
-                )
-
-                if let word = selectedWordForSave {
-                    WordMeaningPanelView(
-                        word: word,
-                        selectedWordMeaning: selectedWordMeaning,
-                        isLookingUpWord: isLookingUpWord,
-                        isAddingWord: isAddingWord,
-                        isSavedWord: vocabularyViewModel.savedWordTexts.contains(word.lowercased()),
-                        sourceLanguage: sourceLanguage,
-                        onSave: { handleWordSave(word) },
-                        onOpenVocab: {
-                            vocabularyViewModel.searchText = word
-                            selectedTab = .vocabulary
-                        }
-                    )
-                }
-
-                if let feedback = addedWordFeedback {
-                    HStack(spacing: 4) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(theme.statusSuccess)
-                        Text(feedback)
-                            .font(.system(size: 10))
-                            .foregroundColor(theme.textSecondary)
-                    }
-                    .transition(.opacity)
-                }
-
-                Rectangle()
-                    .fill(theme.dividerColor)
-                    .frame(height: 1)
-                    .padding(.vertical, 4)
-            }
-        }
-    }
-
-    // MARK: - Translation Result Section
-
-    @ViewBuilder
-    private var translationResultSection: some View {
-        if viewModel.isStreaming {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(viewModel.streamingText)
-                    .font(.system(size: 15))
-                    .foregroundColor(theme.primaryColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .scaleEffect(0.5)
-                        .tint(theme.primaryColor)
-
-                    Button(action: { viewModel.cancelRequest() }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "stop.circle")
-                                .font(.system(size: 11))
-                            Text("Stop")
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundColor(theme.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        } else if let lastTranslationText = viewModel.lastTranslationText {
-            Text(lastTranslationText)
-                .font(.system(size: 15))
-                .foregroundColor(theme.primaryColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-        } else if viewModel.isLoading {
-            HStack {
-                ProgressView()
-                    .scaleEffect(0.7)
-                    .tint(theme.primaryColor)
-                Text("Translating...")
-                    .font(.system(size: 13))
-                    .foregroundColor(theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else if let errorMessage = viewModel.errorMessage {
-            Text(errorMessage)
-                .font(.system(size: 13))
-                .foregroundColor(theme.statusError)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            Text("Translation will appear here...")
-                .font(.system(size: 15))
-                .foregroundColor(theme.textPlaceholder)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    // MARK: - Status Bar
-
-    private var statusBar: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(theme.statusSuccess.opacity(0.5))
-                .frame(width: 6, height: 6)
-            Text("ACCURATE \u{2022} \(aiProviderDisplayName)")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(theme.textTertiary)
-                .tracking(-0.3)
-
-            Spacer()
-
-            if viewModel.lastTranslationText != nil {
-                HStack(spacing: 8) {
-                    Button(action: copyTranslation) {
-                        Image(systemName: "doc.on.doc")
-                            .font(.system(size: 14))
-                            .foregroundColor(theme.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Copy")
-
-                    Button(action: {
-                        if isPlayingTranslation {
-                            ttsService.stop()
-                        } else if let text = viewModel.lastTranslationText {
-                            ttsService.speak(text: text, languageCode: targetLanguage)
-                        }
-                    }) {
-                        Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
-                            .font(.system(size: 14))
-                            .foregroundColor(theme.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(isPlayingTranslation ? "Stop" : "Speak")
-                }
-                .opacity(isHoveringOutput ? 1 : 0.5)
-                .animation(.easeInOut(duration: 0.15), value: isHoveringOutput)
-            }
-        }
+        .onDisappear(perform: cancelTransientWork)
     }
 
     // MARK: - Computed Properties
@@ -236,15 +92,38 @@ struct OutputPaneView: View {
     private var aiProviderDisplayName: String {
         let providerString = UserDefaults.standard.string(forKey: "apiProvider") ?? AIProvider.claude.rawValue
         let provider = AIProvider(rawValue: providerString) ?? .claude
-        return provider.displayName.uppercased()
+        return provider.displayName
     }
 
     // MARK: - Actions
+
+    private func speakOriginal() {
+        guard let originalText = viewModel.lastOriginalText else { return }
+
+        if isPlayingOriginal {
+            ttsService.stop()
+        } else {
+            ttsService.speak(text: originalText, languageCode: sourceLanguage)
+        }
+    }
+
+    private func speakTranslation() {
+        if isPlayingTranslation {
+            ttsService.stop()
+        } else if let text = viewModel.lastTranslationText {
+            ttsService.speak(text: text, languageCode: targetLanguage)
+        }
+    }
 
     private func copyTranslation() {
         guard let text = viewModel.lastTranslationText else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    private func openVocabulary(_ word: String) {
+        vocabularyViewModel.searchText = word
+        selectedTab = .vocabulary
     }
 
     private func handleWordSelection(_ word: String) {
@@ -337,6 +216,15 @@ struct OutputPaneView: View {
 
     // MARK: - Helpers
 
+    private func cancelTransientWork() {
+        lookupTask?.cancel()
+        lookupTask = nil
+        feedbackTask?.cancel()
+        feedbackTask = nil
+        isLookingUpWord = false
+        addedWordFeedback = nil
+    }
+
     private func composeMeaningText(_ info: WordMeaningInfo?) -> String {
         guard let info else { return "" }
         var parts = [info.meaning]
@@ -350,11 +238,14 @@ struct OutputPaneView: View {
     }
 
     private func clearFeedbackAfterDelay() {
-        Task {
+        feedbackTask?.cancel()
+        feedbackTask = Task {
             try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
             withAnimation {
                 addedWordFeedback = nil
             }
+            feedbackTask = nil
         }
     }
 }

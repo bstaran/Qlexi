@@ -3,7 +3,6 @@ import Cocoa
 // MARK: - Menu Setup & Actions
 
 extension AppDelegate {
-
     // MARK: - Menu Setup
 
     func setupMenu() {
@@ -88,8 +87,8 @@ extension AppDelegate {
     }
 
     @objc func openSettings() {
-        openMainWindow()
-        mainWindowCoordinator.requestSwitchTab(.settings)
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
     }
 
     @objc func quitApp() {

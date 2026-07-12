@@ -21,32 +21,25 @@ struct TranslationFooterView: View {
             Spacer()
 
             if isStreaming {
-                Button(action: { onCancel?() }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "stop.circle.fill")
-                            .font(.system(size: 14))
-                        Text("Stop")
-                            .font(.system(size: 13, weight: .bold))
+                Button(
+                    action: { onCancel?() },
+                    label: {
+                        Label("Stop", systemImage: "stop.circle.fill")
+                            .font(.system(size: 13, weight: .semibold))
                     }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                }
-                .buttonStyle(GlassPrimaryButtonStyle(isDisabled: false))
+                )
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(theme.statusError)
                 .help("Stop streaming")
             } else {
                 Button(action: onTranslate) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 14))
-                        Text("Translate")
-                            .font(.system(size: 13, weight: .bold))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    Label("Translate", systemImage: "sparkles")
+                        .font(.system(size: 13, weight: .semibold))
                 }
-                .buttonStyle(GlassPrimaryButtonStyle(isDisabled: inputText.isEmpty || isLoading))
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(theme.primaryColor)
                 .disabled(inputText.isEmpty || isLoading)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Translate (Cmd+Return)")
@@ -64,7 +57,7 @@ struct TranslationFooterView: View {
     TranslationFooterView(
         inputText: "Hello, world!",
         isLoading: false,
-        onTranslate: {}
+        onTranslate: previewTranslationAction
     )
     .frame(width: 360, height: 60)
     .withTheme()
@@ -75,9 +68,11 @@ struct TranslationFooterView: View {
     TranslationFooterView(
         inputText: "Hello, world!",
         isLoading: false,
-        onTranslate: {}
+        onTranslate: previewTranslationAction
     )
     .frame(width: 360, height: 60)
     .withTheme()
     .preferredColorScheme(.light)
 }
+
+private func previewTranslationAction() {}

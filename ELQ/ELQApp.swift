@@ -20,5 +20,10 @@ struct ELQApp: App {
         .windowResizability(.contentSize)
         .defaultSize(width: 0, height: 0)
         .windowStyle(.hiddenTitleBar)
+
+        Settings {
+            SettingsView()
+                .withTheme()
+        }
     }
 }

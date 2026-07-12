@@ -21,48 +21,95 @@ struct WordTokenizedView: View {
     // MARK: - Body
 
     var body: some View {
-        FlowLayout(spacing: 4) {
-            ForEach(Array(tokenize(text).enumerated()), id: \.offset) { index, token in
-                wordButton(token, index: index)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(Self.lines(in: text).enumerated()), id: \.offset) { lineIndex, line in
+                FlowLayout(spacing: 4) {
+                    if line.isEmpty {
+                        Text(" ")
+                            .font(AppTypography.supporting)
+                            .accessibilityHidden(true)
+                    } else {
+                        ForEach(Array(tokens(in: line).enumerated()), id: \.offset) { tokenIndex, token in
+                            tokenView(token, id: "\(lineIndex)_\(tokenIndex)")
+                        }
+                    }
+                }
             }
         }
         .animation(.easeInOut(duration: 0.2), value: selectedWord)
     }
 
-    // MARK: - Word Button
+    // MARK: - Token Views
 
-    private func wordButton(_ word: String, index: Int) -> some View {
+    @ViewBuilder
+    private func tokenView(_ word: String, id: String) -> some View {
         let cleanWord = word.trimmingCharacters(in: .punctuationCharacters)
+
+        if word.isEmpty || cleanWord.isEmpty {
+            Text(word.isEmpty ? " " : word)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.textSecondary)
+                .accessibilityHidden(word.isEmpty)
+        } else {
+            wordButton(word, cleanWord: cleanWord, id: id)
+        }
+    }
+
+    private func wordButton(_ word: String, cleanWord: String, id: String) -> some View {
         let isSaved = savedWords.contains(cleanWord.lowercased())
         let isSelected = selectedWord == cleanWord
-        let isHovered = hoveredWord == "\(word)_\(index)"
+        let isHovered = hoveredWord == id
 
-        return Text(word)
-            .font(.system(size: 13))
-            .foregroundColor(theme.textSecondary)
-            .underline(isSaved, color: theme.primaryColor.opacity(0.6))
-        .padding(.vertical, 1)
-        .padding(.horizontal, isSelected ? 4 : 0)
-        .background(
-            RoundedRectangle(cornerRadius: 4)
-                .fill(
-                    isSelected ? theme.primaryColor.opacity(0.2) :
-                    isHovered ? theme.primaryColor.opacity(0.15) :
-                    Color.clear
-                )
-        )
-        .onHover { hovering in
-            hoveredWord = hovering ? "\(word)_\(index)" : nil
-        }
-        .onTapGesture {
+        return Button {
             onWordTap(cleanWord)
+        } label: {
+            Text(word)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.textSecondary)
+                .underline(isSaved, color: theme.primaryColor.opacity(0.6))
+                .padding(.vertical, 1)
+                .padding(.horizontal, isSelected ? 4 : 0)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(
+                            isSelected ? theme.primaryColor.opacity(0.2) :
+                            isHovered ? theme.primaryColor.opacity(0.15) :
+                            Color.clear
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            hoveredWord = hovering ? id : nil
+        }
+        .accessibilityLabel(cleanWord)
+        .accessibilityValue(Self.accessibilityValue(isSaved: isSaved, isSelected: isSelected))
+        .accessibilityHint("Look up word")
+    }
+
+    // MARK: - Accessibility
+
+    internal static func accessibilityValue(isSaved: Bool, isSelected: Bool) -> String {
+        switch (isSaved, isSelected) {
+        case (true, true):
+            "Saved, Selected"
+        case (true, false):
+            "Saved"
+        case (false, true):
+            "Selected"
+        case (false, false):
+            "Not saved"
         }
     }
 
     // MARK: - Tokenization
 
-    private func tokenize(_ text: String) -> [String] {
-        text.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+    internal static func lines(in text: String) -> [String] {
+        text.components(separatedBy: .newlines)
+    }
+
+    private func tokens(in line: String) -> [String] {
+        line.components(separatedBy: .whitespaces)
     }
 }
 

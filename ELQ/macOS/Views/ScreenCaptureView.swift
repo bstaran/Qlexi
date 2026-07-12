@@ -121,7 +121,7 @@ class ScreenCaptureOverlayView: NSView {
             // 점선 테두리 (내부)
             let dashPattern: [CGFloat] = [5, 3]
             context.setLineDash(phase: 0, lengths: dashPattern)
-            context.setStrokeColor(NSColor.systemBlue.cgColor)
+            context.setStrokeColor(NSColor.controlAccentColor.cgColor)
             context.setLineWidth(1.0)
             context.stroke(selectionRect.insetBy(dx: 1, dy: 1))
 
