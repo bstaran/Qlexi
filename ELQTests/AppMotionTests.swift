@@ -40,4 +40,52 @@ final class AppMotionTests: XCTestCase {
     func testWordTokenPaddingDoesNotChangeWithSelection() {
         XCTAssertEqual(WordTokenizedView.tokenHorizontalPadding, 4)
     }
+
+    func testTranslationResultPhasePreservesExistingPriority() {
+        XCTAssertEqual(
+            TranslationResultPhase.resolve(
+                isStreaming: true,
+                hasResult: true,
+                isLoading: true,
+                hasError: true
+            ),
+            .streaming
+        )
+        XCTAssertEqual(
+            TranslationResultPhase.resolve(
+                isStreaming: false,
+                hasResult: true,
+                isLoading: true,
+                hasError: true
+            ),
+            .result
+        )
+        XCTAssertEqual(
+            TranslationResultPhase.resolve(
+                isStreaming: false,
+                hasResult: false,
+                isLoading: true,
+                hasError: true
+            ),
+            .loading
+        )
+        XCTAssertEqual(
+            TranslationResultPhase.resolve(
+                isStreaming: false,
+                hasResult: false,
+                isLoading: false,
+                hasError: true
+            ),
+            .error
+        )
+        XCTAssertEqual(
+            TranslationResultPhase.resolve(
+                isStreaming: false,
+                hasResult: false,
+                isLoading: false,
+                hasError: false
+            ),
+            .ready
+        )
+    }
 }

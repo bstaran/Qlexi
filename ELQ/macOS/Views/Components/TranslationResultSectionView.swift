@@ -5,6 +5,27 @@
 
 import SwiftUI
 
+internal enum TranslationResultPhase: Equatable {
+    case streaming
+    case result
+    case loading
+    case error
+    case ready
+
+    internal static func resolve(
+        isStreaming: Bool,
+        hasResult: Bool,
+        isLoading: Bool,
+        hasError: Bool
+    ) -> TranslationResultPhase {
+        if isStreaming { return .streaming }
+        if hasResult { return .result }
+        if isLoading { return .loading }
+        if hasError { return .error }
+        return .ready
+    }
+}
+
 struct TranslationResultSectionView: View {
     @Environment(\.theme) private var theme
     let isStreaming: Bool
@@ -14,28 +35,48 @@ struct TranslationResultSectionView: View {
     let errorMessage: String?
     var onCancel: () -> Void
 
+    private var phase: TranslationResultPhase {
+        TranslationResultPhase.resolve(
+            isStreaming: isStreaming,
+            hasResult: lastTranslationText != nil,
+            isLoading: isLoading,
+            hasError: errorMessage != nil
+        )
+    }
+
+    @ViewBuilder
     var body: some View {
-        if isStreaming {
+        switch phase {
+        case .streaming:
             streamingSection
-        } else if let lastTranslationText {
-            Text(lastTranslationText)
-                .font(AppTypography.body)
-                .foregroundStyle(theme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-        } else if isLoading {
+                .transition(AppMotion.opacityTransition)
+        case .result:
+            if let lastTranslationText {
+                Text(lastTranslationText)
+                    .font(AppTypography.body)
+                    .foregroundStyle(theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .transition(AppMotion.opacityTransition)
+            }
+        case .loading:
             loadingSection
-        } else if let errorMessage {
-            Label(errorMessage, systemImage: "exclamationmark.triangle")
-                .font(AppTypography.supporting)
-                .foregroundStyle(theme.statusError)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
+                .transition(AppMotion.opacityTransition)
+        case .error:
+            if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.triangle")
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(theme.statusError)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(AppMotion.opacityTransition)
+            }
+        case .ready:
             ContentUnavailableView(
                 "Ready to Translate",
                 systemImage: "text.bubble"
             )
             .frame(maxWidth: .infinity, minHeight: 160)
+            .transition(AppMotion.opacityTransition)
         }
     }
 
