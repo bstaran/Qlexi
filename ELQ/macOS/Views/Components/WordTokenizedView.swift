@@ -18,6 +18,8 @@ struct WordTokenizedView: View {
 
     @State private var hoveredWord: String?
 
+    internal static let tokenHorizontalPadding: CGFloat = 4
+
     // MARK: - Body
 
     var body: some View {
@@ -36,7 +38,6 @@ struct WordTokenizedView: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: selectedWord)
     }
 
     // MARK: - Token Views
@@ -68,7 +69,7 @@ struct WordTokenizedView: View {
                 .foregroundStyle(theme.textSecondary)
                 .underline(isSaved, color: theme.primaryColor.opacity(0.6))
                 .padding(.vertical, 1)
-                .padding(.horizontal, isSelected ? 4 : 0)
+                .padding(.horizontal, Self.tokenHorizontalPadding)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
                         .fill(
@@ -76,6 +77,7 @@ struct WordTokenizedView: View {
                             isHovered ? theme.primaryColor.opacity(0.15) :
                             Color.clear
                         )
+                        .animation(AppMotion.feedbackAnimation, value: isSelected)
                 )
         }
         .buttonStyle(.plain)
@@ -183,9 +185,8 @@ struct FlowLayout: Layout {
     WordTokenizedView(
         text: "The quick brown fox jumps over the lazy dog",
         savedWords: ["quick", "lazy"],
-        selectedWord: "fox",
-        onWordTap: { _ in }
-    )
+        selectedWord: "fox"
+    ) { _ in }
     .frame(width: 300, height: 100)
     .withTheme()
     .preferredColorScheme(.dark)
@@ -195,9 +196,8 @@ struct FlowLayout: Layout {
     WordTokenizedView(
         text: "The quick brown fox jumps over the lazy dog",
         savedWords: ["quick", "lazy"],
-        selectedWord: "fox",
-        onWordTap: { _ in }
-    )
+        selectedWord: "fox"
+    ) { _ in }
     .frame(width: 300, height: 100)
     .withTheme()
     .preferredColorScheme(.light)

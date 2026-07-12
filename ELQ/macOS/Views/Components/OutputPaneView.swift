@@ -39,9 +39,10 @@ struct OutputPaneView: View {
                         streamingText: viewModel.streamingText,
                         lastTranslationText: viewModel.lastTranslationText,
                         isLoading: viewModel.isLoading,
-                        errorMessage: viewModel.errorMessage,
-                        onCancel: { viewModel.cancelRequest() }
-                    )
+                        errorMessage: viewModel.errorMessage
+                    ) {
+                        viewModel.cancelRequest()
+                    }
 
                     OriginalTextSectionView(
                         originalText: viewModel.lastOriginalText,
@@ -129,20 +130,17 @@ struct OutputPaneView: View {
     private func handleWordSelection(_ word: String) {
         guard !word.isEmpty else { return }
 
-        withAnimation(.easeInOut(duration: 0.2)) {
-            if selectedWordForSave == word {
-                lookupTask?.cancel()
-                lookupTask = nil
-                selectedWordForSave = nil
-                selectedWordMeaning = nil
-                isLookingUpWord = false
-                return
-            }
-
-            selectedWordForSave = word
+        if selectedWordForSave == word {
+            lookupTask?.cancel()
+            lookupTask = nil
+            selectedWordForSave = nil
             selectedWordMeaning = nil
+            isLookingUpWord = false
+            return
         }
 
+        selectedWordForSave = word
+        selectedWordMeaning = nil
         lookupWordMeaning(word)
     }
 
@@ -156,25 +154,18 @@ struct OutputPaneView: View {
             do {
                 let meaning = try await viewModel.lookupWordMeaning(word: word, sentence: originalText)
                 guard !Task.isCancelled else { return }
-                guard selectedWordForSave == word else { return }
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    selectedWordMeaning = meaning
-                }
+                completeWordLookup(meaning, for: word)
             } catch {
                 guard !Task.isCancelled else { return }
-                guard selectedWordForSave == word else { return }
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    selectedWordMeaning = WordMeaningInfo(
+                completeWordLookup(
+                    WordMeaningInfo(
                         meaning: "Failed to look up meaning",
                         usage: "",
                         forms: nil,
                         baseForm: nil
-                    )
-                }
-            }
-            guard !Task.isCancelled else { return }
-            if selectedWordForSave == word {
-                isLookingUpWord = false
+                    ),
+                    for: word
+                )
             }
         }
     }
@@ -203,11 +194,9 @@ struct OutputPaneView: View {
 
             await vocabularyViewModel.addWord(vocabularyWord)
 
-            withAnimation(.easeInOut(duration: 0.2)) {
-                selectedWordForSave = nil
-                selectedWordMeaning = nil
-                addedWordFeedback = "'\(word)' saved"
-            }
+            selectedWordForSave = nil
+            selectedWordMeaning = nil
+            addedWordFeedback = "'\(word)' saved"
 
             isAddingWord = false
             clearFeedbackAfterDelay()
@@ -237,14 +226,18 @@ struct OutputPaneView: View {
         return parts.joined(separator: " / ")
     }
 
+    private func completeWordLookup(_ meaning: WordMeaningInfo, for word: String) {
+        guard selectedWordForSave == word else { return }
+        selectedWordMeaning = meaning
+        isLookingUpWord = false
+    }
+
     private func clearFeedbackAfterDelay() {
         feedbackTask?.cancel()
         feedbackTask = Task {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }
-            withAnimation {
-                addedWordFeedback = nil
-            }
+            addedWordFeedback = nil
             feedbackTask = nil
         }
     }

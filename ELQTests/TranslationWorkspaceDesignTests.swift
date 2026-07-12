@@ -2,6 +2,7 @@
 import SwiftUI
 import XCTest
 
+// swiftlint:disable:next type_body_length
 final class TranslationWorkspaceDesignTests: XCTestCase {
     func testMainShellRemovesTabDependentTitlebarGeometry() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
@@ -264,6 +265,27 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains(".accessibilityHint(\"Look up word\")"))
         XCTAssertTrue(source.contains(".accessibilityValue("))
         XCTAssertFalse(source.contains(".onTapGesture"))
+    }
+
+    func testWordMotionDoesNotAnimateTheWholeFlowLayout() throws {
+        let tokens = try sourceContents(
+            at: "ELQ/macOS/Views/Components/WordTokenizedView.swift"
+        )
+        let output = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
+        )
+        let meaning = try sourceContents(
+            at: "ELQ/macOS/Views/Components/WordMeaningPanelView.swift"
+        )
+
+        XCTAssertTrue(tokens.contains("tokenHorizontalPadding"))
+        XCTAssertFalse(tokens.contains("isSelected ? 4 : 0"))
+        XCTAssertFalse(tokens.contains("value: selectedWord"))
+        XCTAssertTrue(tokens.contains("AppMotion.feedbackAnimation"))
+        XCTAssertFalse(output.contains("withAnimation(.easeInOut"))
+        XCTAssertTrue(output.contains("completeWordLookup"))
+        XCTAssertTrue(meaning.contains("AppMotion.subtleTransition"))
+        XCTAssertTrue(meaning.contains("AppMotion.opacityTransition"))
     }
 
     func testWordTokenizationPreservesParagraphStructure() {

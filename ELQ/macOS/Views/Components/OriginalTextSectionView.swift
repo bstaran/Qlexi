@@ -86,6 +86,6 @@ struct OriginalTextSectionView: View {
                 .font(AppTypography.metadata)
                 .foregroundStyle(theme.textSecondary)
         }
-        .transition(.opacity)
+        .transition(AppMotion.opacityTransition)
     }
 }

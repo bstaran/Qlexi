@@ -9,6 +9,7 @@ import SwiftUI
 
 struct WordMeaningPanelView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     let word: String
     let selectedWordMeaning: WordMeaningInfo?
     let isLookingUpWord: Bool
@@ -27,9 +28,11 @@ struct WordMeaningPanelView: View {
             if isLookingUpWord {
                 loadingIndicator
                     .padding(.top, 8)
+                    .transition(AppMotion.opacityTransition)
             } else if let info = selectedWordMeaning {
                 meaningContent(info)
                     .padding(.top, 8)
+                    .transition(AppMotion.opacityTransition)
             }
         }
         .padding(10)
@@ -39,7 +42,12 @@ struct WordMeaningPanelView: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(theme.borderColor, lineWidth: 1)
         )
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .transition(
+            AppMotion.subtleTransition(
+                reduceMotion: accessibilityReduceMotion,
+                offset: 6
+            )
+        )
     }
 
     // MARK: - Header Row
@@ -52,18 +60,21 @@ struct WordMeaningPanelView: View {
                     .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
-                Button(action: {
-                    if ttsService.isSpeaking && ttsService.currentText == word {
-                        ttsService.stop()
-                    } else {
-                        ttsService.speakWord(word: word, languageCode: sourceLanguage)
+                Button(
+                    action: {
+                        if ttsService.isSpeaking && ttsService.currentText == word {
+                            ttsService.stop()
+                        } else {
+                            ttsService.speakWord(word: word, languageCode: sourceLanguage)
+                        }
+                    },
+                    label: {
+                        Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
+                              ? "stop.fill" : "speaker.wave.2")
+                            .font(AppTypography.control)
+                            .frame(width: 28, height: 28)
                     }
-                }) {
-                    Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
-                          ? "stop.fill" : "speaker.wave.2")
-                        .font(AppTypography.control)
-                        .frame(width: 28, height: 28)
-                }
+                )
                 .buttonStyle(.borderless)
                 .help("Pronounce \(word)")
                 .accessibilityLabel("Pronounce \(word)")
