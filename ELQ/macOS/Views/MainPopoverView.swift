@@ -10,6 +10,7 @@ import SwiftUI
 
 struct MainPopoverView: View {
     @Environment(\.theme) var theme
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State var viewModel = ChatViewModel()
     @State var inputText: String = ""
     @State var coordinator: MainWindowCoordinator
@@ -66,13 +67,16 @@ struct MainPopoverView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .animation(
+                AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
+                value: coordinator.isSidebarVisible
+            )
         }
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .background(theme.windowBackground)
         .overlay(windowBorder)
-        .animation(.easeInOut(duration: 0.2), value: coordinator.isSidebarVisible)
         .onExitCommand {
             NSApplication.shared.keyWindow?.close()
         }

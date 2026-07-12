@@ -18,6 +18,22 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(header.contains("topInset"))
     }
 
+    func testSidebarMotionIsScopedAndRespectsReduceMotion() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let normalized = source.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(source.contains("@Environment(\\.accessibilityReduceMotion)"))
+        XCTAssertTrue(
+            normalized.contains(
+                ".animation(AppMotion.sidebarAnimation(" +
+                    "reduceMotion:accessibilityReduceMotion)," +
+                    "value:coordinator.isSidebarVisible)"
+            )
+        )
+        XCTAssertFalse(source.contains(".easeInOut(duration: 0.2)"))
+        XCTAssertFalse(source.contains("value: selectedTab"))
+    }
+
     func testWorkspaceHeadersUseSystemSafeAreaWithoutManualTrafficLightInsets() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
