@@ -1,0 +1,39 @@
+@testable import ELQ
+import SwiftUI
+import XCTest
+
+final class AppMotionTests: XCTestCase {
+    func testMotionPoliciesUseApprovedEaseOutDurations() {
+        XCTAssertEqual(AppMotion.feedbackDuration, 0.12)
+        XCTAssertEqual(AppMotion.stateChangeDuration, 0.16)
+        XCTAssertEqual(AppMotion.sidebarDuration, 0.18)
+        XCTAssertEqual(
+            AppMotion.feedbackAnimation,
+            .easeOut(duration: AppMotion.feedbackDuration)
+        )
+        XCTAssertEqual(
+            AppMotion.stateChangeAnimation,
+            .easeOut(duration: AppMotion.stateChangeDuration)
+        )
+    }
+
+    func testSidebarMotionDisablesSpatialAnimationForReduceMotion() {
+        XCTAssertNil(AppMotion.sidebarAnimation(reduceMotion: true))
+        XCTAssertEqual(
+            AppMotion.sidebarAnimation(reduceMotion: false),
+            .easeOut(duration: AppMotion.sidebarDuration)
+        )
+    }
+
+    func testSubtlePresentationRemovesOffsetForReduceMotion() {
+        XCTAssertEqual(
+            AppMotion.subtleActivePresentation(reduceMotion: false, offset: 6),
+            .init(opacity: 0, offsetY: -6)
+        )
+        XCTAssertEqual(
+            AppMotion.subtleActivePresentation(reduceMotion: true, offset: 6),
+            .init(opacity: 0, offsetY: 0)
+        )
+        XCTAssertEqual(AppMotionPresentation.identity, .init(opacity: 1, offsetY: 0))
+    }
+}
