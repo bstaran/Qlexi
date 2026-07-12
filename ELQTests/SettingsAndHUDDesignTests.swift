@@ -1,0 +1,396 @@
+@testable import ELQ
+import XCTest
+
+final class SettingsAndHUDDesignTests: XCTestCase {
+    func testSettingsTabsUseNativeFormsAndSectionsWithoutCards() throws {
+        for path in [
+            "ELQ/macOS/Views/Settings/GeneralSettingsView.swift",
+            "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift",
+            "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        ] {
+            let source = try sourceContents(at: path)
+
+            XCTAssertTrue(source.contains("Form {"), path)
+            XCTAssertTrue(source.contains("Section"), path)
+            XCTAssertFalse(source.contains("SettingsCard"), path)
+        }
+    }
+
+    func testSettingsContainerLetsEachFormOwnScrolling() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsView.swift"
+        )
+
+        XCTAssertFalse(source.contains("ScrollView {"))
+        XCTAssertTrue(source.contains(".frame(width: 620, height: 600)"))
+        XCTAssertTrue(source.contains("case general"))
+        XCTAssertTrue(source.contains("case shortcuts"))
+        XCTAssertTrue(source.contains("case api"))
+        XCTAssertTrue(source.contains("GeneralSettingsView"))
+        XCTAssertTrue(source.contains("ShortcutsSettingsView"))
+        XCTAssertTrue(source.contains("APISettingsView"))
+    }
+
+    func testSettingsComponentsUseSemanticRowLabelsInsteadOfCustomCards() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsComponents.swift"
+        )
+
+        XCTAssertTrue(source.contains("struct SettingsRowLabel"))
+        XCTAssertTrue(source.contains("AppTypography.control"))
+        XCTAssertTrue(source.contains("AppTypography.supporting"))
+        XCTAssertTrue(source.contains(".foregroundStyle(.secondary)"))
+        XCTAssertFalse(source.contains("struct SettingsCard"))
+        XCTAssertFalse(source.contains("struct SidebarMenuItem"))
+    }
+
+    func testShortcutRecorderUsesAccessibleButtonAndCleansUpMonitor() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift"
+        )
+
+        XCTAssertTrue(source.contains("Button"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains(".accessibilityValue("))
+        XCTAssertTrue(source.contains(".accessibilityHint("))
+        XCTAssertTrue(source.contains(".onDisappear"))
+        XCTAssertFalse(source.contains(".onTapGesture"))
+    }
+
+    func testProviderSettingsUseNativeFieldsAndProminentSaveAction() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+
+        XCTAssertFalse(source.contains("SettingsCard"))
+        XCTAssertTrue(source.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("connectionTask?.cancel()"))
+    }
+
+    func testProviderSettingsClearSensitiveStateAcrossLifecycle() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+        let loadSettings = try sourceSlice(
+            source,
+            from: "private func loadSettings()",
+            to: "private func saveAndCheckConnection()"
+        )
+        let onDisappear = try sourceSlice(
+            source,
+            from: ".onDisappear {",
+            to: "// MARK: - API Key Field"
+        )
+
+        XCTAssertTrue(loadSettings.contains("showAPIKey = false"))
+        XCTAssertTrue(onDisappear.contains("connectionTask?.cancel()"))
+        XCTAssertTrue(onDisappear.contains("connectionTask = nil"))
+        XCTAssertTrue(onDisappear.contains("showAPIKey = false"))
+        XCTAssertTrue(onDisappear.contains("apiKey = \"\""))
+    }
+
+    func testProviderSettingsExposeSecureSaveFailureWithoutConnecting() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+        let saveAndCheck = try sourceSlice(
+            source,
+            from: "private func saveAndCheckConnection()",
+            to: "private func saveCurrentSettings()"
+        )
+        let saveCurrentSettings = try sourceSlice(
+            source,
+            from: "private func saveCurrentSettings()",
+            to: "private func connectCurrentAIProvider()"
+        )
+
+        XCTAssertTrue(saveAndCheck.contains("guard saveCurrentSettings() else { return }"))
+        XCTAssertTrue(saveAndCheck.contains("connectCurrentAIProvider()"))
+        XCTAssertTrue(saveCurrentSettings.contains("switch ProviderSettingsStore.setApiKey"))
+        XCTAssertTrue(saveCurrentSettings.contains("case .failure"))
+        XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsStore.setConnected(false"))
+        XCTAssertTrue(saveCurrentSettings.contains("connectionState = .failed"))
+        XCTAssertTrue(saveCurrentSettings.contains("connectionMessage ="))
+        XCTAssertTrue(saveCurrentSettings.contains("onSettingsChanged()"))
+        XCTAssertTrue(saveCurrentSettings.contains("return false"))
+    }
+
+    func testGeneralSettingsPreserveQuickAccessAndStorageContracts() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift"
+        )
+
+        for key in [
+            "launchAtLogin",
+            "showInMenuBar",
+            "enableStreaming",
+            "autoTranslateClipboard",
+            "directTranslationDisplayMode",
+            "directTranslationAutoDismissEnabled",
+            "directTranslationAutoDismissDelay",
+            "directPrimaryLanguage",
+            "directSecondaryLanguage"
+        ] {
+            XCTAssertTrue(source.contains("@AppStorage(\"\(key)\")"), key)
+        }
+
+        XCTAssertTrue(source.contains("Quick Access Display"))
+        XCTAssertTrue(source.contains("isFloatingHUDMode"))
+        XCTAssertTrue(source.contains(".disabled(!isFloatingHUDMode)"))
+        XCTAssertTrue(
+            source.contains(".disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)")
+        )
+    }
+
+    func testLaunchAtLoginFailureRollsBackAndShowsDismissibleError() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift"
+        )
+        let updateMethod = try sourceSlice(
+            source,
+            from: "private func setLaunchAtLogin",
+            to: "private var quickAccessDescription"
+        )
+
+        XCTAssertTrue(source.contains("@State private var launchAtLoginError: String?"))
+        XCTAssertTrue(source.contains("@State private var isRevertingLaunchAtLogin = false"))
+        XCTAssertTrue(source.contains(".onChange(of: launchAtLogin) { oldValue, newValue in"))
+        XCTAssertTrue(source.contains("setLaunchAtLogin(enabled: newValue, previousValue: oldValue)"))
+        XCTAssertTrue(updateMethod.contains("guard isRevertingLaunchAtLogin == false else"))
+        XCTAssertTrue(updateMethod.contains("isRevertingLaunchAtLogin = true"))
+        XCTAssertTrue(updateMethod.contains("launchAtLogin = previousValue"))
+        XCTAssertTrue(updateMethod.contains("launchAtLoginError ="))
+        XCTAssertTrue(source.contains("if let launchAtLoginError"))
+        XCTAssertTrue(source.contains("Label"))
+        XCTAssertTrue(source.contains("launchAtLoginError = nil"))
+        XCTAssertTrue(source.contains("Dismiss launch at login error"))
+    }
+
+    func testAPISettingsPreserveProviderSelectionAndStorageContracts() throws {
+        let apiSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        )
+        let fieldsSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+
+        XCTAssertTrue(apiSource.contains("@AppStorage(\"apiProvider\")"))
+        XCTAssertTrue(apiSource.contains("AIProvider.settingsSelectableProviders"))
+        XCTAssertTrue(apiSource.contains("ProviderSettingsStore.isConnected"))
+        XCTAssertTrue(apiSource.contains("ensureSelectableProvider()"))
+
+        for apiName in [
+            "ProviderSettingsStore.migrateLegacySettingsIfNeeded",
+            "ProviderSettingsStore.apiKey",
+            "ProviderSettingsStore.modelName",
+            "ProviderSettingsStore.customBaseURL",
+            "ProviderSettingsStore.setConnected",
+            "ProviderSettingsStore.setModelName",
+            "ProviderSettingsStore.setApiKey",
+            "ProviderSettingsStore.setCustomBaseURL"
+        ] {
+            XCTAssertTrue(fieldsSource.contains(apiName), apiName)
+        }
+    }
+
+    func testProviderApiKeyReadDoesNotFallbackToUserDefaults() throws {
+        let source = try sourceContents(
+            at: "ELQ/Shared/Models/ProviderSettingsStore.swift"
+        )
+        let apiKeyRead = try sourceSlice(
+            source,
+            from: "static func apiKey(",
+            to: "@discardableResult"
+        )
+
+        XCTAssertTrue(apiKeyRead.contains("keychain: any KeychainStoring"))
+        XCTAssertTrue(apiKeyRead.contains("keychain.load"))
+        XCTAssertFalse(apiKeyRead.contains("UserDefaults"))
+        XCTAssertFalse(apiKeyRead.contains("legacyKey"))
+        XCTAssertFalse(apiKeyRead.contains("value(for:"))
+    }
+
+    func testDirectTranslationLayoutDefinesReadableHUDMetrics() {
+        XCTAssertEqual(DirectTranslationLayout.width, 320)
+        XCTAssertEqual(DirectTranslationLayout.minimumHeight, 96)
+        XCTAssertEqual(DirectTranslationLayout.maximumHeight, 340)
+        XCTAssertEqual(DirectTranslationLayout.actionSize, 28)
+    }
+
+    func testDirectTranslationHUDUsesSharedReadableLayoutAndSemanticStyling() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+
+        XCTAssertTrue(source.contains(".frame(width: DirectTranslationLayout.width)"))
+        XCTAssertTrue(source.contains("minHeight: DirectTranslationLayout.minimumHeight"))
+        XCTAssertTrue(source.contains("maxHeight: DirectTranslationLayout.maximumHeight"))
+        XCTAssertTrue(source.contains("width: DirectTranslationLayout.actionSize"))
+        XCTAssertTrue(source.contains("height: DirectTranslationLayout.actionSize"))
+        XCTAssertTrue(source.contains("AppTypography.body"))
+        XCTAssertTrue(source.contains("AppTypography.supporting"))
+        XCTAssertTrue(source.contains("theme.textPrimary"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertFalse(source.contains(".foregroundColor(theme.primaryColor)"))
+    }
+
+    func testDirectTranslationHUDPinButtonTogglesAndReportsState() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+        let pinButton = try sourceSlice(
+            source,
+            from: "if allowsPin {",
+            to: "if showResultActions"
+        )
+
+        XCTAssertTrue(source.contains("@State private var isPinned = false"))
+        XCTAssertTrue(source.contains("var onPinChange: (Bool) -> Void"))
+        XCTAssertFalse(source.contains("var onPin: () -> Void"))
+        XCTAssertTrue(pinButton.contains("icon: isPinned ? \"pin.fill\" : \"pin\""))
+        XCTAssertTrue(pinButton.contains("help: isPinned ? \"Unpin\" : \"Keep open\""))
+
+        let toggleIndex = try XCTUnwrap(pinButton.range(of: "isPinned.toggle()")?.lowerBound)
+        let callbackIndex = try XCTUnwrap(pinButton.range(of: "onPinChange(isPinned)")?.lowerBound)
+        XCTAssertLessThan(toggleIndex, callbackIndex)
+    }
+
+    func testDirectTranslationPanelAppliesMeasuredHUDBoundsWithoutChangingDismissPolicy() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
+        )
+        let createPanel = try sourceSlice(
+            source,
+            from: "private func createPanel(",
+            to: "private func positionNearCursor"
+        )
+        let positionPanel = try sourceSlice(
+            source,
+            from: "private func positionNearCursor",
+            to: "private func updatePanelFrame"
+        )
+        let updatePanel = try sourceSlice(
+            source,
+            from: "private func updatePanelFrame(",
+            to: "private func setupDismissMonitors"
+        )
+        let dismissMonitors = try sourceSlice(
+            source,
+            from: "private func setupDismissMonitors",
+            to: "private func isScreenPointOutsidePanel"
+        )
+
+        XCTAssertTrue(createPanel.contains("onContentSizeChange:"))
+        XCTAssertTrue(createPanel.contains("updatePanelFrame("))
+        XCTAssertTrue(createPanel.contains("measuredPanelHeight: size.height"))
+        XCTAssertTrue(positionPanel.contains("panelAnchorLocation = NSEvent.mouseLocation"))
+        XCTAssertTrue(positionPanel.contains("updatePanelFrame("))
+        XCTAssertTrue(updatePanel.contains("DirectTranslationPanelLayout.resolvedPanelHeight"))
+        XCTAssertTrue(updatePanel.contains("panel.setContentSize"))
+        XCTAssertTrue(updatePanel.contains("DirectTranslationPanelLayout.frame("))
+        XCTAssertTrue(updatePanel.contains("panel.setFrame(frame, display: true)"))
+
+        XCTAssertTrue(source.contains("panel.level = .screenSaver"))
+        XCTAssertTrue(source.contains("panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]"))
+        XCTAssertTrue(dismissMonitors.contains("NSEvent.addGlobalMonitorForEvents"))
+        XCTAssertTrue(dismissMonitors.contains("NSEvent.addLocalMonitorForEvents"))
+        XCTAssertTrue(dismissMonitors.contains("NSWorkspace.didActivateApplicationNotification"))
+        XCTAssertTrue(source.contains("manualUntilFocusChanges"))
+        XCTAssertTrue(source.contains("setPinned"))
+        XCTAssertTrue(source.contains("autoDismissEnabled"))
+    }
+
+    func testMainSidebarKeepsNativeListAndImprovesSettingsAccessibility() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/MainSidebarView.swift"
+        )
+
+        XCTAssertTrue(source.contains(".listStyle(.sidebar)"))
+        XCTAssertTrue(source.contains("AppTypography.control"))
+        XCTAssertTrue(source.contains(".frame(minHeight: 28)"))
+        XCTAssertTrue(source.contains(".contentShape(Rectangle())"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains(".accessibilityHint("))
+        XCTAssertTrue(source.contains(".onHover"))
+        XCTAssertTrue(source.contains("openSettings()"))
+    }
+
+    // MARK: - Helpers
+
+    private var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func sourceContents(at path: String) throws -> String {
+        let url = projectRootURL.appending(path: path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    private func sourceSlice(_ source: String, from start: String, to end: String) throws -> Substring {
+        let startIndex = try XCTUnwrap(source.range(of: start)?.lowerBound)
+        let endIndex = try XCTUnwrap(source.range(of: end, range: startIndex..<source.endIndex)?.lowerBound)
+        return source[startIndex..<endIndex]
+    }
+}
+
+extension SettingsAndHUDDesignTests {
+    func testDirectTranslationHUDActionsKeepHelpAndAccessibilityContracts() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+        let actions = String(try sourceSlice(
+            source,
+            from: "private var actionButtons: some View {",
+            to: "// MARK: - Background"
+        )) + "// MARK: - Background"
+        let contracts = [
+            (icon: "xmark.circle", help: "Cancel translation", action: "viewModel.cancelRequest()"),
+            (icon: "speaker.wave.2", help: "Speak translation", action: "speakTranslation()"),
+            (icon: "doc.on.doc", help: "Copy translation", action: "viewModel.copyToClipboard()"),
+            (icon: "arrow.up.left.and.arrow.down.right", help: "Open in main window", action: "onExpand()"),
+            (icon: "xmark", help: "Close", action: "onDismiss()")
+        ]
+
+        XCTAssertEqual(actions.components(separatedBy: "HUDIconButton").count - 1, contracts.count + 1)
+        for (index, contract) in contracts.enumerated() {
+            let nextMarker = index + 1 < contracts.count
+                ? "icon: \"\(contracts[index + 1].icon)\""
+                : "// MARK: - Background"
+            let buttonCall = try sourceSlice(
+                actions,
+                from: "icon: \"\(contract.icon)\"",
+                to: nextMarker
+            )
+
+            XCTAssertTrue(buttonCall.contains("help: \"\(contract.help)\""), contract.icon)
+            XCTAssertTrue(buttonCall.contains(contract.action), contract.icon)
+        }
+
+        let button = try sourceSlice(
+            source,
+            from: "private struct HUDIconButton: View",
+            to: "// MARK: - Preview"
+        )
+        XCTAssertTrue(button.contains("let help: String"))
+        XCTAssertTrue(button.contains(".help(help)"))
+        XCTAssertTrue(button.contains(".accessibilityLabel(help)"))
+    }
+
+    func testMainSidebarPreservesNativeSelectionWiring() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/MainSidebarView.swift"
+        )
+        let navigation = String(try sourceSlice(
+            source,
+            from: "List(selection: $selectedTab) {",
+            to: "Divider()"
+        ))
+        let rows = try sourceSlice(
+            navigation,
+            from: "ForEach(MainSidebarItem.primaryItems) { item in",
+            to: ".listStyle(.sidebar)"
+        )
+
+        XCTAssertTrue(navigation.contains("List(selection: $selectedTab)"))
+        XCTAssertTrue(rows.contains(".tag(item.tab)"))
+        XCTAssertFalse(source.contains("onSelectItem"))
+        XCTAssertFalse(source.contains(".onChange(of: selectedTab)"))
+    }
+}
