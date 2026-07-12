@@ -3,11 +3,10 @@
 //  ELQTests
 //
 
-import XCTest
 @testable import ELQ
+import XCTest
 
 final class KeychainManagerTests: XCTestCase {
-
     // MARK: - Properties
 
     private let keychain = KeychainManager.shared
@@ -88,6 +87,18 @@ final class KeychainManagerTests: XCTestCase {
         XCTAssertEqual(loaded, "updated_value")
     }
 
+    func testSaveUpdatesExistingItemWithoutPreemptiveDelete() throws {
+        let source = try sourceContents(at: "ELQ/Shared/Services/KeychainManager.swift")
+        let saveMethod = try sourceSlice(
+            source,
+            from: "struct KeychainManager: KeychainStoring",
+            to: "func load(for key: String) throws"
+        )
+
+        XCTAssertTrue(saveMethod.contains("SecItemUpdate"))
+        XCTAssertFalse(saveMethod.contains("SecItemDelete"))
+    }
+
     // MARK: - Delete Tests
 
     func testDeleteExistingKey() throws {
@@ -122,5 +133,24 @@ final class KeychainManagerTests: XCTestCase {
         try keychain.delete(for: key1)
         XCTAssertNil(try keychain.load(for: key1))
         XCTAssertEqual(try keychain.load(for: key2), "value2")
+    }
+
+    // MARK: - Source Helpers
+
+    private var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func sourceContents(at path: String) throws -> String {
+        let url = projectRootURL.appending(path: path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    private func sourceSlice(_ source: String, from start: String, to end: String) throws -> Substring {
+        let startIndex = try XCTUnwrap(source.range(of: start)?.lowerBound)
+        let endIndex = try XCTUnwrap(source.range(of: end, range: startIndex..<source.endIndex)?.lowerBound)
+        return source[startIndex..<endIndex]
     }
 }

@@ -1,6 +1,12 @@
 import Foundation
+import OSLog
 
 struct ProviderSettingsStore {
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
+        category: "ProviderSettingsStore"
+    )
+
     private enum LegacyKeys {
         static let apiKey = "apiKey"
         static let modelName = "modelName"
@@ -12,38 +18,37 @@ struct ProviderSettingsStore {
         static let didMigrateToKeychain = "providerSettingsMigration.keychain.v1"
     }
 
-    // MARK: - API Key (Keychain with UserDefaults fallback)
+    // MARK: - API Key (Keychain)
 
-    static func apiKey(for provider: AIProvider, defaults: UserDefaults = .standard) -> String {
+    static func apiKey(
+        for provider: AIProvider,
+        keychain: any KeychainStoring = KeychainManager.shared
+    ) -> String {
         let keychainKey = key("apiKey", provider: provider)
-
-        // Try Keychain first
-        if let keychainValue = try? KeychainManager.shared.load(for: keychainKey),
-           !keychainValue.isEmpty {
-            return keychainValue
-        }
-
-        // Fallback to UserDefaults
-        return value(for: keychainKey, legacyKey: LegacyKeys.apiKey, defaults: defaults) ?? ""
+        return (try? keychain.load(for: keychainKey)) ?? ""
     }
 
-    static func setApiKey(_ value: String, for provider: AIProvider, defaults: UserDefaults = .standard) {
+    @discardableResult
+    static func setApiKey(
+        _ value: String,
+        for provider: AIProvider,
+        defaults: UserDefaults = .standard,
+        keychain: any KeychainStoring = KeychainManager.shared
+    ) -> Result<Void, Error> {
         let keychainKey = key("apiKey", provider: provider)
 
         do {
             if value.isEmpty {
-                try KeychainManager.shared.delete(for: keychainKey)
+                try keychain.delete(for: keychainKey)
             } else {
-                try KeychainManager.shared.save(value, for: keychainKey)
+                try keychain.save(value, for: keychainKey)
             }
-            // Remove from UserDefaults after successful Keychain save
             defaults.removeObject(forKey: keychainKey)
+            return .success(())
         } catch {
-            // Fallback: save to UserDefaults if Keychain fails
-            #if DEBUG
-            print("[DEBUG] Keychain save failed, falling back to UserDefaults: \(error.localizedDescription)")
-            #endif
-            defaults.set(value, forKey: keychainKey)
+            defaults.removeObject(forKey: keychainKey)
+            logger.error("Keychain save failed: \(error.localizedDescription, privacy: .public)")
+            return .failure(error)
         }
     }
 
@@ -83,7 +88,11 @@ struct ProviderSettingsStore {
 
     // MARK: - Migration
 
-    static func migrateLegacySettingsIfNeeded(for provider: AIProvider, defaults: UserDefaults = .standard) {
+    static func migrateLegacySettingsIfNeeded(
+        for provider: AIProvider,
+        defaults: UserDefaults = .standard,
+        keychain: any KeychainStoring = KeychainManager.shared
+    ) {
         // Step 1: Legacy key migration (v1)
         if defaults.bool(forKey: MigrationKeys.didMigrateLegacySettings) == false {
             migrate(legacyKey: LegacyKeys.apiKey, newKey: key("apiKey", provider: provider), defaults: defaults)
@@ -101,7 +110,11 @@ struct ProviderSettingsStore {
         }
 
         // Step 2: Move API keys from UserDefaults to Keychain
-        migrateApiKeyToKeychainIfNeeded(for: provider, defaults: defaults)
+        migrateApiKeyToKeychainIfNeeded(
+            for: provider,
+            defaults: defaults,
+            keychain: keychain
+        )
     }
 
     // MARK: - Private Methods
@@ -126,7 +139,8 @@ struct ProviderSettingsStore {
 
     private static func migrateApiKeyToKeychainIfNeeded(
         for provider: AIProvider,
-        defaults: UserDefaults
+        defaults: UserDefaults,
+        keychain: any KeychainStoring
     ) {
         let migrationKey = "\(MigrationKeys.didMigrateToKeychain).\(provider.rawValue)"
         guard defaults.bool(forKey: migrationKey) == false else { return }
@@ -138,21 +152,16 @@ struct ProviderSettingsStore {
         }
 
         do {
-            try KeychainManager.shared.save(apiKeyValue, for: apiKeyKey)
+            try keychain.save(apiKeyValue, for: apiKeyKey)
             defaults.removeObject(forKey: apiKeyKey)
-            // Also clean up legacy key
             defaults.removeObject(forKey: LegacyKeys.apiKey)
+            defaults.set(true, forKey: migrationKey)
         } catch {
-            #if DEBUG
-            print("[DEBUG] Keychain migration failed for \(provider.rawValue): \(error.localizedDescription)")
-            #endif
+            logger.error("Keychain migration failed: \(error.localizedDescription, privacy: .public)")
         }
-
-        defaults.set(true, forKey: migrationKey)
     }
 
     private static func connectionStatusKey(for provider: AIProvider) -> String {
-        return key("providerConnected", provider: provider)
+        key("providerConnected", provider: provider)
     }
-
 }

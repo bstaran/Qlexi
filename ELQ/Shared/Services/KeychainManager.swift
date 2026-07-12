@@ -30,8 +30,14 @@ enum KeychainError: LocalizedError {
 }
 
 // MARK: - Keychain Manager
-struct KeychainManager {
 
+internal protocol KeychainStoring {
+    func save(_ value: String, for key: String) throws
+    func load(for key: String) throws -> String?
+    func delete(for key: String) throws
+}
+
+struct KeychainManager: KeychainStoring {
     // MARK: - Properties
 
     static let shared = KeychainManager()
@@ -48,25 +54,33 @@ struct KeychainManager {
             throw KeychainError.encodingError
         }
 
-        // Delete existing item first
-        let deleteQuery: [String: Any] = [
+        let itemQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: key
         ]
-        SecItemDelete(deleteQuery as CFDictionary)
-
-        let addQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: serviceName,
-            kSecAttrAccount as String: key,
+        let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         ]
 
-        let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw KeychainError.saveFailed(status)
+        let updateStatus = SecItemUpdate(
+            itemQuery as CFDictionary,
+            attributes as CFDictionary
+        )
+        if updateStatus == errSecSuccess {
+            return
+        }
+        guard updateStatus == errSecItemNotFound else {
+            throw KeychainError.saveFailed(updateStatus)
+        }
+
+        var addQuery = itemQuery
+        addQuery.merge(attributes) { _, newValue in newValue }
+
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        guard addStatus == errSecSuccess else {
+            throw KeychainError.saveFailed(addStatus)
         }
     }
 
