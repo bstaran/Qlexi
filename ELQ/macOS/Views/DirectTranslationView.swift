@@ -1,5 +1,25 @@
 import SwiftUI
 
+internal enum DirectTranslationPhase: Equatable {
+    case empty
+    case loading
+    case result
+    case error
+
+    internal static func resolve(
+        isLoading: Bool,
+        hasStreamingText: Bool,
+        isStreaming: Bool,
+        hasError: Bool,
+        hasDisplayText: Bool
+    ) -> DirectTranslationPhase {
+        if isLoading && !hasStreamingText && !isStreaming { return .loading }
+        if hasError { return .error }
+        if hasDisplayText { return .result }
+        return .empty
+    }
+}
+
 /// 직접 번역 HUD 뷰
 struct DirectTranslationView: View {
     @Environment(\.theme) private var theme
@@ -37,7 +57,8 @@ struct DirectTranslationView: View {
 
     @ViewBuilder
     private var contentView: some View {
-        if viewModel.isLoading && viewModel.streamingText.isEmpty && !viewModel.isStreaming {
+        switch phase {
+        case .loading:
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
@@ -52,44 +73,61 @@ struct DirectTranslationView: View {
             } action: { height in
                 reportContentHeight(height)
             }
-        } else if let error = viewModel.errorMessage {
-            Text(error)
-                .font(AppTypography.supporting)
-                .foregroundStyle(theme.statusError)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { height in
-                    reportContentHeight(height)
-                }
-        } else {
-            let displayText = viewModel.translatedText.isEmpty
-                ? viewModel.streamingText
-                : viewModel.translatedText
-            if !displayText.isEmpty {
-                ScrollView {
-                    Text(displayText)
-                        .font(AppTypography.body)
-                        .foregroundStyle(theme.textPrimary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { proxy in
-                            proxy.size.height
-                        } action: { height in
-                            reportContentHeight(height)
-                        }
-                }
-            } else {
-                Color.clear
-                    .frame(height: 0)
+            .transition(AppMotion.opacityTransition)
+        case .error:
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(theme.statusError)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        reportContentHeight(height)
+                    }
+                    .transition(AppMotion.opacityTransition)
+            }
+        case .result:
+            ScrollView {
+                Text(displayText)
+                    .font(AppTypography.body)
+                    .foregroundStyle(theme.textPrimary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.height
                     } action: { height in
                         reportContentHeight(height)
                     }
             }
+            .transition(AppMotion.opacityTransition)
+        case .empty:
+            Color.clear
+                .frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    reportContentHeight(height)
+                }
+                .transition(AppMotion.opacityTransition)
         }
+    }
+
+    private var displayText: String {
+        viewModel.translatedText.isEmpty
+            ? viewModel.streamingText
+            : viewModel.translatedText
+    }
+
+    private var phase: DirectTranslationPhase {
+        DirectTranslationPhase.resolve(
+            isLoading: viewModel.isLoading,
+            hasStreamingText: !viewModel.streamingText.isEmpty,
+            isStreaming: viewModel.isStreaming,
+            hasError: viewModel.errorMessage != nil,
+            hasDisplayText: !displayText.isEmpty
+        )
     }
 
     private var showResultActions: Bool {
@@ -103,6 +141,7 @@ struct DirectTranslationView: View {
                 HUDIconButton(icon: "xmark.circle", help: "Cancel translation", theme: theme) {
                     viewModel.cancelRequest()
                 }
+                .transition(AppMotion.opacityTransition)
             }
 
             Spacer()
@@ -119,21 +158,24 @@ struct DirectTranslationView: View {
             }
 
             if showResultActions {
-                HUDIconButton(icon: "speaker.wave.2", help: "Speak translation", theme: theme) {
-                    speakTranslation()
-                }
+                Group {
+                    HUDIconButton(icon: "speaker.wave.2", help: "Speak translation", theme: theme) {
+                        speakTranslation()
+                    }
 
-                HUDIconButton(icon: "doc.on.doc", help: "Copy translation", theme: theme) {
-                    viewModel.copyToClipboard()
-                }
+                    HUDIconButton(icon: "doc.on.doc", help: "Copy translation", theme: theme) {
+                        viewModel.copyToClipboard()
+                    }
 
-                HUDIconButton(
-                    icon: "arrow.up.left.and.arrow.down.right",
-                    help: "Open in main window",
-                    theme: theme
-                ) {
-                    onExpand()
+                    HUDIconButton(
+                        icon: "arrow.up.left.and.arrow.down.right",
+                        help: "Open in main window",
+                        theme: theme
+                    ) {
+                        onExpand()
+                    }
                 }
+                .transition(AppMotion.opacityTransition)
             }
 
             HUDIconButton(icon: "xmark", help: "Close", theme: theme) {

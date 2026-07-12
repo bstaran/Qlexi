@@ -88,4 +88,47 @@ final class AppMotionTests: XCTestCase {
             .ready
         )
     }
+
+    func testDirectTranslationPhasePreservesHUDStatePriority() {
+        XCTAssertEqual(
+            DirectTranslationPhase.resolve(
+                isLoading: true,
+                hasStreamingText: false,
+                isStreaming: false,
+                hasError: false,
+                hasDisplayText: false
+            ),
+            .loading
+        )
+        XCTAssertEqual(
+            DirectTranslationPhase.resolve(
+                isLoading: false,
+                hasStreamingText: false,
+                isStreaming: false,
+                hasError: true,
+                hasDisplayText: false
+            ),
+            .error
+        )
+        XCTAssertEqual(
+            DirectTranslationPhase.resolve(
+                isLoading: true,
+                hasStreamingText: true,
+                isStreaming: true,
+                hasError: false,
+                hasDisplayText: true
+            ),
+            .result
+        )
+        XCTAssertEqual(
+            DirectTranslationPhase.resolve(
+                isLoading: false,
+                hasStreamingText: false,
+                isStreaming: false,
+                hasError: false,
+                hasDisplayText: false
+            ),
+            .empty
+        )
+    }
 }

@@ -230,7 +230,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("AppTypography.supporting"))
         XCTAssertTrue(source.contains("theme.textPrimary"))
         XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
         XCTAssertFalse(source.contains(".foregroundColor(theme.primaryColor)"))
+        XCTAssertFalse(source.contains("panel.setFrame"))
     }
 
     func testDirectTranslationHUDPinButtonTogglesAndReportsState() throws {
