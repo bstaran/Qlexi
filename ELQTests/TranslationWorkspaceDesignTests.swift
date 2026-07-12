@@ -1,0 +1,365 @@
+@testable import ELQ
+import SwiftUI
+import XCTest
+
+final class TranslationWorkspaceDesignTests: XCTestCase {
+    func testMainShellRemovesTabDependentTitlebarGeometry() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+        let header = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationHeaderView.swift"
+        )
+
+        XCTAssertTrue(main.contains("workspaceHeaderHeight"))
+        XCTAssertFalse(main.contains("value: selectedTab"))
+        XCTAssertFalse(content.contains("var windowTitleBar"))
+        XCTAssertFalse(content.contains("titleBarText("))
+        XCTAssertTrue(header.contains("WorkspaceHeader("))
+        XCTAssertFalse(header.contains("topInset"))
+    }
+
+    func testWorkspaceHeadersUseSystemSafeAreaWithoutManualTrafficLightInsets() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+        let header = try sourceContents(
+            at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift"
+        )
+        let coordinator = try sourceContents(
+            at: "ELQ/macOS/Services/MainWindowCoordinator.swift"
+        )
+        let appDelegate = try sourceContents(at: "ELQ/AppDelegate.swift")
+        let combined = [main, content, header, coordinator, appDelegate].joined(separator: "\n")
+        let normalizedHeader = header.filter { !$0.isWhitespace }
+
+        XCTAssertFalse(combined.contains("workspaceHeaderLeadingInset"))
+        XCTAssertFalse(combined.contains("headerLeadingInset"))
+        XCTAssertFalse(combined.contains("trafficLightEndX"))
+        XCTAssertFalse(combined.contains("trafficLightMidY"))
+        XCTAssertFalse(header.contains("leadingInset"))
+        XCTAssertTrue(normalizedHeader.contains(".padding(.leading,16)"))
+    }
+
+    func testMainContentUsesSystemTitlebarSafeArea() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let normalizedMain = main.filter { !$0.isWhitespace }
+
+        XCTAssertFalse(main.contains("workspaceTopInset"))
+        XCTAssertFalse(normalizedMain.contains("Color.clear"))
+        XCTAssertFalse(normalizedMain.contains("ignoresSafeArea"))
+        XCTAssertFalse(normalizedMain.contains("edgesIgnoringSafeArea"))
+    }
+
+    func testAppTypographyDefinesSemanticRoles() throws {
+        XCTAssertEqual(AppTypography.workspaceTitle, Font.title3.weight(.semibold))
+        XCTAssertEqual(AppTypography.sectionTitle, Font.headline)
+        XCTAssertEqual(AppTypography.body, Font.body)
+        XCTAssertEqual(AppTypography.supporting, Font.callout)
+        XCTAssertEqual(AppTypography.control, Font.callout.weight(.medium))
+        XCTAssertEqual(AppTypography.metadata, Font.caption)
+
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/AppTypography.swift"
+        )
+        let normalizedSource = source.filter { !$0.isWhitespace }
+
+        XCTAssertFalse(normalizedSource.contains(".system(size:"))
+        XCTAssertFalse(normalizedSource.contains(".custom("))
+        XCTAssertFalse(normalizedSource.contains("fixedSize:"))
+    }
+
+    // swiftlint:disable:next function_body_length
+    func testTranslationWorkspaceUsesStableOuterColumnsAndSingleNativeEditorSplit() throws {
+        let mainSource = try sourceContents(
+            at: "ELQ/macOS/Views/MainPopoverView.swift"
+        )
+        let contentSource = try sourceContents(
+            at: "ELQ/macOS/Views/MainPopoverView+Content.swift"
+        )
+        let structureSource = try sourceSlice(
+            contentSource,
+            from: "var translationContent: some View {",
+            to: "// MARK: - History Content"
+        )
+        let normalizedMainSource = mainSource.filter { !$0.isWhitespace }
+        let normalizedStructureSource = structureSource.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(mainSource.contains("isInsightsPresented = false"))
+        XCTAssertTrue(
+            normalizedMainSource.contains(
+                ".frame(minWidth:Layout.windowMinWidth,minHeight:Layout.windowMinHeight)"
+            )
+        )
+        XCTAssertFalse(mainSource.contains("workspaceMinWidth("))
+        XCTAssertFalse(contentSource.contains(".inspector("))
+        XCTAssertFalse(contentSource.contains(".inspectorColumnWidth("))
+        XCTAssertFalse(contentSource.contains(".frame(width: Layout.insightsPaneWidth)"))
+        XCTAssertFalse(contentSource.contains(".id(isInsightsPresented)"))
+        XCTAssertFalse(mainSource.contains("func swapLanguages()"))
+        XCTAssertFalse(normalizedStructureSource.contains("GeometryReader"))
+        XCTAssertFalse(mainSource.contains("func insightsPaneWidth"))
+        XCTAssertFalse(mainSource.contains("func translationWorkspaceWidth"))
+        XCTAssertFalse(mainSource.contains("compactInputPaneMinWidth"))
+        XCTAssertFalse(mainSource.contains("compactOutputPaneMinWidth"))
+        XCTAssertFalse(mainSource.contains("compactLayoutChromeWidth"))
+        XCTAssertEqual(
+            normalizedStructureSource.components(separatedBy: "HSplitView{").count - 1,
+            1
+        )
+        XCTAssertTrue(
+            normalizedStructureSource.contains("HStack(spacing:0){")
+        )
+        XCTAssertTrue(
+            normalizedStructureSource.contains(
+                "translationWorkspace.frame(" +
+                    "minWidth:Layout.translationWorkspaceMinWidth," +
+                    "maxWidth:.infinity)"
+            )
+        )
+        XCTAssertTrue(
+            normalizedStructureSource.contains(
+                "ifisInsightsPresented{" +
+                    "Divider().frame(width:Layout.splitDividerWidth)" +
+                    "InsightsPaneView(viewModel:viewModel)"
+            )
+        )
+        XCTAssertTrue(
+            normalizedStructureSource.contains(
+                "InsightsPaneView(viewModel:viewModel)" +
+                    ".frame(minWidth:Layout.insightsPaneMinWidth," +
+                    "idealWidth:Layout.insightsPaneIdealWidth," +
+                    "maxWidth:Layout.insightsPaneMaxWidth)"
+            )
+        )
+    }
+
+    func testSidebarKeepsAnExplicitWidthWithoutPriorityWorkaround() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/MainPopoverView.swift"
+        )
+        let sidebarSource = try sourceSlice(
+            source,
+            from: "if coordinator.isSidebarVisible {",
+            to: "mainContentArea"
+        )
+        let normalizedSidebarSource = sidebarSource.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(
+            normalizedSidebarSource.contains(
+                "ifcoordinator.isSidebarVisible{" +
+                    "mainSidebar.frame(width:Layout.sidebarWidth)}"
+            )
+        )
+        XCTAssertFalse(normalizedSidebarSource.contains("layoutPriority"))
+    }
+
+    func testAppKitWindowUsesSharedMinimumSizeConstants() throws {
+        let appDelegate = try sourceContents(at: "ELQ/AppDelegate.swift")
+        let normalizedAppDelegate = appDelegate.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(
+            normalizedAppDelegate.contains(
+                "window.minSize=NSSize(" +
+                    "width:MainPopoverView.Layout.windowMinWidth," +
+                    "height:MainPopoverView.Layout.windowMinHeight)"
+            )
+        )
+        XCTAssertFalse(appDelegate.contains("NSSize(width: 970, height: 620)"))
+    }
+
+    func testTranslationToolbarKeepsLanguageAndInspectorControlsTogether() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationHeaderView.swift"
+        )
+
+        XCTAssertTrue(source.contains("LanguageConstants.sourceOptions"))
+        XCTAssertTrue(source.contains("LanguageConstants.targetOptions"))
+        XCTAssertTrue(source.contains("sidebar.right"))
+        XCTAssertTrue(source.contains("AI Insights"))
+        XCTAssertTrue(source.contains("isPrimary ? \"Target language\" : \"Source language\""))
+        XCTAssertTrue(source.contains(".accessibilityLabel(accessibilityLabel)"))
+        XCTAssertTrue(source.contains(".accessibilityValue("))
+        XCTAssertTrue(source.contains(".accessibilityHidden(true)"))
+    }
+
+    func testTranslationContentUsesSemanticTypography() throws {
+        let paths = [
+            "ELQ/macOS/Views/Components/InputPaneView.swift",
+            "ELQ/macOS/Views/Components/TranslationResultSectionView.swift",
+            "ELQ/macOS/Views/Components/OutputStatusBarView.swift",
+            "ELQ/macOS/Views/Components/OriginalTextSectionView.swift",
+            "ELQ/macOS/Views/Components/WordMeaningPanelView.swift",
+            "ELQ/macOS/Views/Components/InsightsPaneView.swift"
+        ]
+
+        for path in paths {
+            let source = try sourceContents(at: path)
+
+            XCTAssertTrue(source.contains("AppTypography"), "Missing semantic typography in \(path)")
+            XCTAssertFalse(source.contains(".system(size: 8"), "Found 8pt text in \(path)")
+            XCTAssertFalse(source.contains(".system(size: 9"), "Found 9pt text in \(path)")
+            XCTAssertFalse(source.contains(".system(size: 10"), "Found 10pt text in \(path)")
+        }
+    }
+
+    func testTranslationResultUsesPrimaryTextColor() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationResultSectionView.swift"
+        )
+
+        XCTAssertTrue(source.contains("theme.textPrimary"))
+    }
+
+    func testOutputStatusBarKeepsActionsVisibleAndAccessible() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputStatusBarView.swift"
+        )
+
+        XCTAssertFalse(source.contains("ACCURATE"))
+        XCTAssertFalse(source.contains("isHoveringOutput"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+    }
+
+    func testInputPaneDoesNotExposeNonfunctionalVoiceInput() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/InputPaneView.swift"
+        )
+
+        XCTAssertFalse(source.contains("Button(action: {})"))
+        XCTAssertFalse(source.contains("systemName: \"mic\""))
+    }
+
+    func testInputEditorProvidesVoiceOverContext() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/InputPaneView.swift"
+        )
+
+        XCTAssertTrue(source.contains(".accessibilityLabel(\"Source text\")"))
+        XCTAssertTrue(source.contains(".accessibilityHint(\"Enter or paste text to translate\")"))
+        XCTAssertTrue(source.contains(".accessibilityHidden(true)"))
+    }
+
+    func testWordTokensUseAccessibleButtons() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/WordTokenizedView.swift"
+        )
+
+        let usesButton = source.contains("Button(action:") || source.contains("Button {")
+        XCTAssertTrue(usesButton)
+        XCTAssertTrue(source.contains(".accessibilityHint(\"Look up word\")"))
+        XCTAssertTrue(source.contains(".accessibilityValue("))
+        XCTAssertFalse(source.contains(".onTapGesture"))
+    }
+
+    func testWordTokenizationPreservesParagraphStructure() {
+        XCTAssertEqual(
+            WordTokenizedView.lines(in: "First\n\nSecond"),
+            ["First", "", "Second"]
+        )
+    }
+
+    func testWordAccessibilityValueDescribesSavedAndSelectedState() {
+        XCTAssertEqual(
+            WordTokenizedView.accessibilityValue(isSaved: true, isSelected: true),
+            "Saved, Selected"
+        )
+        XCTAssertEqual(
+            WordTokenizedView.accessibilityValue(isSaved: true, isSelected: false),
+            "Saved"
+        )
+        XCTAssertEqual(
+            WordTokenizedView.accessibilityValue(isSaved: false, isSelected: true),
+            "Selected"
+        )
+        XCTAssertEqual(
+            WordTokenizedView.accessibilityValue(isSaved: false, isSelected: false),
+            "Not saved"
+        )
+    }
+
+    func testFeedbackDismissalOwnsAndCancelsItsTask() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
+        )
+
+        XCTAssertTrue(source.contains("@State private var feedbackTask"))
+        XCTAssertTrue(source.contains("feedbackTask?.cancel()"))
+    }
+
+    func testOutputPaneResetsTransientWorkWhenItDisappears() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
+        )
+
+        XCTAssertTrue(source.contains(".onDisappear(perform: cancelTransientWork)"))
+
+        let cancellationSource = try functionSource(named: "cancelTransientWork", in: source)
+        let expectedStatements = [
+            "lookupTask?.cancel()",
+            "lookupTask = nil",
+            "feedbackTask?.cancel()",
+            "feedbackTask = nil",
+            "isLookingUpWord = false",
+            "addedWordFeedback = nil"
+        ]
+
+        for statement in expectedStatements {
+            XCTAssertTrue(
+                cancellationSource.contains(statement),
+                "Missing \(statement) in cancelTransientWork()"
+            )
+        }
+    }
+
+    func testInsightsUseNativeEmptyStateWithoutLegacyButton() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/InsightsPaneView.swift"
+        )
+
+        XCTAssertTrue(source.contains("ContentUnavailableView"))
+        XCTAssertFalse(source.contains("struct FollowUpButton"))
+    }
+}
+
+private extension TranslationWorkspaceDesignTests {
+    var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    func sourceContents(at path: String) throws -> String {
+        let url = projectRootURL.appending(path: path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    func sourceSlice(_ source: String, from start: String, to end: String) throws -> Substring {
+        let startIndex = try XCTUnwrap(source.range(of: start)?.lowerBound)
+        let endIndex = try XCTUnwrap(
+            source.range(of: end, range: startIndex..<source.endIndex)?.lowerBound
+        )
+
+        return source[startIndex..<endIndex]
+    }
+
+    func functionSource(named name: String, in source: String) throws -> Substring {
+        let signatureRange = try XCTUnwrap(source.range(of: "private func \(name)()"))
+        let openingBrace = try XCTUnwrap(source[signatureRange.upperBound...].firstIndex(of: "{"))
+        var braceDepth = 0
+        var index = openingBrace
+
+        while index < source.endIndex {
+            if source[index] == "{" {
+                braceDepth += 1
+            } else if source[index] == "}" {
+                braceDepth -= 1
+                if braceDepth == 0 {
+                    return source[signatureRange.lowerBound...index]
+                }
+            }
+            index = source.index(after: index)
+        }
+
+        XCTFail("Could not find the end of \(name)()")
+        return source[signatureRange.lowerBound...]
+    }
+}

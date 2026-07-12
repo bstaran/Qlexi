@@ -5,6 +5,7 @@
 //  Created by BongChun An on 1/18/26.
 //
 
+import AppKit
 import SwiftUI
 
 struct MainPopoverView: View {
@@ -13,7 +14,6 @@ struct MainPopoverView: View {
     @State var inputText: String = ""
     @State var coordinator: MainWindowCoordinator
     @State var selectedTab: NavigationTab = .translate
-    @State var settingsTab: SettingsView.Tabs = .general
     @State var historyViewModel = HistoryViewModel()
     @State var vocabularyViewModel = VocabularyViewModel()
     @State var isAddingWord = false
@@ -21,22 +21,28 @@ struct MainPopoverView: View {
     @State var selectedWordForSave: String?
     @State var selectedWordMeaning: WordMeaningInfo?
     @State var isLookingUpWord = false
+    @State var isInsightsPresented = false
     @AppStorage("sourceLanguage") var sourceLanguage = "auto"
     @AppStorage("targetLanguage") var targetLanguage = "en"
 
     // MARK: - Layout Constants
 
     enum Layout {
-        static let iconBarWidth: CGFloat = 72
-        static let secondarySidebarWidth: CGFloat = 300
-        static let settingsSidebarWidth: CGFloat = 256
-        static let mainContentMinWidth: CGFloat = 600
-        static let titleBarHeight: CGFloat = 52
-        static let inputPaneMinWidth: CGFloat = 200
-        static let outputPaneMinWidth: CGFloat = 200
-        static let insightsPaneWidth: CGFloat = 220
-        static let windowMinWidth: CGFloat = iconBarWidth + mainContentMinWidth
-        static let windowMinHeight: CGFloat = 500
+        static let sidebarWidth: CGFloat = 220
+        static let workspaceHeaderHeight: CGFloat = 52
+        static let inputPaneMinWidth: CGFloat = 230
+        static let outputPaneMinWidth: CGFloat = 260
+        static let translationWorkspaceMinWidth: CGFloat = 500
+        static let splitDividerWidth: CGFloat = 1
+        static let nativeSplitDividerAllowance: CGFloat = 10
+        static let insightsPaneMinWidth: CGFloat = 240
+        static let insightsPaneIdealWidth: CGFloat = 280
+        static let insightsPaneMaxWidth: CGFloat = 360
+        static let sidebarToggleButtonSize: CGFloat = 32
+        static let sidebarToggleTrafficLightSpacing: CGFloat = 16
+        static let sidebarContentTopPadding: CGFloat = 16
+        static let windowMinWidth: CGFloat = 970
+        static let windowMinHeight: CGFloat = 620
     }
 
     // MARK: - Initialization
@@ -48,39 +54,34 @@ struct MainPopoverView: View {
     // MARK: - Body
 
     var body: some View {
-        ZStack {
-            GlowBackgroundView()
-                .ignoresSafeArea()
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                if coordinator.isSidebarVisible {
+                    mainSidebar
+                        .frame(width: Layout.sidebarWidth)
+                }
 
-            VStack(spacing: 0) {
-                windowTitleBar
-
-                HStack(spacing: 0) {
-                    IconNavigationBar(selectedTab: $selectedTab)
-                        .overlay(alignment: .trailing) {
-                            Rectangle()
-                                .fill(theme.dividerColor)
-                                .frame(width: 1)
-                        }
-
-                    secondarySidebar
-
+                VStack(spacing: 0) {
                     mainContentArea
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .darkGlassBackground(ignoresSafeArea: true)
-        .overlay(borderOverlays)
-        .animation(.easeInOut(duration: 0.3), value: selectedTab)
+        .background(theme.windowBackground)
+        .overlay(windowBorder)
+        .animation(.easeInOut(duration: 0.2), value: coordinator.isSidebarVisible)
         .onExitCommand {
             NSApplication.shared.keyWindow?.close()
         }
         .onAppear {
             viewModel.refreshAIService()
             normalizeLanguageSelection()
+            Task {
+                await vocabularyViewModel.loadWords()
+            }
             handlePendingActionIfNeeded()
         }
         .onChange(of: coordinator.pendingAction) { _, _ in
@@ -95,6 +96,7 @@ struct MainPopoverView: View {
         selectedWordMeaning = nil
         isLookingUpWord = false
         viewModel.translate(text: inputText)
+        refreshHistoryAfterDelay()
     }
 
     func selectSessionAction(_ session: TranslationSession) {
@@ -103,13 +105,7 @@ struct MainPopoverView: View {
         isLookingUpWord = false
         viewModel.loadSession(session)
         inputText = viewModel.lastOriginalText ?? ""
-    }
-
-    func swapLanguages() {
-        guard sourceLanguage != "auto" else { return }
-        let temp = sourceLanguage
-        sourceLanguage = targetLanguage
-        targetLanguage = temp
+        selectedTab = .translate
     }
 
     private func normalizeLanguageSelection() {
@@ -135,6 +131,13 @@ struct MainPopoverView: View {
             }
         case .switchTab(let tab):
             selectedTab = tab
+        }
+    }
+
+    private func refreshHistoryAfterDelay() {
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            await historyViewModel.loadSessions()
         }
     }
 }

@@ -15,11 +15,17 @@ struct InputPaneView: View {
     var onClear: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Source text")
+                .font(AppTypography.sectionTitle)
+                .foregroundStyle(theme.textPrimary)
+
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $inputText)
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundColor(theme.textPrimary)
+                    .font(AppTypography.body)
+                    .foregroundStyle(theme.textPrimary)
+                    .accessibilityLabel("Source text")
+                    .accessibilityHint("Enter or paste text to translate")
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.never)
                     .background(Color.clear)
@@ -28,41 +34,33 @@ struct InputPaneView: View {
 
                 if inputText.isEmpty {
                     Text("Type or paste text to translate...")
-                        .font(.system(size: 15))
-                        .foregroundColor(theme.textPlaceholder)
+                        .font(AppTypography.body)
+                        .foregroundStyle(theme.textPlaceholder)
                         .padding(.horizontal, 13)
                         .padding(.top, 8)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack {
-                Text("\(inputText.count) / 2000")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(theme.textTertiary)
+                Text("\(inputText.count) characters")
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(theme.textSecondary)
                 Spacer()
 
-                if hasMessages {
+                if !inputText.isEmpty || hasMessages {
                     Button(action: onClear) {
-                        Image(systemName: "trash")
-                            .font(.system(size: 14))
-                            .foregroundColor(theme.textTertiary)
+                        Label("Clear", systemImage: "trash")
+                            .font(AppTypography.control)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("Clear")
+                    .help("Clear source text")
+                    .accessibilityLabel("Clear source text")
                 }
-
-                Button(action: {}) {
-                    Image(systemName: "mic")
-                        .font(.system(size: 14))
-                        .foregroundColor(theme.textTertiary)
-                }
-                .buttonStyle(.plain)
-                .help("Voice input")
             }
-            .padding(.top, 8)
         }
         .padding(compactMode ? 10 : 16)
     }
@@ -73,9 +71,8 @@ struct InputPaneView: View {
 #Preview("Dark") {
     InputPaneView(
         inputText: .constant("Hello, how are you?"),
-        hasMessages: true,
-        onClear: {}
-    )
+        hasMessages: true
+    ) {}
     .frame(width: 360, height: 200)
     .withTheme()
     .preferredColorScheme(.dark)
@@ -84,9 +81,8 @@ struct InputPaneView: View {
 #Preview("Light") {
     InputPaneView(
         inputText: .constant("Hello, how are you?"),
-        hasMessages: true,
-        onClear: {}
-    )
+        hasMessages: true
+    ) {}
     .frame(width: 360, height: 200)
     .withTheme()
     .preferredColorScheme(.light)

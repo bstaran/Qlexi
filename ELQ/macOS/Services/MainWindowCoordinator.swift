@@ -4,7 +4,6 @@ import SwiftUI
 @MainActor
 @Observable
 final class MainWindowCoordinator {
-
     // MARK: - Types
 
     enum PendingAction: Equatable {
@@ -15,8 +14,7 @@ final class MainWindowCoordinator {
     // MARK: - Properties
 
     internal var pendingAction: PendingAction?
-    internal var trafficLightEndX: CGFloat = 70
-    internal var trafficLightMidY: CGFloat = 0
+    internal var isSidebarVisible = true
 
     // MARK: - Initialization
 
@@ -30,6 +28,10 @@ final class MainWindowCoordinator {
 
     internal func requestSwitchTab(_ tab: NavigationTab) {
         pendingAction = .switchTab(tab)
+    }
+
+    internal func toggleSidebar() {
+        isSidebarVisible.toggle()
     }
 
     internal func consumePendingAction() -> PendingAction? {

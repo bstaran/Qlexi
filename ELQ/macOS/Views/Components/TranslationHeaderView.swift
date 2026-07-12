@@ -57,15 +57,14 @@ enum LanguageConstants {
 
 // MARK: - Translation Header View
 struct TranslationHeaderView: View {
-    @Environment(\.theme) private var theme
     @Binding var sourceLanguage: String
     @Binding var targetLanguage: String
+    @Binding var isInsightsPresented: Bool
     let headerHeight: CGFloat
-    var trafficLightMidY: CGFloat = 0
 
     var body: some View {
-        HStack(spacing: 16) {
-            HStack(spacing: 16) {
+        WorkspaceHeader(height: headerHeight) {
+            HStack(spacing: 10) {
                 LanguageMenuButton(
                     options: LanguageConstants.sourceOptions,
                     selection: $sourceLanguage,
@@ -74,14 +73,12 @@ struct TranslationHeaderView: View {
 
                 Button(action: swapLanguages) {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textTertiary)
-                        .frame(width: 24, height: 24)
-                        .background(theme.buttonSecondaryBackground.opacity(0.5))
-                        .clipShape(Circle())
+                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .help("Swap languages")
+                .accessibilityLabel("Swap languages")
+                .disabled(sourceLanguage == "auto")
 
                 LanguageMenuButton(
                     options: LanguageConstants.targetOptions,
@@ -89,14 +86,17 @@ struct TranslationHeaderView: View {
                     isPrimary: true
                 )
             }
-
-            Spacer()
+        } trailing: {
+            Button {
+                isInsightsPresented.toggle()
+            } label: {
+                Label("AI Insights", systemImage: "sidebar.right")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("AI Insights")
+            .accessibilityValue(isInsightsPresented ? "Shown" : "Hidden")
+            .help(isInsightsPresented ? "Hide AI Insights" : "Show AI Insights")
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 16)
-        .frame(height: max(headerHeight, 2 * trafficLightMidY))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.clear)
     }
 
     // MARK: - Private Methods
@@ -135,12 +135,13 @@ struct LanguageMenuButton: View {
         } label: {
             HStack(spacing: 4) {
                 Text(currentLabel)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(AppTypography.control)
                     .tracking(0.5)
                     .foregroundColor(isPrimary ? theme.primaryColor : theme.textSecondary)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.caption)
                     .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -151,12 +152,22 @@ struct LanguageMenuButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
         .onHover { hovering in
             isHovered = hovering
         }
     }
 
     // MARK: - Private Properties
+
+    private var accessibilityLabel: String {
+        isPrimary ? "Target language" : "Source language"
+    }
+
+    private var accessibilityValue: String {
+        options.first { $0.id == selection }?.label ?? "Not selected"
+    }
 
     private var currentLabel: String {
         guard let option = options.first(where: { $0.id == selection }) else { return "SELECT" }
@@ -173,6 +184,7 @@ struct LanguageMenuButton: View {
     TranslationHeaderView(
         sourceLanguage: .constant("auto"),
         targetLanguage: .constant("ko"),
+        isInsightsPresented: .constant(false),
         headerHeight: 44
     )
     .frame(width: 360, height: 60)
@@ -184,6 +196,7 @@ struct LanguageMenuButton: View {
     TranslationHeaderView(
         sourceLanguage: .constant("auto"),
         targetLanguage: .constant("ko"),
+        isInsightsPresented: .constant(false),
         headerHeight: 44
     )
     .frame(width: 360, height: 60)

@@ -10,6 +10,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let mainWindowCoordinator = MainWindowCoordinator()
     var captureController: ScreenCaptureController?
     var directTranslationController: DirectTranslationController?
+    private var sidebarToggleButton: NSButton?
     private var settingsObservers: [NSObjectProtocol] = []
     private var isHandlingSettingsChange = false
     private var lastMenuBarVisible: Bool?
@@ -153,19 +154,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func makeMainWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720),
+            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "ELQ"
 
-        // 글래스모피즘 효과를 위한 투명 배경 설정
-        window.isOpaque = false
-        window.backgroundColor = .clear
+        window.isOpaque = true
+        window.backgroundColor = .windowBackgroundColor
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.titlebarSeparatorStyle = .none
+        window.titlebarSeparatorStyle = .automatic
 
         // 타이틀바를 콘텐츠 영역에 통합
         window.styleMask.insert(.fullSizeContentView)
@@ -176,7 +176,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
 
         // 윈도우 크기 제한 설정
-        window.minSize = NSSize(width: 1072, height: 500)
+        window.minSize = NSSize(
+            width: MainPopoverView.Layout.windowMinWidth,
+            height: MainPopoverView.Layout.windowMinHeight
+        )
 
         // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
         let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
@@ -190,19 +193,63 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
 
-        // 다른 앱보다 최상위에 표시
+        // 메뉴바 앱의 빠른 번역 창은 현재 Space 위에 유지
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        // 트래픽 라이트 좌표 측정 (수평 + 수직)
-        if let zoomButton = window.standardWindowButton(.zoomButton),
-           let contentView = window.contentView {
-            let frame = zoomButton.convert(zoomButton.bounds, to: contentView)
-            mainWindowCoordinator.trafficLightEndX = frame.maxX
-            // NSHostingView는 isFlipped=true이므로 y=0이 상단 (SwiftUI와 동일)
-            mainWindowCoordinator.trafficLightMidY = frame.midY
-        }
+        installSidebarToggleButton(in: window)
 
         return window
+    }
+
+    private func installSidebarToggleButton(in window: NSWindow) {
+        guard let zoomButton = window.standardWindowButton(.zoomButton),
+              let titlebarView = zoomButton.superview else {
+            return
+        }
+
+        let button = sidebarToggleButton ?? NSButton()
+        if sidebarToggleButton == nil {
+            let image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Toggle Sidebar")
+            image?.isTemplate = true
+
+            button.image = image
+            button.imagePosition = .imageOnly
+            button.isBordered = false
+            button.bezelStyle = .regularSquare
+            button.contentTintColor = .secondaryLabelColor
+            button.target = self
+            button.action = #selector(toggleMainWindowSidebar)
+            button.setAccessibilityIdentifier("sidebar.left")
+            button.setAccessibilityLabel("Toggle Sidebar")
+            sidebarToggleButton = button
+        }
+
+        let buttonSize = MainPopoverView.Layout.sidebarToggleButtonSize
+        let spacing = MainPopoverView.Layout.sidebarToggleTrafficLightSpacing
+        button.frame = NSRect(
+            x: zoomButton.frame.maxX + spacing,
+            y: zoomButton.frame.midY - buttonSize / 2,
+            width: buttonSize,
+            height: buttonSize
+        )
+        button.autoresizingMask = zoomButton.autoresizingMask
+        updateSidebarToggleButtonHelp()
+
+        if button.superview !== titlebarView {
+            button.removeFromSuperview()
+            titlebarView.addSubview(button)
+        }
+    }
+
+    @objc private func toggleMainWindowSidebar() {
+        mainWindowCoordinator.toggleSidebar()
+        updateSidebarToggleButtonHelp()
+    }
+
+    private func updateSidebarToggleButtonHelp() {
+        let help = mainWindowCoordinator.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar"
+        sidebarToggleButton?.toolTip = help
+        sidebarToggleButton?.setAccessibilityHelp(help)
     }
 }

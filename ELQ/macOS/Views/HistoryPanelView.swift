@@ -10,30 +10,39 @@ import SwiftUI
 struct HistoryPanelView: View {
     // MARK: - Properties
 
-    @Environment(\.theme) private var theme
     @Bindable var historyViewModel: HistoryViewModel
     let onSelectSession: (TranslationSession) -> Void
 
+    internal init(
+        historyViewModel: HistoryViewModel,
+        onSelectSession: @escaping (TranslationSession) -> Void
+    ) {
+        self.historyViewModel = historyViewModel
+        self.onSelectSession = onSelectSession
+    }
+
     // MARK: - State
 
-    @State private var hoveredSessionId: UUID?
-    @State private var hoveredStarId: UUID?
-    @State private var hoveredDeleteId: UUID?
+    @State private var selectedSessionID: UUID?
+    @State private var sessionPendingDeletion: TranslationSession?
     @State private var showClearConfirmation = false
-    @AppStorage("historySortOrder") private var historySortOrderRaw = HistorySortOrder.newest.rawValue
+    @AppStorage("historySortOrder") private var historySortOrderRaw =
+        HistorySortOrder.newest.rawValue
 
     // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
-            searchBar
+            historyHeader
+
             sessionList
-            bottomActionView
+                .safeAreaInset(edge: .top, spacing: 0) { recoverableErrorBanner }
+                .overlay {
+                    panelStateOverlay
+                }
         }
-        .onAppear {
-            Task {
-                await historyViewModel.loadSessions()
-            }
+        .task {
+            await historyViewModel.loadSessions()
         }
         .alert("Clear All History", isPresented: $showClearConfirmation) {
             Button("Cancel", role: .cancel) {}
@@ -43,228 +52,242 @@ struct HistoryPanelView: View {
         } message: {
             Text("All translation history will be deleted. This action cannot be undone.")
         }
+        .confirmationDialog(
+            "Delete Translation?",
+            isPresented: sessionDeletionConfirmationBinding,
+            presenting: sessionPendingDeletion
+        ) { session in
+            Button("Delete Translation", role: .destructive) {
+                sessionPendingDeletion = nil
+                Task {
+                    await historyViewModel.deleteSession(id: session.id)
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                sessionPendingDeletion = nil
+            }
+        } message: { _ in
+            Text("This translation will be permanently removed from your history.")
+        }
     }
 
-    // MARK: - Search Bar
+    // MARK: - Header
 
-    private var searchBar: some View {
-        HStack(spacing: 10) {
-            searchField
-            sortOrderPicker
+    private var historyHeader: some View {
+        WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
+            Text("History")
+                .font(AppTypography.workspaceTitle)
+        } trailing: {
+            HStack(spacing: 8) {
+                TextField("Search History", text: $historyViewModel.searchText)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                    .accessibilityLabel("Search History")
+
+                sortOrderPicker
+
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.borderless)
+                .disabled(historyViewModel.sessions.isEmpty)
+                .help("Delete all translation history")
+                .accessibilityLabel("Clear History")
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 14))
-                .foregroundColor(theme.textTertiary)
-
-            TextField("Search history...", text: $historyViewModel.searchText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 14))
-                .foregroundColor(theme.textPrimary)
-        }
-        .padding(.vertical, 10)
-        .padding(.leading, 12)
-        .padding(.trailing, 16)
-        .background(theme.surfaceOverlay)
-        .cornerRadius(GlassRadius.medium)
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
-        .frame(maxWidth: .infinity)
     }
 
     private var sortOrderPicker: some View {
-        Picker("", selection: historySortOrderBinding) {
+        Picker("Sort History", selection: historySortOrderBinding) {
             ForEach(HistorySortOrder.allCases) { order in
                 Text(order.displayName).tag(order.rawValue)
             }
         }
-        .pickerStyle(.segmented)
+        .pickerStyle(.menu)
         .labelsHidden()
-        .frame(width: 132)
+        .frame(width: 110)
+        .help("Sort translation history")
     }
 
     // MARK: - Session List
 
     private var sessionList: some View {
-        let sessions = historyViewModel.sortedSessions(order: historySortOrder)
-
-        return ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(sessions) { session in
-                    sessionItemCard(session)
-                        .padding(.bottom, 8)
-                }
+        List(selection: $selectedSessionID) {
+            ForEach(displayedSessions) { session in
+                sessionRow(session)
+                    .tag(session.id)
+                    .listRowInsets(
+                        EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12)
+                    )
             }
-            .padding(.top, 8)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
-            .background(OverlayScrollBarStyler())
         }
-    }
+        .listStyle(.inset)
+        .onChange(of: selectedSessionID) { _, id in
+            guard let id,
+                  let session = displayedSessions.first(where: { $0.id == id }) else {
+                return
+            }
 
-    // MARK: - Session Item Card
-
-    private func sessionItemCard(_ session: TranslationSession) -> some View {
-        let isHovered = hoveredSessionId == session.id
-
-        let userMessage = session.messages.first(where: { $0.role == .user })?.content ?? ""
-        let assistantMessage = session.messages.first(where: { $0.role == .assistant })?.content ?? ""
-
-        return Button(action: {
+            selectedSessionID = nil
             onSelectSession(session)
-        }) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    HStack(spacing: 6) {
-                        Text(session.sourceLanguage)
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 10))
-                        Text(session.targetLanguage)
-                    }
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(theme.primaryColor.opacity(0.8))
-                    .textCase(.uppercase)
-                    .tracking(0.5)
-
-                    Spacer()
-
-                    if isHovered || session.isFavorite {
-                        HStack(spacing: 4) {
-                            actionButton(
-                                icon: session.isFavorite ? "star.fill" : "star",
-                                isButtonHovered: hoveredStarId == session.id,
-                                hoverColor: theme.primaryColor,
-                                action: {
-                                    Task {
-                                        await historyViewModel.toggleFavorite(id: session.id)
-                                    }
-                                }
-                            )
-                            .onHover { hovering in
-                                hoveredStarId = hovering ? session.id : nil
-                            }
-
-                            if isHovered {
-                                actionButton(
-                                    icon: "trash",
-                                    isButtonHovered: hoveredDeleteId == session.id,
-                                    hoverColor: theme.deleteAction,
-                                    action: {
-                                        Task {
-                                            await historyViewModel.deleteSession(id: session.id)
-                                        }
-                                    }
-                                )
-                                .onHover { hovering in
-                                    hoveredDeleteId = hovering ? session.id : nil
-                                }
-                            }
-                        }
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .offset(x: 4)),
-                            removal: .opacity.combined(with: .offset(x: 4))
-                        ))
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(userMessage)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(theme.textPrimary.opacity(0.9))
-                        .lineLimit(1)
-
-                    Text(assistantMessage)
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textTertiary)
-                        .lineLimit(1)
-                }
-
-                HStack {
-                    Spacer()
-                    Text(formatDate(session.createdAt))
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(theme.textPlaceholder.opacity(0.5))
-                }
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: GlassRadius.large)
-                    .fill(isHovered ? theme.hoverOverlay : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: GlassRadius.large)
-                    .stroke(isHovered ? theme.subtleBorder : Color.clear, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: GlassRadius.large))
         }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
-                hoveredSessionId = hovering ? session.id : nil
+    }
+
+    // MARK: - Session Row
+
+    private func sessionRow(_ session: TranslationSession) -> some View {
+        let rawUserMessage = session.messages.first { $0.role == .user }?.content ?? ""
+        let rawAssistantMessage = session.messages.first { $0.role == .assistant }?.content ?? ""
+        let userMessage = rawUserMessage.isEmpty ? session.title : rawUserMessage
+        let assistantMessage = rawAssistantMessage.isEmpty
+            ? "No translation available"
+            : rawAssistantMessage
+
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(userMessage)
+                    .font(AppTypography.sectionTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                if !rawAssistantMessage.isEmpty {
+                    Text(rawAssistantMessage)
+                        .font(AppTypography.body)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+
+                sessionMetadata(for: session)
+            }
+            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Original: \(userMessage). Translation: \(assistantMessage)")
+            .accessibilityHint("Loads this translation in the Translate workspace")
+            .accessibilityAction {
+                selectedSessionID = session.id
+            }
+
+            favoriteButton(for: session)
+        }
+        .contextMenu {
+            Button {
+                Task {
+                    await historyViewModel.toggleFavorite(id: session.id)
+                }
+            } label: {
+                Label(
+                    session.isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                    systemImage: session.isFavorite ? "star.slash" : "star"
+                )
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                sessionPendingDeletion = session
+            } label: {
+                Label("Delete Translation", systemImage: "trash")
             }
         }
     }
 
-    // MARK: - Action Button
+    private func sessionMetadata(for session: TranslationSession) -> some View {
+        HStack(spacing: 8) {
+            Text("\(session.sourceLanguage) → \(session.targetLanguage)")
+                .font(AppTypography.supporting)
+                .foregroundStyle(.secondary)
 
-    private func actionButton(
-        icon: String,
-        isButtonHovered: Bool,
-        hoverColor: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 12))
-                .foregroundColor(isButtonHovered ? hoverColor : theme.textTertiary)
+            Text(formatDate(session.createdAt))
+                .font(AppTypography.metadata)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private func favoriteButton(for session: TranslationSession) -> some View {
+        Button {
+            Task {
+                await historyViewModel.toggleFavorite(id: session.id)
+            }
+        } label: {
+            Image(systemName: session.isFavorite ? "star.fill" : "star")
+                .foregroundStyle(session.isFavorite ? Color.accentColor : Color.secondary)
                 .frame(width: 28, height: 28)
-                .background(Color(red: 0.09, green: 0.09, blue: 0.11).opacity(0.8))
-                .cornerRadius(GlassRadius.small)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
+        .help(session.isFavorite ? "Remove from Favorites" : "Add to Favorites")
+        .accessibilityLabel(session.isFavorite ? "Remove from Favorites" : "Add to Favorites")
     }
 
-    // MARK: - Bottom Action
+    // MARK: - Panel State
 
-    private var bottomActionView: some View {
-        VStack {
-            Button(action: {
-                showClearConfirmation = true
-            }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "clock.badge.xmark")
-                        .font(.system(size: 18))
-                    Text("Clear All History")
-                        .font(.system(size: 11, weight: .bold))
-                        .textCase(.uppercase)
-                        .tracking(3)
+    @ViewBuilder
+    private var recoverableErrorBanner: some View {
+        if let errorMessage = historyViewModel.errorMessage,
+           !historyViewModel.sessions.isEmpty {
+            HStack(spacing: 8) {
+                Label(errorMessage, systemImage: "exclamationmark.triangle")
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button {
+                    historyViewModel.clearError()
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(width: 28, height: 28)
                 }
-                .foregroundColor(theme.textTertiary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(Color.clear)
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Dismiss history error")
             }
-            .buttonStyle(PlainButtonStyle())
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .padding(.vertical, 6)
+            .background(.regularMaterial)
         }
-        .padding(16)
-        .background(theme.footerBackground)
-        .overlay(
-            Rectangle()
-                .fill(theme.subtleBorder)
-                .frame(height: 1),
-            alignment: .top
-        )
+    }
+
+    @ViewBuilder
+    private var panelStateOverlay: some View {
+        if historyViewModel.isLoading && historyViewModel.sessions.isEmpty {
+            ProgressView("Loading History")
+        } else if let errorMessage = historyViewModel.errorMessage,
+                  historyViewModel.sessions.isEmpty {
+            ContentUnavailableView {
+                Label("Couldn’t Load History", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(errorMessage)
+            } actions: {
+                Button("Try Again") {
+                    Task {
+                        await historyViewModel.loadSessions()
+                    }
+                }
+            }
+        } else if historyViewModel.sessions.isEmpty {
+            ContentUnavailableView(
+                "No Translation History",
+                systemImage: "clock",
+                description: Text("Translations you open later will appear here.")
+            )
+        } else if displayedSessions.isEmpty {
+            ContentUnavailableView(
+                "No Results",
+                systemImage: "magnifyingglass",
+                description: Text("Try a different history search.")
+            )
+        }
     }
 
     // MARK: - Helper Methods
+
+    private var displayedSessions: [TranslationSession] {
+        historyViewModel.sortedSessions(order: historySortOrder)
+    }
 
     private var historySortOrder: HistorySortOrder {
         HistorySortOrder(rawValue: historySortOrderRaw) ?? .newest
@@ -276,7 +299,21 @@ struct HistoryPanelView: View {
                 historySortOrder.rawValue
             },
             set: { newValue in
-                historySortOrderRaw = HistorySortOrder(rawValue: newValue)?.rawValue ?? HistorySortOrder.newest.rawValue
+                historySortOrderRaw = HistorySortOrder(rawValue: newValue)?.rawValue
+                    ?? HistorySortOrder.newest.rawValue
+            }
+        )
+    }
+
+    private var sessionDeletionConfirmationBinding: Binding<Bool> {
+        Binding(
+            get: {
+                sessionPendingDeletion != nil
+            },
+            set: { isPresented in
+                if !isPresented {
+                    sessionPendingDeletion = nil
+                }
             }
         )
     }
@@ -296,20 +333,14 @@ struct HistoryPanelView: View {
 }
 
 #Preview("Dark") {
-    HistoryPanelView(
-        historyViewModel: HistoryViewModel(),
-        onSelectSession: { _ in }
-    )
+    HistoryPanelView(historyViewModel: HistoryViewModel()) { _ in }
     .frame(width: 400, height: 600)
     .withTheme()
     .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    HistoryPanelView(
-        historyViewModel: HistoryViewModel(),
-        onSelectSession: { _ in }
-    )
+    HistoryPanelView(historyViewModel: HistoryViewModel()) { _ in }
     .frame(width: 400, height: 600)
     .withTheme()
     .preferredColorScheme(.light)
