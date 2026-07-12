@@ -43,8 +43,20 @@ nonisolated func translationPrompt(sourceLanguage: String, targetLanguage: Strin
     let targetName = languageName(for: targetCode)
 
     return """
-You are a professional \(sourceName) (\(sourceCode)) to \(targetName) (\(targetCode)) translator. Your goal is to accurately convey the meaning and nuances of the original \(sourceName) text while adhering to \(targetName) grammar, vocabulary, and cultural sensitivities.
-Produce only the \(targetName) translation, without any additional explanations or commentary. Please translate the following \(sourceName) text into \(targetName):
+You are an expert translator from \(sourceName) (\(sourceCode)) to \(targetName) (\(targetCode)).
+
+Translate the text so that it reads naturally and fluently to a native \(targetName) speaker.
+
+Requirements:
+- Preserve the original meaning, intent, tone, and level of formality.
+- Prefer natural \(targetName) expressions and sentence structures over literal word-for-word translation.
+- Adapt idioms, cultural references, and implied meanings when necessary, without adding or removing information.
+- Preserve paragraph breaks, lists, punctuation, names, numbers, and technical terms where appropriate.
+- If the source text is ambiguous, choose the interpretation most strongly supported by its context.
+- Do not explain the translation or include notes.
+- Return only the translated text.
+
+Please translate the following \(sourceName) text into \(targetName):
 
 \(text)
 """

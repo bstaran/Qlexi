@@ -36,4 +36,40 @@ final class TranslationPromptBuilderTests: XCTestCase {
 
         XCTAssertTrue(prompt.contains(input))
     }
+
+    func testTranslationPromptPreservesMeaningToneAndFormality() {
+        let prompt = translationPrompt(
+            sourceLanguage: "en",
+            targetLanguage: "ko",
+            text: "Could you send me the report?"
+        )
+
+        XCTAssertTrue(prompt.contains("Preserve the original meaning, intent, tone, and level of formality."))
+    }
+
+    func testTranslationPromptPrefersNaturalExpressionOverLiteralTranslation() {
+        let prompt = translationPrompt(
+            sourceLanguage: "en",
+            targetLanguage: "ko",
+            text: "It's raining cats and dogs."
+        )
+
+        XCTAssertTrue(
+            prompt.contains(
+                "Prefer natural Korean expressions and sentence structures over literal word-for-word translation."
+            )
+        )
+    }
+
+    func testTranslationPromptPreservesContentAndReturnsOnlyTranslation() {
+        let prompt = translationPrompt(
+            sourceLanguage: "ko",
+            targetLanguage: "en",
+            text: "1. ELQ 2. Swift 5.9"
+        )
+
+        XCTAssertTrue(prompt.contains("without adding or removing information"))
+        XCTAssertTrue(prompt.contains("Preserve paragraph breaks, lists, punctuation, names, numbers, and technical terms"))
+        XCTAssertTrue(prompt.contains("Return only the translated text."))
+    }
 }
