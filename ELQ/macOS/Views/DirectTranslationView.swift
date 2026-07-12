@@ -1,38 +1,29 @@
 import SwiftUI
 
-/// 직접 번역 HUD 뷰 (스티치 디자인 기반)
+/// 직접 번역 HUD 뷰
 struct DirectTranslationView: View {
     @Environment(\.theme) private var theme
+    @State private var isPinned = false
+
     var viewModel: DirectTranslationViewModel
+    var allowsPin = true
     var onDismiss: () -> Void = {}
+    var onPinChange: (Bool) -> Void = { _ in }
     var onExpand: () -> Void = {}
+    var onContentSizeChange: (CGSize) -> Void = { _ in }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
             contentView
 
-            if showActionButtons {
-                HStack(spacing: 4) {
-                    Spacer()
-
-                    HUDIconButton(icon: "speaker.wave.2", theme: theme) {
-                        speakTranslation()
-                    }
-
-                    HUDIconButton(icon: "doc.on.doc", theme: theme) {
-                        viewModel.copyToClipboard()
-                    }
-
-                    HUDIconButton(icon: "arrow.up.left.and.arrow.down.right", theme: theme) {
-                        onExpand()
-                    }
-                }
-            }
+            actionButtons
         }
-        .padding(12)
-        .frame(width: 280)
-        .frame(minHeight: 80, maxHeight: 300)
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(DirectTranslationLayout.contentPadding)
+        .frame(width: DirectTranslationLayout.width)
+        .frame(
+            minHeight: DirectTranslationLayout.minimumHeight,
+            maxHeight: DirectTranslationLayout.maximumHeight
+        )
         .background(hudBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
@@ -52,16 +43,26 @@ struct DirectTranslationView: View {
                     .controlSize(.small)
                     .tint(theme.textSecondary)
                 Text("번역 중...")
-                    .font(.system(size: 13))
-                    .foregroundColor(theme.textSecondary)
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(theme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                reportContentHeight(height)
+            }
         } else if let error = viewModel.errorMessage {
             Text(error)
-                .font(.system(size: 13))
-                .foregroundColor(theme.statusError)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.statusError)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    reportContentHeight(height)
+                }
         } else {
             let displayText = viewModel.translatedText.isEmpty
                 ? viewModel.streamingText
@@ -69,18 +70,76 @@ struct DirectTranslationView: View {
             if !displayText.isEmpty {
                 ScrollView {
                     Text(displayText)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(theme.primaryColor)
+                        .font(AppTypography.body)
+                        .foregroundStyle(theme.textPrimary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { height in
+                            reportContentHeight(height)
+                        }
                 }
+            } else {
+                Color.clear
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        reportContentHeight(height)
+                    }
             }
         }
     }
 
-    private var showActionButtons: Bool {
+    private var showResultActions: Bool {
         let hasText = !viewModel.translatedText.isEmpty || !viewModel.streamingText.isEmpty
         return hasText && !viewModel.isLoading
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: 4) {
+            if viewModel.isLoading {
+                HUDIconButton(icon: "xmark.circle", help: "Cancel translation", theme: theme) {
+                    viewModel.cancelRequest()
+                }
+            }
+
+            Spacer()
+
+            if allowsPin {
+                HUDIconButton(
+                    icon: isPinned ? "pin.fill" : "pin",
+                    help: isPinned ? "Unpin" : "Keep open",
+                    theme: theme
+                ) {
+                    isPinned.toggle()
+                    onPinChange(isPinned)
+                }
+            }
+
+            if showResultActions {
+                HUDIconButton(icon: "speaker.wave.2", help: "Speak translation", theme: theme) {
+                    speakTranslation()
+                }
+
+                HUDIconButton(icon: "doc.on.doc", help: "Copy translation", theme: theme) {
+                    viewModel.copyToClipboard()
+                }
+
+                HUDIconButton(
+                    icon: "arrow.up.left.and.arrow.down.right",
+                    help: "Open in main window",
+                    theme: theme
+                ) {
+                    onExpand()
+                }
+            }
+
+            HUDIconButton(icon: "xmark", help: "Close", theme: theme) {
+                onDismiss()
+            }
+        }
     }
 
     // MARK: - Background
@@ -88,20 +147,26 @@ struct DirectTranslationView: View {
     private var hudBackground: some View {
         ZStack {
             VisualEffectView(
-                material: .hudWindow,
+                material: .popover,
                 blendingMode: .behindWindow
             )
-            theme.glassPanelBackground.opacity(0.75)
+            theme.glassPanelBackground.opacity(0.82)
         }
     }
 
     // MARK: - Actions
 
+    private func reportContentHeight(_ height: CGFloat) {
+        let panelHeight = DirectTranslationPanelLayout.panelHeight(forContentHeight: height)
+        onContentSizeChange(
+            CGSize(width: DirectTranslationLayout.width, height: panelHeight)
+        )
+    }
+
     private func speakTranslation() {
         let text = viewModel.translatedText.isEmpty ? viewModel.streamingText : viewModel.translatedText
         guard !text.isEmpty else { return }
-        let targetLanguage = UserDefaults.standard.string(forKey: "targetLanguage") ?? "en"
-        TTSService.shared.speak(text: text, languageCode: targetLanguage)
+        TTSService.shared.speak(text: text, languageCode: viewModel.lastResolvedTargetLanguage)
     }
 }
 
@@ -109,6 +174,7 @@ struct DirectTranslationView: View {
 
 private struct HUDIconButton: View {
     let icon: String
+    let help: String
     let theme: AnyThemeColors
     var action: () -> Void = {}
 
@@ -117,17 +183,25 @@ private struct HUDIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 11))
-                .foregroundColor(isHovered ? theme.textPrimary : theme.textTertiary)
-                .frame(width: 24, height: 24)
-                .background(theme.buttonSecondaryBackground.opacity(0.3))
+                .font(AppTypography.control)
+                .foregroundStyle(isHovered ? theme.textPrimary : theme.textSecondary)
+                .frame(
+                    width: DirectTranslationLayout.actionSize,
+                    height: DirectTranslationLayout.actionSize
+                )
+                .background(
+                    isHovered ? theme.buttonSecondaryHover : theme.buttonSecondaryBackground
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(theme.borderColor, lineWidth: 1)
                 )
                 .cornerRadius(6)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
         .onHover { isHovered = $0 }
     }
 }

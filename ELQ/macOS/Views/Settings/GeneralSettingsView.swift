@@ -5,25 +5,36 @@
 //  Created by BongChun An on 2/11/26.
 //
 
+import OSLog
 import ServiceManagement
 import SwiftUI
 
 // MARK: - General Settings View
 
 struct GeneralSettingsView: View {
-    @Environment(\.theme) private var theme
-
     var navigateToShortcuts: () -> Void
+
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
+        category: "GeneralSettingsView"
+    )
 
     // MARK: - AppStorage Properties
 
     @AppStorage("launchAtLogin") private var launchAtLogin = false
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("enableStreaming") private var enableStreaming = true
-    @AppStorage("autoTranslateClipboard") private var autoTranslateClipboard = false
+    @AppStorage("autoTranslateClipboard") private var autoTranslateClipboard =
+        ClipboardTranslationSettings.defaultEnabled
+    @AppStorage("directTranslationDisplayMode") private var directTranslationDisplayMode =
+        DirectTranslationDisplayMode.floatingHUD.rawValue
+    @AppStorage("directTranslationAutoDismissEnabled") private var directTranslationAutoDismissEnabled = true
+    @AppStorage("directTranslationAutoDismissDelay") private var directTranslationAutoDismissDelay = 10.0
     @AppStorage("directPrimaryLanguage") private var directPrimaryLanguage = "ko"
     @AppStorage("directSecondaryLanguage") private var directSecondaryLanguage = "en"
-    @AppStorage("appThemeMode") private var appThemeMode = AppThemeMode.system.rawValue
+
+    @State private var launchAtLoginError: String?
+    @State private var isRevertingLaunchAtLogin = false
 
     // MARK: - Computed Properties
 
@@ -39,312 +50,195 @@ struct GeneralSettingsView: View {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 
+    private var isFloatingHUDMode: Bool {
+        DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) != .mainWindow
+    }
+
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            launchSection
-            menuBarSection
-            streamingSection
-            clipboardSection
-            shortcutSection
-            directTranslationSection
-            themeSection
-            footerSection
-        }
-    }
-
-    // MARK: - Launch at Login
-
-    private var launchSection: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Launch at Login")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text("Automatically start ELQ when you log in")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
+        Form {
+            Section("Application") {
+                Toggle(isOn: $launchAtLogin) {
+                    SettingsRowLabel(
+                        title: "Launch at Login",
+                        description: "Automatically start ELQ when you log in"
+                    )
                 }
-                Spacer()
-                Toggle("", isOn: $launchAtLogin)
-                    .toggleStyle(.switch)
-                    .tint(theme.primaryColor)
-                    .labelsHidden()
-                    .onChange(of: launchAtLogin) { _, newValue in
-                        setLaunchAtLogin(enabled: newValue)
-                    }
-            }
-        }
-    }
-
-    // MARK: - Show in Menu Bar
-
-    private var menuBarSection: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Show in Menu Bar")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text("Show ELQ icon in the menu bar")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
+                .onChange(of: launchAtLogin) { oldValue, newValue in
+                    setLaunchAtLogin(enabled: newValue, previousValue: oldValue)
                 }
-                Spacer()
-                Toggle("", isOn: $showInMenuBar)
-                    .toggleStyle(.switch)
-                    .tint(theme.primaryColor)
-                    .labelsHidden()
-            }
-        }
-    }
 
-    // MARK: - Streaming Response
-
-    private var streamingSection: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Streaming Response")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text("Show translation results as they are generated")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
-                }
-                Spacer()
-                Toggle("", isOn: $enableStreaming)
-                    .toggleStyle(.switch)
-                    .tint(theme.primaryColor)
-                    .labelsHidden()
-            }
-        }
-    }
-
-    // MARK: - Double Copy Translation
-
-    private var clipboardSection: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Double Copy Translation")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text("Press ⌘C twice quickly to translate copied text")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
-                }
-                Spacer()
-                Toggle("", isOn: $autoTranslateClipboard)
-                    .toggleStyle(.switch)
-                    .tint(theme.primaryColor)
-                    .labelsHidden()
-            }
-        }
-    }
-
-    // MARK: - Global Shortcut
-
-    private var shortcutSection: some View {
-        SettingsCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Global Shortcut")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(theme.textPrimary)
-                    Text("Press to activate ELQ from anywhere")
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.textPlaceholder)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(
-                        Array(shortcutDisplayText.map { String($0) }),
-                        id: \.self
-                    ) { key in
-                        if !key.isEmpty {
-                            KeyTag(key: key)
+                if let launchAtLoginError {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Label {
+                            Text(launchAtLoginError)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
                         }
+
+                        Spacer()
+
+                        Button {
+                            self.launchAtLoginError = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Dismiss launch at login error")
+                        .help("Dismiss")
                     }
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(Color.red)
                 }
-                Button("Edit") {
-                    navigateToShortcuts()
+
+                Toggle(isOn: $showInMenuBar) {
+                    SettingsRowLabel(
+                        title: "Show in Menu Bar",
+                        description: "Keep ELQ available from the menu bar"
+                    )
                 }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.primaryColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(theme.primaryColor.opacity(0.1))
-                .cornerRadius(6)
-                .buttonStyle(.plain)
+
+                Toggle(isOn: $enableStreaming) {
+                    SettingsRowLabel(
+                        title: "Streaming Response",
+                        description: "Show translation results as they are generated"
+                    )
+                }
             }
-        }
-    }
 
-    // MARK: - Direct Translation Languages
+            Section("Quick Access") {
+                Toggle(isOn: $autoTranslateClipboard) {
+                    SettingsRowLabel(
+                        title: "Double Copy Translation",
+                        description: "Press ⌘C twice quickly to translate copied text"
+                    )
+                }
 
-    private var directTranslationSection: some View {
-        SettingsCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Direct Translation Languages")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(theme.textPrimary)
-
-                HStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Primary")
-                            .font(.system(size: 12))
-                            .foregroundColor(theme.textPlaceholder)
-                        Picker("", selection: $directPrimaryLanguage) {
-                            ForEach(LanguageConstants.directTranslationOptions) { option in
-                                Text(option.label).tag(option.id)
+                LabeledContent {
+                    HStack(spacing: 8) {
+                        HStack(spacing: 4) {
+                            ForEach(
+                                Array(shortcutDisplayText.map { String($0) }),
+                                id: \.self
+                            ) { key in
+                                if !key.isEmpty {
+                                    KeyTag(key: key)
+                                }
                             }
                         }
-                        .labelsHidden()
-                        .frame(maxWidth: .infinity)
-                    }
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Secondary")
-                            .font(.system(size: 12))
-                            .foregroundColor(theme.textPlaceholder)
-                        Picker("", selection: $directSecondaryLanguage) {
-                            ForEach(LanguageConstants.directTranslationOptions) { option in
-                                Text(option.label).tag(option.id)
-                            }
+                        Button("Edit") {
+                            navigateToShortcuts()
                         }
-                        .labelsHidden()
-                        .frame(maxWidth: .infinity)
+                        .buttonStyle(.bordered)
+                    }
+                } label: {
+                    SettingsRowLabel(
+                        title: "Global Shortcut",
+                        description: "Activate ELQ from anywhere"
+                    )
+                }
+
+                Picker(selection: $directTranslationDisplayMode) {
+                    ForEach(DirectTranslationDisplayMode.allCases) { mode in
+                        Text(mode.title).tag(mode.rawValue)
+                    }
+                } label: {
+                    SettingsRowLabel(
+                        title: "Quick Access Display",
+                        description: quickAccessDescription
+                    )
+                }
+                .pickerStyle(.segmented)
+
+                Toggle(isOn: $directTranslationAutoDismissEnabled) {
+                    SettingsRowLabel(
+                        title: "Auto-dismiss Floating HUD",
+                        description: "Close quick translations automatically after completion"
+                    )
+                }
+                .disabled(!isFloatingHUDMode)
+
+                Picker(selection: $directTranslationAutoDismissDelay) {
+                    ForEach(DirectTranslationQuickAccessSettings.supportedAutoDismissDelays, id: \.self) { delay in
+                        Text("\(Int(delay)) seconds").tag(delay)
+                    }
+                } label: {
+                    SettingsRowLabel(
+                        title: "Dismiss After",
+                        description: "Choose how long a completed translation remains visible"
+                    )
+                }
+                .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
+            }
+
+            Section("Direct Translation Languages") {
+                Picker("Primary", selection: $directPrimaryLanguage) {
+                    ForEach(LanguageConstants.directTranslationOptions) { option in
+                        Text(option.label).tag(option.id)
+                    }
+                }
+
+                Picker("Secondary", selection: $directSecondaryLanguage) {
+                    ForEach(LanguageConstants.directTranslationOptions) { option in
+                        Text(option.label).tag(option.id)
                     }
                 }
             }
-        }
-    }
 
-    // MARK: - Theme
-
-    private var themeSection: some View {
-        SettingsCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Theme")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(theme.textPrimary)
-
-                HStack(spacing: 12) {
-                    ForEach(AppThemeMode.allCases, id: \.rawValue) { mode in
-                        ThemeModeCard(
-                            mode: mode,
-                            isSelected: appThemeMode == mode.rawValue,
-                            theme: theme
-                        ) {
-                            appThemeMode = mode.rawValue
-                        }
-                    }
-                }
+            Section {
+                Text("ELQ v\(appVersion) (\(buildNumber))")
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
         }
-    }
-
-    // MARK: - Footer
-
-    private var footerSection: some View {
-        HStack {
-            Spacer()
-            Text("ELQ v\(appVersion) (\(buildNumber))")
-                .font(.system(size: 11))
-                .foregroundColor(theme.textPlaceholder)
-            Spacer()
-        }
-        .padding(.top, 8)
+        .formStyle(.grouped)
     }
 
     // MARK: - Private Methods
 
-    private func setLaunchAtLogin(enabled: Bool) {
+    private func setLaunchAtLogin(enabled: Bool, previousValue: Bool) {
+        guard isRevertingLaunchAtLogin == false else {
+            isRevertingLaunchAtLogin = false
+            return
+        }
+
         do {
             if enabled {
                 try SMAppService.mainApp.register()
             } else {
                 try SMAppService.mainApp.unregister()
             }
+            launchAtLoginError = nil
         } catch {
-            #if DEBUG
-            print("[DEBUG] Failed to set launch at login: \(error.localizedDescription)")
-            #endif
+            Self.logger.error("Failed to set launch at login: \(error.localizedDescription, privacy: .public)")
+            launchAtLoginError = "로그인 시 실행 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            isRevertingLaunchAtLogin = true
+            launchAtLogin = previousValue
         }
     }
-}
 
-// MARK: - Theme Mode Card
-
-private struct ThemeModeCard: View {
-    let mode: AppThemeMode
-    let isSelected: Bool
-    let theme: AnyThemeColors
-    let action: () -> Void
-
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: mode.icon)
-                    .font(.system(size: 20))
-                    .foregroundColor(isSelected ? theme.primaryColor : theme.textSecondary)
-
-                Text(mode.displayName)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(isSelected ? theme.primaryColor : theme.textSecondary)
-
-                Text(mode.description)
-                    .font(.system(size: 10))
-                    .foregroundColor(theme.textPlaceholder)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .padding(.horizontal, 8)
-            .background(
-                isSelected
-                    ? theme.primaryColor.opacity(0.1)
-                    : (isHovered ? theme.buttonSecondaryHover.opacity(0.3) : Color.clear)
-            )
-            .cornerRadius(8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(
-                        isSelected ? theme.primaryColor : theme.borderColor,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
-        }
+    private var quickAccessDescription: String {
+        let mode = DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) ?? .floatingHUD
+        return mode.description
     }
 }
 
 // MARK: - Preview
 
 #Preview("Dark") {
-    ScrollView {
-        GeneralSettingsView(navigateToShortcuts: {})
-            .padding(24)
-    }
-    .frame(width: 520, height: 600)
-    .withTheme()
-    .preferredColorScheme(.dark)
+    GeneralSettingsView {}
+        .frame(width: 620, height: 600)
+        .withTheme()
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    ScrollView {
-        GeneralSettingsView(navigateToShortcuts: {})
-            .padding(24)
-    }
-    .frame(width: 520, height: 600)
-    .withTheme()
-    .preferredColorScheme(.light)
+    GeneralSettingsView {}
+        .frame(width: 620, height: 600)
+        .withTheme()
+        .preferredColorScheme(.light)
 }

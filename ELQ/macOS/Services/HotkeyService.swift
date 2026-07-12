@@ -2,6 +2,122 @@ import Carbon
 import Combine
 import Foundation
 
+// MARK: - Transient Hotkey Registration
+
+internal struct TransientHotkeyToken: Equatable {
+    internal let id: UInt32
+}
+
+@MainActor
+internal final class TransientHotkeyRegistrationHandle {
+    private var unregisterAction: (() -> Void)?
+
+    internal init(unregisterAction: @escaping () -> Void) {
+        self.unregisterAction = unregisterAction
+    }
+
+    internal func unregister() {
+        guard let unregisterAction else { return }
+        self.unregisterAction = nil
+        unregisterAction()
+    }
+}
+
+@MainActor
+internal protocol TransientHotkeyRegistering {
+    func register(
+        keyCode: UInt32,
+        modifiers: UInt32,
+        hotkeyID: EventHotKeyID
+    ) -> TransientHotkeyRegistrationHandle?
+}
+
+@MainActor
+private final class SystemTransientHotkeyRegistrar: TransientHotkeyRegistering {
+    func register(
+        keyCode: UInt32,
+        modifiers: UInt32,
+        hotkeyID: EventHotKeyID
+    ) -> TransientHotkeyRegistrationHandle? {
+        var hotkeyRef: EventHotKeyRef?
+        let status = RegisterEventHotKey(
+            keyCode,
+            modifiers,
+            hotkeyID,
+            GetApplicationEventTarget(),
+            0,
+            &hotkeyRef
+        )
+
+        guard status == noErr, let hotkeyRef else { return nil }
+        return TransientHotkeyRegistrationHandle {
+            UnregisterEventHotKey(hotkeyRef)
+        }
+    }
+}
+
+@MainActor
+internal final class TransientEscapeHotkeyRegistry {
+    private struct Entry {
+        let token: TransientHotkeyToken
+        let registration: TransientHotkeyRegistrationHandle
+        let action: () -> Void
+    }
+
+    private let registrar: any TransientHotkeyRegistering
+    private let hotkeySignature: OSType
+    private var nextID: UInt32
+    private var activeEntry: Entry?
+
+    internal init(
+        registrar: any TransientHotkeyRegistering,
+        hotkeySignature: OSType,
+        startingID: UInt32
+    ) {
+        self.registrar = registrar
+        self.hotkeySignature = hotkeySignature
+        self.nextID = startingID
+    }
+
+    internal func register(action: @escaping () -> Void) -> TransientHotkeyToken? {
+        unregisterActive()
+
+        let token = TransientHotkeyToken(id: nextID)
+        nextID &+= 1
+        let hotkeyID = EventHotKeyID(signature: hotkeySignature, id: token.id)
+        guard let registration = registrar.register(
+            keyCode: UInt32(kVK_Escape),
+            modifiers: 0,
+            hotkeyID: hotkeyID
+        ) else {
+            return nil
+        }
+
+        activeEntry = Entry(
+            token: token,
+            registration: registration,
+            action: action
+        )
+        return token
+    }
+
+    internal func unregister(_ token: TransientHotkeyToken) {
+        guard activeEntry?.token == token else { return }
+        unregisterActive()
+    }
+
+    internal func unregisterActive() {
+        guard let entry = activeEntry else { return }
+        activeEntry = nil
+        entry.registration.unregister()
+    }
+
+    internal func action(for id: UInt32) -> (() -> Void)? {
+        guard activeEntry?.token.id == id else { return nil }
+        return activeEntry?.action
+    }
+}
+
 @MainActor
 final class HotkeyService: ObservableObject {
     static let shared = HotkeyService()
@@ -24,11 +140,19 @@ final class HotkeyService: ObservableObject {
     private var hotkeyRefs: [HotkeyType: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
 
-    private let hotkeySignature = OSType(0x454C5148) // "ELQH"
+    private let hotkeySignature: OSType
+    private let transientEscapeHotkeyRegistry: TransientEscapeHotkeyRegistry
 
     // MARK: - Initialization
 
     private init() {
+        let signature = OSType(0x454C5148) // "ELQH"
+        hotkeySignature = signature
+        transientEscapeHotkeyRegistry = TransientEscapeHotkeyRegistry(
+            registrar: SystemTransientHotkeyRegistrar(),
+            hotkeySignature: signature,
+            startingID: 1_000
+        )
         loadAllHotkeys()
         setupEventHandler()
     }
@@ -139,6 +263,16 @@ final class HotkeyService: ObservableObject {
         hotkeys[type] ?? type.defaultHotkey
     }
 
+    /// HUD가 보이는 동안에만 modifier 없는 ESC를 등록합니다.
+    internal func registerTransientEscape(action: @escaping () -> Void) -> TransientHotkeyToken? {
+        transientEscapeHotkeyRegistry.register(action: action)
+    }
+
+    /// HUD 종료 시 transient ESC를 즉시 해제합니다.
+    internal func unregisterTransientEscape(_ token: TransientHotkeyToken) {
+        transientEscapeHotkeyRegistry.unregister(token)
+    }
+
     // MARK: - Private Methods
 
     private func setupEventHandler() {
@@ -186,22 +320,25 @@ final class HotkeyService: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
 
-            for type in HotkeyType.allCases {
-                if type.hotkeyID == id {
-                    switch type {
-                    case .activateApp:
-                        self.onActivateApp?()
-                    case .translateSelection:
-                        self.onTranslateSelection?()
-                    case .captureScreen:
-                        self.onCaptureScreen?()
-                    case .showHistory:
-                        self.onShowHistory?()
-                    case .swapLanguages:
-                        self.onSwapLanguages?()
-                    }
-                    break
+            if let action = self.transientEscapeHotkeyRegistry.action(for: id) {
+                action()
+                return
+            }
+
+            for type in HotkeyType.allCases where type.hotkeyID == id {
+                switch type {
+                case .activateApp:
+                    self.onActivateApp?()
+                case .translateSelection:
+                    self.onTranslateSelection?()
+                case .captureScreen:
+                    self.onCaptureScreen?()
+                case .showHistory:
+                    self.onShowHistory?()
+                case .swapLanguages:
+                    self.onSwapLanguages?()
                 }
+                break
             }
         }
     }

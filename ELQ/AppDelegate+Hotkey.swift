@@ -4,7 +4,6 @@ import SwiftUI
 // MARK: - Hotkey Setup & Global Hotkey Actions
 
 extension AppDelegate {
-
     // MARK: - Hotkey Setup
 
     func setupHotkey() {
@@ -117,7 +116,6 @@ extension AppDelegate {
 
             // 인식된 텍스트로 HUD 번역 표시
             showDirectTranslation(text: recognizedText)
-
         } catch ScreenCaptureService.ScreenCaptureError.permissionDenied {
             // 권한 오류 시 알림 표시
             showErrorAlert(
@@ -145,10 +143,25 @@ extension AppDelegate {
     // MARK: - Direct Translation HUD
 
     func showDirectTranslation(text: String) {
+        showDirectTranslation(text: text, dismissPolicy: .settings(DirectTranslationQuickAccessSettings()))
+    }
+
+    func showDirectTranslation(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
+        let settings = DirectTranslationQuickAccessSettings()
+
+        switch settings.displayMode {
+        case .floatingHUD:
+            showDirectTranslationHUD(text: text, dismissPolicy: dismissPolicy)
+        case .mainWindow:
+            openMainWindowWithText(text)
+        }
+    }
+
+    private func showDirectTranslationHUD(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
         }
-        directTranslationController?.show(text: text) { [weak self] in
+        directTranslationController?.show(text: text, dismissPolicy: dismissPolicy) { [weak self] in
             self?.openMainWindowWithText(text)
         }
     }

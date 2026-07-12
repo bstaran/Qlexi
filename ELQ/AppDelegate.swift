@@ -59,7 +59,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.isVisible = showInMenuBar
         lastMenuBarVisible = showInMenuBar
 
-        let autoTranslate = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
+        let autoTranslate = ClipboardTranslationSettings.isEnabled(in: .standard)
         updateClipboardMonitoring(enabled: autoTranslate)
         lastClipboardEnabled = autoTranslate
 
@@ -83,7 +83,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.statusItem?.isVisible = menuBarVisible
             }
 
-            let clipboardEnabled = UserDefaults.standard.bool(forKey: "autoTranslateClipboard")
+            let clipboardEnabled = ClipboardTranslationSettings.isEnabled(in: .standard)
             if self.lastClipboardEnabled != clipboardEnabled {
                 self.lastClipboardEnabled = clipboardEnabled
                 self.updateClipboardMonitoring(enabled: clipboardEnabled)
@@ -96,7 +96,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let monitor = ClipboardMonitorService.shared
         if enabled {
             monitor.onClipboardChange = { [weak self] text in
-                self?.showDirectTranslation(text: text)
+                self?.showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)
             }
             monitor.startMonitoring()
         } else {
