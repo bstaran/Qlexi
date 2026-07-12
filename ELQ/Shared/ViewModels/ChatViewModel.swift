@@ -55,6 +55,7 @@ final class ChatViewModel {
 
     internal var aiService: (any AIService)?
     internal var currentTask: Task<Void, Never>?
+    internal var activeTaskID: UUID?
 
     // MARK: - Session Management Properties
 

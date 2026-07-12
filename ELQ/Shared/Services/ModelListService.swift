@@ -22,22 +22,30 @@ enum ModelListServiceError: LocalizedError {
     }
 }
 
-struct ModelListService {
-    private static var urlSession: URLSession = .shared
+actor ModelListService {
+    nonisolated static let shared = ModelListService()
 
-#if DEBUG
-    static func setURLSessionForTesting(_ session: URLSession) {
-        urlSession = session
-    }
+    private let urlSession: URLSession
 
-    static func resetURLSessionForTesting() {
-        urlSession = .shared
+    init(urlSession: URLSession = .shared) {
+        self.urlSession = urlSession
     }
-#endif
 
     // MARK: - Public API
 
     static func fetchModels(
+        provider: AIProvider,
+        apiKey: String,
+        customBaseURL: URL?
+    ) async throws -> [String] {
+        try await shared.fetchModels(
+            provider: provider,
+            apiKey: apiKey,
+            customBaseURL: customBaseURL
+        )
+    }
+
+    func fetchModels(
         provider: AIProvider,
         apiKey: String,
         customBaseURL: URL?
@@ -58,11 +66,14 @@ struct ModelListService {
 
     // MARK: - Provider-Specific Fetchers
 
-    private static func openAIModels(apiKey: String) async throws -> [String] {
+    private func openAIModels(apiKey: String) async throws -> [String] {
         guard !apiKey.isEmpty else {
             throw ModelListServiceError.missingAPIKey(provider: .openai)
         }
-        var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
+        guard let url = URL(string: "https://api.openai.com/v1/models") else {
+            throw ModelListServiceError.invalidBaseURL
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         let data = try await perform(request)
@@ -70,7 +81,7 @@ struct ModelListService {
         return response.data.map { $0.id }
     }
 
-    private static func anthropicModels(apiKey: String) async throws -> [String] {
+    private func anthropicModels(apiKey: String) async throws -> [String] {
         guard !apiKey.isEmpty else {
             throw ModelListServiceError.missingAPIKey(provider: .claude)
         }
@@ -78,14 +89,19 @@ struct ModelListService {
         var nextCursor: String?
 
         repeat {
-            var components = URLComponents(string: "https://api.anthropic.com/v1/models")!
+            guard var components = URLComponents(string: "https://api.anthropic.com/v1/models") else {
+                throw ModelListServiceError.invalidBaseURL
+            }
             var items = [URLQueryItem(name: "limit", value: "200")]
             if let cursor = nextCursor {
                 items.append(URLQueryItem(name: "after_id", value: cursor))
             }
             components.queryItems = items
 
-            var request = URLRequest(url: components.url!)
+            guard let url = components.url else {
+                throw ModelListServiceError.invalidBaseURL
+            }
+            var request = URLRequest(url: url)
             request.httpMethod = "GET"
             request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
             request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
@@ -104,7 +120,7 @@ struct ModelListService {
         return collected
     }
 
-    private static func geminiModels(apiKey: String) async throws -> [String] {
+    private func geminiModels(apiKey: String) async throws -> [String] {
         guard !apiKey.isEmpty else {
             throw ModelListServiceError.missingAPIKey(provider: .gemini)
         }
@@ -112,7 +128,9 @@ struct ModelListService {
         var pageToken: String?
 
         repeat {
-            var components = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models")!
+            guard var components = URLComponents(string: "https://generativelanguage.googleapis.com/v1beta/models") else {
+                throw ModelListServiceError.invalidBaseURL
+            }
             var items = [
                 URLQueryItem(name: "pageSize", value: "200")
             ]
@@ -121,7 +139,10 @@ struct ModelListService {
             }
             components.queryItems = items
 
-            var request = URLRequest(url: components.url!)
+            guard let url = components.url else {
+                throw ModelListServiceError.invalidBaseURL
+            }
+            var request = URLRequest(url: url)
             request.httpMethod = "GET"
             request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
 
@@ -154,7 +175,7 @@ struct ModelListService {
         return collected
     }
 
-    private static func ollamaModels(apiKey: String, customBaseURL: URL?) async throws -> [String] {
+    private func ollamaModels(apiKey: String, customBaseURL: URL?) async throws -> [String] {
         let baseURL = customBaseURL ?? AIProvider.ollama.baseURL
         guard baseURL.scheme != nil, baseURL.host != nil else {
             throw ModelListServiceError.invalidBaseURL
@@ -173,7 +194,7 @@ struct ModelListService {
 
     // MARK: - Network Helper
 
-    private static func perform(_ request: URLRequest) async throws -> Data {
+    private func perform(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await urlSession.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw ModelListServiceError.invalidResponse
@@ -187,15 +208,15 @@ struct ModelListService {
 
 // MARK: - Response Models
 
-private struct OpenAIModelListResponse: Decodable {
+nonisolated private struct OpenAIModelListResponse: Decodable, Sendable {
     let data: [OpenAIModelItem]
 }
 
-private struct OpenAIModelItem: Decodable {
+nonisolated private struct OpenAIModelItem: Decodable, Sendable {
     let id: String
 }
 
-private struct AnthropicModelListResponse: Decodable {
+nonisolated private struct AnthropicModelListResponse: Decodable, Sendable {
     let data: [AnthropicModelItem]
     let hasMore: Bool
     let lastId: String?
@@ -207,25 +228,25 @@ private struct AnthropicModelListResponse: Decodable {
     }
 }
 
-private struct AnthropicModelItem: Decodable {
+nonisolated private struct AnthropicModelItem: Decodable, Sendable {
     let id: String
 }
 
-private struct GeminiModelListResponse: Decodable {
+nonisolated private struct GeminiModelListResponse: Decodable, Sendable {
     let models: [GeminiModelItem]?
     let nextPageToken: String?
 }
 
-private struct GeminiModelItem: Decodable {
+nonisolated private struct GeminiModelItem: Decodable, Sendable {
     let name: String
     let baseModelId: String?
     let supportedGenerationMethods: [String]?
 }
 
-private struct OllamaModelListResponse: Decodable {
+nonisolated private struct OllamaModelListResponse: Decodable, Sendable {
     let models: [OllamaModelItem]
 }
 
-private struct OllamaModelItem: Decodable {
+nonisolated private struct OllamaModelItem: Decodable, Sendable {
     let name: String
 }

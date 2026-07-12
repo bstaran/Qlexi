@@ -6,18 +6,16 @@ final class ModelListServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         HTTPTestURLProtocol.reset()
-        ModelListService.resetURLSessionForTesting()
     }
 
     override func tearDown() {
         HTTPTestURLProtocol.reset()
-        ModelListService.resetURLSessionForTesting()
         super.tearDown()
     }
 
     func testFetchModelsOpenAIReturnsModelIDs() async throws {
         let session = makeSession()
-        ModelListService.setURLSessionForTesting(session)
+        let service = ModelListService(urlSession: session)
 
         HTTPTestURLProtocol.registerHandler { request in
             let json = """
@@ -31,7 +29,7 @@ final class ModelListServiceTests: XCTestCase {
             return (self.makeResponse(url: request.url!, statusCode: 200), Data(json.utf8))
         }
 
-        let models = try await ModelListService.fetchModels(
+        let models = try await service.fetchModels(
             provider: .openai,
             apiKey: "  openai-test-key  ",
             customBaseURL: nil
@@ -46,7 +44,7 @@ final class ModelListServiceTests: XCTestCase {
 
     func testFetchModelsClaudeHandlesPagination() async throws {
         let session = makeSession()
-        ModelListService.setURLSessionForTesting(session)
+        let service = ModelListService(urlSession: session)
 
         let lock = NSLock()
         var callCount = 0
@@ -82,7 +80,7 @@ final class ModelListServiceTests: XCTestCase {
             return (self.makeResponse(url: request.url!, statusCode: 200), Data(secondPage.utf8))
         }
 
-        let models = try await ModelListService.fetchModels(
+        let models = try await service.fetchModels(
             provider: .claude,
             apiKey: "claude-test-key",
             customBaseURL: nil
@@ -113,7 +111,7 @@ final class ModelListServiceTests: XCTestCase {
 
     func testFetchModelsGeminiFiltersUnsupportedGenerationMethods() async throws {
         let session = makeSession()
-        ModelListService.setURLSessionForTesting(session)
+        let service = ModelListService(urlSession: session)
 
         HTTPTestURLProtocol.registerHandler { request in
             let json = """
@@ -140,7 +138,7 @@ final class ModelListServiceTests: XCTestCase {
             return (self.makeResponse(url: request.url!, statusCode: 200), Data(json.utf8))
         }
 
-        let models = try await ModelListService.fetchModels(
+        let models = try await service.fetchModels(
             provider: .gemini,
             apiKey: "gemini-test-key",
             customBaseURL: nil
@@ -154,8 +152,10 @@ final class ModelListServiceTests: XCTestCase {
     }
 
     func testFetchModelsCloudProviderMissingAPIKeyThrows() async {
+        let service = ModelListService()
+
         do {
-            _ = try await ModelListService.fetchModels(
+            _ = try await service.fetchModels(
                 provider: .openai,
                 apiKey: "   ",
                 customBaseURL: nil
@@ -172,8 +172,10 @@ final class ModelListServiceTests: XCTestCase {
     }
 
     func testFetchModelsOllamaInvalidCustomBaseURLThrows() async {
+        let service = ModelListService()
+
         do {
-            _ = try await ModelListService.fetchModels(
+            _ = try await service.fetchModels(
                 provider: .ollama,
                 apiKey: "",
                 customBaseURL: URL(string: "file:///tmp/ollama")
@@ -190,14 +192,14 @@ final class ModelListServiceTests: XCTestCase {
 
     func testFetchModelsInvalidJSONThrowsInvalidResponse() async {
         let session = makeSession()
-        ModelListService.setURLSessionForTesting(session)
+        let service = ModelListService(urlSession: session)
 
         HTTPTestURLProtocol.registerHandler { request in
             (self.makeResponse(url: request.url!, statusCode: 200), Data("{invalid-json}".utf8))
         }
 
         do {
-            _ = try await ModelListService.fetchModels(
+            _ = try await service.fetchModels(
                 provider: .openai,
                 apiKey: "openai-test-key",
                 customBaseURL: nil

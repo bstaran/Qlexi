@@ -6,12 +6,10 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
     override func setUp() {
         super.setUp()
         HTTPTestURLProtocol.reset()
-        ModelListService.resetURLSessionForTesting()
     }
 
     override func tearDown() {
         HTTPTestURLProtocol.reset()
-        ModelListService.resetURLSessionForTesting()
         super.tearDown()
     }
 
@@ -32,7 +30,7 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
 
     func testModelListGeminiUsesHeaderInsteadOfURLQuery() async throws {
         let session = makeSession()
-        ModelListService.setURLSessionForTesting(session)
+        let service = ModelListService(urlSession: session)
 
         HTTPTestURLProtocol.registerHandler { request in
             let responseJSON = """
@@ -49,7 +47,7 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
             return (self.makeResponse(url: request.url!, statusCode: 200), data)
         }
 
-        let models = try await ModelListService.fetchModels(
+        let models = try await service.fetchModels(
             provider: .gemini,
             apiKey: "gemini-secret-key",
             customBaseURL: nil

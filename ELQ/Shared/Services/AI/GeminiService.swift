@@ -202,13 +202,6 @@ actor GeminiService: AIService {
     }
 
     private func parseGeminiErrorMessage(_ data: Data) -> String? {
-        struct GeminiErrorResponse: Decodable {
-            struct GeminiError: Decodable {
-                let message: String
-            }
-            let error: GeminiError
-        }
-
         do {
             let response = try JSONDecoder().decode(GeminiErrorResponse.self, from: data)
             return response.error.message
@@ -218,19 +211,6 @@ actor GeminiService: AIService {
     }
 
     private func parseGeminiResponse(_ data: Data) throws -> String {
-        struct GeminiResponse: Decodable {
-            struct Candidate: Decodable {
-                struct Content: Decodable {
-                    struct Part: Decodable {
-                        let text: String?
-                    }
-                    let parts: [Part]
-                }
-                let content: Content
-            }
-            let candidates: [Candidate]?
-        }
-
         do {
             let response = try JSONDecoder().decode(GeminiResponse.self, from: data)
             guard let content = response.candidates?.first?.content.parts.first?.text else {
@@ -243,4 +223,30 @@ actor GeminiService: AIService {
             throw AIServiceError.decodingError(error)
         }
     }
+}
+
+// MARK: - Gemini Response DTOs
+
+nonisolated private struct GeminiErrorResponse: Decodable, Sendable {
+    let error: GeminiError
+}
+
+nonisolated private struct GeminiError: Decodable, Sendable {
+    let message: String
+}
+
+nonisolated private struct GeminiResponse: Decodable, Sendable {
+    let candidates: [GeminiCandidate]?
+}
+
+nonisolated private struct GeminiCandidate: Decodable, Sendable {
+    let content: GeminiContent
+}
+
+nonisolated private struct GeminiContent: Decodable, Sendable {
+    let parts: [GeminiPart]
+}
+
+nonisolated private struct GeminiPart: Decodable, Sendable {
+    let text: String?
 }

@@ -80,14 +80,20 @@ extension ChatViewModel {
         print("[DEBUG] performStreamingTask 시작, isStreaming=\(isStreaming)")
         #endif
 
+        let taskID = UUID()
+        activeTaskID = taskID
+
         currentTask = Task { @MainActor [weak self] in
             defer {
-                self?.isStreaming = false
-                self?.isLoading = false
-                self?.currentTask = nil
-                #if DEBUG
-                print("[DEBUG] performStreamingTask 완료, streamingText길이=\(self?.streamingText.count ?? 0)")
-                #endif
+                if self?.activeTaskID == taskID {
+                    self?.isStreaming = false
+                    self?.isLoading = false
+                    self?.currentTask = nil
+                    self?.activeTaskID = nil
+                    #if DEBUG
+                    print("[DEBUG] performStreamingTask 완료, streamingText길이=\(self?.streamingText.count ?? 0)")
+                    #endif
+                }
             }
 
             do {
@@ -97,16 +103,19 @@ extension ChatViewModel {
                 #if DEBUG
                 print("[DEBUG] 스트리밍 취소됨")
                 #endif
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "요청이 취소되었습니다."
             } catch let error as AIServiceError {
                 #if DEBUG
                 print("[DEBUG] 스트리밍 AIServiceError: \(error.localizedDescription)")
                 #endif
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = error.localizedDescription
             } catch {
                 #if DEBUG
                 print("[DEBUG] 스트리밍 알 수 없는 오류: \(error.localizedDescription)")
                 #endif
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
             }
         }
@@ -116,6 +125,7 @@ extension ChatViewModel {
     internal func cancelCurrentTask() {
         currentTask?.cancel()
         currentTask = nil
+        activeTaskID = nil
     }
 
     /// 비스트리밍 비동기 작업을 실행합니다.
@@ -131,20 +141,29 @@ extension ChatViewModel {
         isLoading = true
         errorMessage = nil
 
+        let taskID = UUID()
+        activeTaskID = taskID
+
         currentTask = Task { @MainActor [weak self] in
             defer {
-                self?.isLoading = false
-                self?.currentTask = nil
+                if self?.activeTaskID == taskID {
+                    self?.isLoading = false
+                    self?.currentTask = nil
+                    self?.activeTaskID = nil
+                }
             }
 
             do {
                 try await operation(service)
                 try Task.checkCancellation()
             } catch is CancellationError {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "요청이 취소되었습니다."
             } catch let error as AIServiceError {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = error.localizedDescription
             } catch {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
             }
         }

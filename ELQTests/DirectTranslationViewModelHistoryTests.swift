@@ -13,10 +13,8 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
 
     private var historyService: HistoryService!
     private var tempFileURL: URL!
-
-    private var originalEnableStreaming: Any?
-    private var originalDirectPrimaryLanguage: Any?
-    private var originalDirectSecondaryLanguage: Any?
+    private var userDefaults: UserDefaults!
+    private var userDefaultsSuiteName: String!
 
     // MARK: - Storage Keys
 
@@ -34,27 +32,28 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
         let tempDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
         tempFileURL = tempDir.appendingPathComponent("direct_translation_history_\(UUID().uuidString).json")
         historyService = try HistoryService(customURL: tempFileURL)
-
-        originalEnableStreaming = UserDefaults.standard.object(forKey: StorageKeys.enableStreaming)
-        originalDirectPrimaryLanguage = UserDefaults.standard.object(forKey: StorageKeys.directPrimaryLanguage)
-        originalDirectSecondaryLanguage = UserDefaults.standard.object(forKey: StorageKeys.directSecondaryLanguage)
+        userDefaultsSuiteName = "DirectTranslationViewModelHistoryTests.\(UUID().uuidString)"
+        userDefaults = UserDefaults(suiteName: userDefaultsSuiteName)
+        userDefaults.removePersistentDomain(forName: userDefaultsSuiteName)
 
         // 감지 결과와 무관하게 source/target을 고정하기 위해 동일 언어로 설정
-        UserDefaults.standard.set("en", forKey: StorageKeys.directPrimaryLanguage)
-        UserDefaults.standard.set("en", forKey: StorageKeys.directSecondaryLanguage)
+        userDefaults.set("en", forKey: StorageKeys.directPrimaryLanguage)
+        userDefaults.set("en", forKey: StorageKeys.directSecondaryLanguage)
     }
 
     override func tearDown() async throws {
-        restoreUserDefault(StorageKeys.enableStreaming, originalValue: originalEnableStreaming)
-        restoreUserDefault(StorageKeys.directPrimaryLanguage, originalValue: originalDirectPrimaryLanguage)
-        restoreUserDefault(StorageKeys.directSecondaryLanguage, originalValue: originalDirectSecondaryLanguage)
-
         if let tempFileURL, FileManager.default.fileExists(atPath: tempFileURL.path) {
             try? FileManager.default.removeItem(at: tempFileURL)
         }
 
+        if let userDefaultsSuiteName {
+            userDefaults?.removePersistentDomain(forName: userDefaultsSuiteName)
+        }
+
         historyService = nil
         tempFileURL = nil
+        userDefaults = nil
+        userDefaultsSuiteName = nil
 
         try await super.tearDown()
     }
@@ -62,7 +61,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     // MARK: - Tests
 
     func testNonStreamingTranslationSavesOneSession() async throws {
-        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        userDefaults.set(false, forKey: StorageKeys.enableStreaming)
 
         let mockService = DirectTranslationHistoryTestAIService(
             translateResult: "비스트리밍 번역 결과",
@@ -78,7 +77,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     }
 
     func testStreamingTranslationSavesOneSession() async throws {
-        UserDefaults.standard.set(true, forKey: StorageKeys.enableStreaming)
+        userDefaults.set(true, forKey: StorageKeys.enableStreaming)
 
         let mockService = DirectTranslationHistoryTestAIService(
             translateResult: "",
@@ -95,7 +94,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     }
 
     func testStreamingCancellationDoesNotSaveHistory() async throws {
-        UserDefaults.standard.set(true, forKey: StorageKeys.enableStreaming)
+        userDefaults.set(true, forKey: StorageKeys.enableStreaming)
 
         let mockService = DirectTranslationHistoryTestAIService(
             translateResult: "",
@@ -117,7 +116,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     }
 
     func testRepeatedSameInputCreatesTwoSessions() async throws {
-        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        userDefaults.set(false, forKey: StorageKeys.enableStreaming)
 
         let mockService = DirectTranslationHistoryTestAIService(
             translateResult: "같은 결과",
@@ -136,7 +135,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     }
 
     func testSavedSessionHasExpectedMessageStructureAndLanguages() async throws {
-        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        userDefaults.set(false, forKey: StorageKeys.enableStreaming)
 
         let mockService = DirectTranslationHistoryTestAIService(
             translateResult: "stored output",
@@ -150,7 +149,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
         let sessions = try await historyService.loadSessions()
         XCTAssertEqual(sessions.count, 1)
 
-        let session = sessions[0]
+        let session = try XCTUnwrap(sessions.first)
         XCTAssertEqual(session.messages.count, 2)
         XCTAssertEqual(session.messages[0].role, .user)
         XCTAssertEqual(session.messages[0].content, "stored input")
@@ -166,6 +165,7 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
     private func makeViewModel(with aiService: any AIService) -> DirectTranslationViewModel {
         DirectTranslationViewModel(
             historyService: historyService,
+            userDefaults: userDefaults,
             aiServiceFactory: { aiService }
         )
     }
@@ -178,13 +178,6 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
         }
     }
 
-    private func restoreUserDefault(_ key: String, originalValue: Any?) {
-        if let originalValue {
-            UserDefaults.standard.set(originalValue, forKey: key)
-        } else {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-    }
 }
 
 // MARK: - Test AI Service

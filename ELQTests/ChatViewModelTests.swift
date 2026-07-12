@@ -416,6 +416,22 @@ final class ChatViewModelDITests: XCTestCase {
         XCTAssertEqual(viewModel.messages.first?.role, .user)
     }
 
+    func testStartingNewRequestKeepsActiveRequestLoadingState() async throws {
+        await mockService.setTranslateResult("응답")
+        await mockService.setResponseDelay(nanoseconds: 400_000_000)
+
+        viewModel.translate(text: "first")
+        try? await Task.sleep(nanoseconds: 20_000_000)
+
+        viewModel.translate(text: "second")
+        try? await Task.sleep(nanoseconds: 80_000_000)
+
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertNotNil(viewModel.currentTask)
+
+        viewModel.cancelRequest()
+    }
+
     // MARK: - Follow-up Tests with Mock
 
     func testExplainGrammarSuccess() async throws {

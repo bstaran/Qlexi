@@ -21,14 +21,16 @@ final class DirectTranslationViewModel {
 
     private let historyService: HistoryService
     private let aiServiceFactory: () -> (any AIService)?
+    private let userDefaults: UserDefaults
     private var aiService: (any AIService)?
     private var currentTask: Task<Void, Never>?
+    private var activeTaskID: UUID?
 
     private var enableStreaming: Bool {
-        if UserDefaults.standard.object(forKey: "enableStreaming") == nil {
+        if userDefaults.object(forKey: "enableStreaming") == nil {
             return true
         }
-        return UserDefaults.standard.bool(forKey: "enableStreaming")
+        return userDefaults.bool(forKey: "enableStreaming")
     }
 
     private enum StorageKeys {
@@ -43,9 +45,11 @@ final class DirectTranslationViewModel {
 
     init(
         historyService: HistoryService = .shared,
+        userDefaults: UserDefaults = .standard,
         aiServiceFactory: (() -> (any AIService)?)? = nil
     ) {
         self.historyService = historyService
+        self.userDefaults = userDefaults
         self.aiServiceFactory = aiServiceFactory ?? { AIServiceHelper.createAIService() }
         refreshAIService()
     }
@@ -104,6 +108,7 @@ final class DirectTranslationViewModel {
     func cancelRequest() {
         currentTask?.cancel()
         currentTask = nil
+        activeTaskID = nil
         isLoading = false
         isStreaming = false
     }
@@ -135,8 +140,8 @@ final class DirectTranslationViewModel {
     }
 
     private func resolveDirectTranslationLanguages(detectedCode: String?) -> (source: String, target: String) {
-        let primary = UserDefaults.standard.string(forKey: StorageKeys.directPrimaryLanguage) ?? "ko"
-        let secondary = UserDefaults.standard.string(forKey: StorageKeys.directSecondaryLanguage) ?? "en"
+        let primary = userDefaults.string(forKey: StorageKeys.directPrimaryLanguage) ?? "ko"
+        let secondary = userDefaults.string(forKey: StorageKeys.directSecondaryLanguage) ?? "en"
 
         guard primary != secondary else {
             return (source: "auto", target: secondary)
@@ -200,11 +205,17 @@ final class DirectTranslationViewModel {
         isLoading = true
         errorMessage = nil
 
+        let taskID = UUID()
+        activeTaskID = taskID
+
         currentTask = Task { @MainActor [weak self] in
             defer {
-                self?.isStreaming = false
-                self?.isLoading = false
-                self?.currentTask = nil
+                if self?.activeTaskID == taskID {
+                    self?.isStreaming = false
+                    self?.isLoading = false
+                    self?.currentTask = nil
+                    self?.activeTaskID = nil
+                }
             }
 
             do {
@@ -213,8 +224,10 @@ final class DirectTranslationViewModel {
             } catch is CancellationError {
                 // 취소됨 - 에러 메시지 불필요
             } catch let error as AIServiceError {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = error.localizedDescription
             } catch {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
             }
         }
@@ -232,10 +245,16 @@ final class DirectTranslationViewModel {
         isLoading = true
         errorMessage = nil
 
+        let taskID = UUID()
+        activeTaskID = taskID
+
         currentTask = Task { @MainActor [weak self] in
             defer {
-                self?.isLoading = false
-                self?.currentTask = nil
+                if self?.activeTaskID == taskID {
+                    self?.isLoading = false
+                    self?.currentTask = nil
+                    self?.activeTaskID = nil
+                }
             }
 
             do {
@@ -243,8 +262,10 @@ final class DirectTranslationViewModel {
             } catch is CancellationError {
                 // 취소됨 - 에러 메시지 불필요
             } catch let error as AIServiceError {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = error.localizedDescription
             } catch {
+                guard self?.activeTaskID == taskID else { return }
                 self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
             }
         }
