@@ -131,4 +131,52 @@ final class AppMotionTests: XCTestCase {
             .empty
         )
     }
+
+    func testCollectionPanelPhasesPreserveStatePriority() {
+        XCTAssertEqual(
+            HistoryPanelPhase.resolve(
+                isLoading: true,
+                hasItems: false,
+                hasError: true,
+                hasVisibleItems: false
+            ),
+            .loading
+        )
+        XCTAssertEqual(
+            HistoryPanelPhase.resolve(
+                isLoading: false,
+                hasItems: false,
+                hasError: true,
+                hasVisibleItems: false
+            ),
+            .error
+        )
+        XCTAssertEqual(
+            VocabularyPanelPhase.resolve(
+                isLoading: false,
+                hasItems: false,
+                hasError: false,
+                hasVisibleItems: false
+            ),
+            .empty
+        )
+        XCTAssertEqual(
+            VocabularyPanelPhase.resolve(
+                isLoading: false,
+                hasItems: true,
+                hasError: false,
+                hasVisibleItems: false
+            ),
+            .noResults
+        )
+        XCTAssertEqual(
+            VocabularyPanelPhase.resolve(
+                isLoading: false,
+                hasItems: true,
+                hasError: false,
+                hasVisibleItems: true
+            ),
+            .hidden
+        )
+    }
 }

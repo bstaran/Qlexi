@@ -5,10 +5,33 @@
 
 import SwiftUI
 
+internal enum VocabularyPanelPhase: Equatable {
+    case hidden
+    case loading
+    case error
+    case empty
+    case noResults
+
+    internal static func resolve(
+        isLoading: Bool,
+        hasItems: Bool,
+        hasError: Bool,
+        hasVisibleItems: Bool
+    ) -> VocabularyPanelPhase {
+        if isLoading && !hasItems { return .loading }
+        if hasError && !hasItems { return .error }
+        if !hasItems { return .empty }
+        if !hasVisibleItems { return .noResults }
+        return .hidden
+    }
+}
+
 struct VocabularyPanelView: View {
     // MARK: - Properties
 
     @Bindable var vocabularyViewModel: VocabularyViewModel
+
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(vocabularyViewModel: VocabularyViewModel) {
         self.vocabularyViewModel = vocabularyViewModel
@@ -240,39 +263,62 @@ struct VocabularyPanelView: View {
             .padding(.trailing, 6)
             .padding(.vertical, 6)
             .background(.regularMaterial)
+            .transition(
+                AppMotion.subtleTransition(
+                    reduceMotion: accessibilityReduceMotion,
+                    offset: 4
+                )
+            )
         }
     }
 
     @ViewBuilder
     private var panelStateOverlay: some View {
-        if vocabularyViewModel.isLoading && vocabularyViewModel.words.isEmpty {
+        switch panelPhase {
+        case .loading:
             ProgressView("Loading Vocabulary")
-        } else if let errorMessage = vocabularyViewModel.errorMessage,
-                  vocabularyViewModel.words.isEmpty {
-            ContentUnavailableView {
-                Label("Couldn’t Load Vocabulary", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(errorMessage)
-            } actions: {
-                Button("Try Again") {
-                    Task {
-                        await vocabularyViewModel.loadWords()
+                .transition(AppMotion.opacityTransition)
+        case .error:
+            if let errorMessage = vocabularyViewModel.errorMessage {
+                ContentUnavailableView {
+                    Label("Couldn’t Load Vocabulary", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(errorMessage)
+                } actions: {
+                    Button("Try Again") {
+                        Task {
+                            await vocabularyViewModel.loadWords()
+                        }
                     }
                 }
+                .transition(AppMotion.opacityTransition)
             }
-        } else if vocabularyViewModel.words.isEmpty {
+        case .empty:
             ContentUnavailableView(
                 "No Saved Words",
                 systemImage: "character.book.closed",
                 description: Text("Save words from a translation to review them here.")
             )
-        } else if vocabularyViewModel.filteredWords.isEmpty {
+            .transition(AppMotion.opacityTransition)
+        case .noResults:
             ContentUnavailableView(
                 "No Results",
                 systemImage: "magnifyingglass",
                 description: Text("Try a different search or memorization filter.")
             )
+            .transition(AppMotion.opacityTransition)
+        case .hidden:
+            EmptyView()
         }
+    }
+
+    private var panelPhase: VocabularyPanelPhase {
+        VocabularyPanelPhase.resolve(
+            isLoading: vocabularyViewModel.isLoading,
+            hasItems: !vocabularyViewModel.words.isEmpty,
+            hasError: vocabularyViewModel.errorMessage != nil,
+            hasVisibleItems: !vocabularyViewModel.filteredWords.isEmpty
+        )
     }
 
     private var wordDeletionConfirmationBinding: Binding<Bool> {

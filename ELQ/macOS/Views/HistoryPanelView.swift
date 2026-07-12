@@ -7,11 +7,34 @@
 
 import SwiftUI
 
+internal enum HistoryPanelPhase: Equatable {
+    case hidden
+    case loading
+    case error
+    case empty
+    case noResults
+
+    internal static func resolve(
+        isLoading: Bool,
+        hasItems: Bool,
+        hasError: Bool,
+        hasVisibleItems: Bool
+    ) -> HistoryPanelPhase {
+        if isLoading && !hasItems { return .loading }
+        if hasError && !hasItems { return .error }
+        if !hasItems { return .empty }
+        if !hasVisibleItems { return .noResults }
+        return .hidden
+    }
+}
+
 struct HistoryPanelView: View {
     // MARK: - Properties
 
     @Bindable var historyViewModel: HistoryViewModel
     let onSelectSession: (TranslationSession) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
         historyViewModel: HistoryViewModel,
@@ -248,39 +271,62 @@ struct HistoryPanelView: View {
             .padding(.trailing, 6)
             .padding(.vertical, 6)
             .background(.regularMaterial)
+            .transition(
+                AppMotion.subtleTransition(
+                    reduceMotion: accessibilityReduceMotion,
+                    offset: 4
+                )
+            )
         }
     }
 
     @ViewBuilder
     private var panelStateOverlay: some View {
-        if historyViewModel.isLoading && historyViewModel.sessions.isEmpty {
+        switch panelPhase {
+        case .loading:
             ProgressView("Loading History")
-        } else if let errorMessage = historyViewModel.errorMessage,
-                  historyViewModel.sessions.isEmpty {
-            ContentUnavailableView {
-                Label("Couldn’t Load History", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(errorMessage)
-            } actions: {
-                Button("Try Again") {
-                    Task {
-                        await historyViewModel.loadSessions()
+                .transition(AppMotion.opacityTransition)
+        case .error:
+            if let errorMessage = historyViewModel.errorMessage {
+                ContentUnavailableView {
+                    Label("Couldn’t Load History", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(errorMessage)
+                } actions: {
+                    Button("Try Again") {
+                        Task {
+                            await historyViewModel.loadSessions()
+                        }
                     }
                 }
+                .transition(AppMotion.opacityTransition)
             }
-        } else if historyViewModel.sessions.isEmpty {
+        case .empty:
             ContentUnavailableView(
                 "No Translation History",
                 systemImage: "clock",
                 description: Text("Translations you open later will appear here.")
             )
-        } else if displayedSessions.isEmpty {
+            .transition(AppMotion.opacityTransition)
+        case .noResults:
             ContentUnavailableView(
                 "No Results",
                 systemImage: "magnifyingglass",
                 description: Text("Try a different history search.")
             )
+            .transition(AppMotion.opacityTransition)
+        case .hidden:
+            EmptyView()
         }
+    }
+
+    private var panelPhase: HistoryPanelPhase {
+        HistoryPanelPhase.resolve(
+            isLoading: historyViewModel.isLoading,
+            hasItems: !historyViewModel.sessions.isEmpty,
+            hasError: historyViewModel.errorMessage != nil,
+            hasVisibleItems: !displayedSessions.isEmpty
+        )
     }
 
     // MARK: - Helper Methods

@@ -44,6 +44,17 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("hoveredWordId"))
     }
 
+    func testCollectionStateMotionStaysOffNativeLists() throws {
+        for path in collectionPanelPaths {
+            let source = try sourceContents(at: path)
+
+            XCTAssertTrue(source.contains("@Environment(\\.accessibilityReduceMotion)"))
+            XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
+            XCTAssertTrue(source.contains("AppMotion.subtleTransition"))
+            XCTAssertFalse(source.contains(".animation(AppMotion"))
+        }
+    }
+
     func testHistoryPreservesSearchSortSelectionAndDeletionActions() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/HistoryPanelView.swift")
 
@@ -121,14 +132,18 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(
             history.contains(
-                "elseifleterrorMessage=historyViewModel.errorMessage,historyViewModel.sessions.isEmpty"
+                "ifhasError&&!hasItems{return.error}"
             )
         )
+        XCTAssertTrue(history.contains("hasItems:!historyViewModel.sessions.isEmpty"))
+        XCTAssertTrue(history.contains("hasError:historyViewModel.errorMessage!=nil"))
         XCTAssertTrue(
             vocabulary.contains(
-                "elseifleterrorMessage=vocabularyViewModel.errorMessage,vocabularyViewModel.words.isEmpty"
+                "ifhasError&&!hasItems{return.error}"
             )
         )
+        XCTAssertTrue(vocabulary.contains("hasItems:!vocabularyViewModel.words.isEmpty"))
+        XCTAssertTrue(vocabulary.contains("hasError:vocabularyViewModel.errorMessage!=nil"))
 
         for source in [history, vocabulary] {
             XCTAssertTrue(
