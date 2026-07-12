@@ -82,7 +82,7 @@ xcodebuild -project ELQ.xcodeproj -scheme ELQ -configuration Debug build -destin
 xcodebuild -project ELQ.xcodeproj -scheme ELQ -destination 'platform=macOS' -enableCodeCoverage YES test
 
 # Lint
-swiftlint lint --path ELQ
+swiftlint lint ELQ
 ```
 
 필요 시 `.claude/commands/*.md`의 워크플로우(빌드/테스트/린트/커밋)를 참고합니다.
@@ -103,4 +103,3 @@ swiftlint lint --path ELQ
 - 독립 가능한 작업(예: 문서 수정 + 테스트 보강)은 병렬로 진행할 수 있습니다.
 - 단, 동일 파일 동시 수정은 피하고 파일 소유권을 분리합니다.
 - 병렬 작업 후에는 반드시 최종 통합 검증(빌드/테스트)을 1회 수행합니다.
-
