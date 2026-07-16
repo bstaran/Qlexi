@@ -343,6 +343,31 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("NSColor.systemBlue"))
     }
 
+    func testScreenCaptureOverlayDoesNotDimFullScreen() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/ScreenCaptureView.swift")
+
+        // 전체 화면 딤(반투명 검정 fill)과 전역 십자선 선 그리기는 사용하지 않는다.
+        XCTAssertFalse(source.contains("withAlphaComponent(0.3)"))
+        XCTAssertFalse(source.contains("withAlphaComponent(0.4)"))
+        XCTAssertFalse(source.contains("drawCrosshair"))
+        XCTAssertFalse(source.contains("context.fill(bounds)"))
+        XCTAssertTrue(source.contains("override var isOpaque: Bool { false }"))
+        XCTAssertTrue(source.contains("context.clear(bounds)"))
+        XCTAssertTrue(source.contains("wantsLayer = false"))
+        XCTAssertTrue(source.contains("NSRect(origin: .zero, size: screen.frame.size)"))
+        XCTAssertTrue(source.contains("calibratedWhite: 0, alpha: 0"))
+        XCTAssertTrue(source.contains("NSCursor.crosshair.push()"))
+    }
+
+    func testScreenCaptureControllerEnablesImmediateDragSelection() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/ScreenCaptureView.swift")
+
+        XCTAssertTrue(source.contains("NSApp.activate(ignoringOtherApps: true)"))
+        XCTAssertTrue(source.contains("NSEvent.addLocalMonitorForEvents"))
+        XCTAssertTrue(source.contains("focusPanelUnderMouse"))
+        XCTAssertTrue(source.contains("beginSelection(at:"))
+    }
+
     func testHistoryAndVocabularyAvoidLargeGlassCards() throws {
         let historySource = try sourceContents(at: "ELQ/macOS/Views/HistoryPanelView.swift")
         let vocabularySource = try sourceContents(at: "ELQ/macOS/Views/VocabularyPanelView.swift")
