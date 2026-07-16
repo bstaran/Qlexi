@@ -212,10 +212,11 @@ class ScreenCaptureController {
     private var completion: ((CaptureResult?) -> Void)?
     private var localEventMonitor: Any?
     private var selectionOverlay: ScreenCaptureOverlayView?
-    private var didPushCrosshairCursor = false
+    private var isCaptureSessionActive = false
 
     func startCapture(completion: @escaping (CaptureResult?) -> Void) {
         self.completion = completion
+        isCaptureSessionActive = true
 
         // 메뉴바 앱이 inactive여도 첫 드래그부터 입력을 받도록 활성화
         NSApp.activate(ignoringOtherApps: true)
@@ -228,7 +229,8 @@ class ScreenCaptureController {
         }
 
         focusPanelUnderMouse()
-        pushCrosshairCursor()
+        // 투명 패널에서 cursor rect / push 스택이 무시되는 경우가 있어 set + 이동 시 재적용
+        applySelectionCursor()
         installLocalEventMonitor()
     }
 
@@ -249,6 +251,8 @@ class ScreenCaptureController {
         panel.acceptsMouseMovedEvents = true
         panel.animationBehavior = .none
         panel.alphaValue = 1.0
+        // 시스템 cursor rect가 crosshair set 을 덮어쓰지 않도록 비활성화
+        panel.disableCursorRects()
 
         let overlayView = ScreenCaptureOverlayView(
             frame: NSRect(origin: .zero, size: screen.frame.size)
@@ -274,24 +278,30 @@ class ScreenCaptureController {
         targetPanel?.makeKeyAndOrderFront(nil)
         if let overlay = targetPanel?.contentView as? ScreenCaptureOverlayView {
             targetPanel?.makeFirstResponder(overlay)
-            overlay.window?.invalidateCursorRects(for: overlay)
         }
+        applySelectionCursor()
     }
 
-    private func pushCrosshairCursor() {
-        NSCursor.crosshair.push()
-        didPushCrosshairCursor = true
+    /// 영역 선택 모드 커서 (macOS 스크린샷 영역 선택과 동일한 crosshair)
+    private func applySelectionCursor() {
+        guard isCaptureSessionActive else { return }
+        NSCursor.crosshair.set()
     }
 
-    private func popCrosshairCursorIfNeeded() {
-        guard didPushCrosshairCursor else { return }
-        NSCursor.pop()
-        didPushCrosshairCursor = false
+    private func restoreDefaultCursor() {
+        NSCursor.arrow.set()
     }
 
     private func installLocalEventMonitor() {
         localEventMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .keyDown]
+            matching: [
+                .leftMouseDown,
+                .leftMouseDragged,
+                .leftMouseUp,
+                .mouseMoved,
+                .rightMouseDown,
+                .keyDown
+            ]
         ) { [weak self] event in
             guard let self else { return event }
             return self.handleLocalEvent(event)
@@ -306,11 +316,23 @@ class ScreenCaptureController {
     }
 
     private func handleLocalEvent(_ event: NSEvent) -> NSEvent? {
+        // 마우스 이동·드래그 중에도 crosshair 유지 (다른 앱/시스템이 커서를 되돌리는 것 방지)
+        switch event.type {
+        case .mouseMoved, .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown:
+            applySelectionCursor()
+        default:
+            break
+        }
+
         if event.type == .keyDown {
             if event.keyCode == 53 {
                 finishCapture(with: nil)
                 return nil
             }
+            return event
+        }
+
+        if event.type == .mouseMoved {
             return event
         }
 
@@ -377,8 +399,9 @@ class ScreenCaptureController {
     }
 
     private func finishCapture(with result: CaptureResult?) {
+        isCaptureSessionActive = false
         removeLocalEventMonitor()
-        popCrosshairCursorIfNeeded()
+        restoreDefaultCursor()
         selectionOverlay = nil
 
         for panel in panels {

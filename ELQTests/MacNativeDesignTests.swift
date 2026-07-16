@@ -110,12 +110,13 @@ final class MacNativeDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(source.contains("private var pinState = DirectTranslationPinState()"))
-        XCTAssertTrue(source.contains("private var activeDismissPolicy: DirectTranslationDismissPolicy?"))
+        XCTAssertTrue(source.contains("private var activeQuickAccessSettings: DirectTranslationQuickAccessSettings?"))
         XCTAssertFalse(source.contains("private var isPinned = false"))
+        XCTAssertFalse(source.contains("DirectTranslationDismissPolicy"))
         XCTAssertTrue(show.contains("pinState.reset()"))
-        XCTAssertTrue(show.contains("activeDismissPolicy = dismissPolicy"))
+        XCTAssertTrue(show.contains("activeQuickAccessSettings = settings"))
         XCTAssertTrue(dismiss.contains("pinState.reset()"))
-        XCTAssertTrue(dismiss.contains("activeDismissPolicy = nil"))
+        XCTAssertTrue(dismiss.contains("activeQuickAccessSettings = nil"))
 
         XCTAssertTrue(createPanel.contains("panel.isMovable = true"))
         XCTAssertTrue(createPanel.contains("panel.isMovableByWindowBackground = false"))
@@ -178,7 +179,7 @@ final class MacNativeDesignTests: XCTestCase {
         )
         XCTAssertTrue(setPinned.contains("autoDismissTimer?.invalidate()"))
         XCTAssertTrue(setPinned.contains("guard pinState.allowsContextDismissal"))
-        XCTAssertTrue(setPinned.contains("activeDismissPolicy"))
+        XCTAssertTrue(setPinned.contains("activeQuickAccessSettings"))
         XCTAssertTrue(setPinned.contains("startAutoDismissTimer"))
         XCTAssertFalse(setPinned.contains("NSEvent.removeMonitor"))
         XCTAssertFalse(setPinned.contains("removeObserver"))
@@ -186,6 +187,8 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(timer.contains("autoDismissTimer?.invalidate()"))
         XCTAssertTrue(timer.contains("autoDismissTimer = nil"))
         XCTAssertTrue(timer.contains("pinState.allowsContextDismissal"))
+        XCTAssertTrue(timer.contains("settings.autoDismissEnabled"))
+        XCTAssertTrue(timer.contains("settings.autoDismissDelay"))
     }
 
     func testDirectTranslationPresentationIdentityGuardsLifecycleAndViewCallbacks() throws {
@@ -310,10 +313,12 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("NSWorkspace.didActivateApplicationNotification"))
     }
 
-    func testDoubleCopyTranslationUsesManualDismissPolicy() throws {
+    func testDoubleCopyTranslationUsesSharedShowDirectTranslationPath() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate.swift")
 
-        XCTAssertTrue(source.contains("showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)"))
+        XCTAssertTrue(source.contains("showDirectTranslation(text: text)"))
+        XCTAssertFalse(source.contains("dismissPolicy"))
+        XCTAssertFalse(source.contains("manualUntilFocusChanges"))
     }
 
     func testDirectTranslationHUDExposesDeepLStyleQuickActions() throws {
@@ -356,7 +361,9 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("wantsLayer = false"))
         XCTAssertTrue(source.contains("NSRect(origin: .zero, size: screen.frame.size)"))
         XCTAssertTrue(source.contains("calibratedWhite: 0, alpha: 0"))
-        XCTAssertTrue(source.contains("NSCursor.crosshair.push()"))
+        XCTAssertTrue(source.contains("NSCursor.crosshair.set()"))
+        XCTAssertTrue(source.contains("applySelectionCursor()"))
+        XCTAssertTrue(source.contains("panel.disableCursorRects()"))
     }
 
     func testScreenCaptureControllerEnablesImmediateDragSelection() throws {
