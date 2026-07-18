@@ -185,6 +185,8 @@ struct OutputPaneView: View {
                 word: word,
                 meaning: selectedWordMeaning?.meaning ?? "",
                 usage: selectedWordMeaning?.usage ?? "",
+                forms: selectedWordMeaning?.forms,
+                baseForm: selectedWordMeaning?.baseForm,
                 originalSentence: originalText,
                 translatedSentence: translationText,
                 sourceLanguage: sourceLanguage,
