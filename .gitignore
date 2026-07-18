@@ -30,3 +30,6 @@ build/
 
 # Local design prototypes
 stitch_main_translation.html
+
+# Local planning/docs (not tracked)
+docs/
