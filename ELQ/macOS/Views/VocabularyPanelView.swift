@@ -41,6 +41,7 @@ struct VocabularyPanelView: View {
 
     @State private var wordPendingDeletion: VocabularyWord?
     @State private var showClearConfirmation = false
+    @State private var expandedWordIDs: Set<UUID> = []
 
     // MARK: - Body
 
@@ -156,34 +157,66 @@ struct VocabularyPanelView: View {
     // MARK: - Word Row
 
     private func wordRow(_ word: VocabularyWord) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(word.word)
-                    .font(AppTypography.sectionTitle)
-                    .foregroundStyle(.primary)
+        let meaning = word.resolvedMeaning
+        let usage = word.resolvedUsage
+        let isExpanded = expandedWordIDs.contains(word.id)
 
-                Spacer()
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Button {
+                    toggleExpanded(word.id)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "chevron.right")
+                            .font(AppTypography.metadata)
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                            .accessibilityHidden(true)
+
+                        Text(word.word)
+                            .font(AppTypography.sectionTitle)
+                            .foregroundStyle(.primary)
+
+                        if !meaning.isEmpty {
+                            Text(meaning)
+                                .font(AppTypography.body)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(word.word)
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+                .accessibilityHint("Show or hide sentence and usage")
+                .help(isExpanded ? "Hide details" : "Show details")
 
                 statusMenu(for: word)
             }
 
-            if !word.meaning.isEmpty {
-                Text(word.meaning)
-                    .font(AppTypography.body)
-                    .foregroundStyle(.primary)
-                    .lineLimit(3)
+            if isExpanded {
+                Text(word.originalSentence)
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .italic()
+
+                if !usage.isEmpty {
+                    Text(usage)
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(.primary)
+                        .lineLimit(3)
+                }
             }
-
-            Text(word.originalSentence)
-                .font(AppTypography.supporting)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .italic()
-
-            Text("\(word.sourceLanguage) → \(word.targetLanguage)")
-                .font(AppTypography.metadata)
-                .foregroundStyle(.tertiary)
         }
+        .animation(
+            accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
+            value: isExpanded
+        )
         .contextMenu {
             Button {
                 Task {
@@ -203,6 +236,14 @@ struct VocabularyPanelView: View {
             } label: {
                 Label("Delete Word", systemImage: "trash")
             }
+        }
+    }
+
+    private func toggleExpanded(_ id: UUID) {
+        if expandedWordIDs.contains(id) {
+            expandedWordIDs.remove(id)
+        } else {
+            expandedWordIDs.insert(id)
         }
     }
 

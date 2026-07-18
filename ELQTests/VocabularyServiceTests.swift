@@ -36,11 +36,13 @@ final class VocabularyServiceTests: XCTestCase {
     private func makeWord(
         word: String = "hello",
         meaning: String = "greeting",
+        usage: String = "",
         status: MemorizationStatus = .new
     ) -> VocabularyWord {
         VocabularyWord(
             word: word,
             meaning: meaning,
+            usage: usage,
             originalSentence: "Hello, how are you?",
             translatedSentence: "안녕하세요, 어떻게 지내세요?",
             sourceLanguage: "en",
@@ -57,13 +59,54 @@ final class VocabularyServiceTests: XCTestCase {
     }
 
     func testAddWord() async throws {
-        let word = makeWord()
+        let word = makeWord(usage: "인사할 때 사용")
         try await service.addWord(word)
 
         let loaded = try await service.loadWords()
         XCTAssertEqual(loaded.count, 1)
         XCTAssertEqual(loaded.first?.word, "hello")
         XCTAssertEqual(loaded.first?.meaning, "greeting")
+        XCTAssertEqual(loaded.first?.usage, "인사할 때 사용")
+    }
+
+    func testDecodeLegacyJSONWithoutUsageDefaultsToEmpty() throws {
+        let legacyJSON = """
+        {
+            "id": "11111111-1111-1111-1111-111111111111",
+            "word": "legacy",
+            "meaning": "옛 데이터",
+            "originalSentence": "This is legacy.",
+            "translatedSentence": "이것은 옛 데이터입니다.",
+            "sourceLanguage": "en",
+            "targetLanguage": "ko",
+            "status": "new",
+            "reviewCount": 0,
+            "createdAt": 0
+        }
+        """
+        let data = Data(legacyJSON.utf8)
+        let decoded = try JSONDecoder().decode(VocabularyWord.self, from: data)
+
+        XCTAssertEqual(decoded.word, "legacy")
+        XCTAssertEqual(decoded.meaning, "옛 데이터")
+        XCTAssertEqual(decoded.usage, "")
+    }
+
+    func testResolvedMeaningUsageSplitsLegacyCombinedMeaning() {
+        let word = makeWord(
+            meaning: "달리다 / 문장에서 진행을 나타냄 / past: ran, p.p.: run",
+            usage: ""
+        )
+
+        XCTAssertEqual(word.resolvedMeaning, "달리다")
+        XCTAssertEqual(word.resolvedUsage, "문장에서 진행을 나타냄")
+    }
+
+    func testResolvedMeaningUsageKeepsSeparateFields() {
+        let word = makeWord(meaning: "달리다", usage: "문장에서 진행을 나타냄")
+
+        XCTAssertEqual(word.resolvedMeaning, "달리다")
+        XCTAssertEqual(word.resolvedUsage, "문장에서 진행을 나타냄")
     }
 
     func testDeleteWord() async throws {

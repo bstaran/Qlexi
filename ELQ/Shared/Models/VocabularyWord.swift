@@ -44,6 +44,7 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
     let id: UUID
     let word: String
     var meaning: String
+    var usage: String
     let originalSentence: String
     let translatedSentence: String
     let sourceLanguage: String
@@ -57,6 +58,7 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         id: UUID = UUID(),
         word: String,
         meaning: String = "",
+        usage: String = "",
         originalSentence: String,
         translatedSentence: String,
         sourceLanguage: String,
@@ -69,6 +71,7 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         self.id = id
         self.word = word
         self.meaning = meaning
+        self.usage = usage
         self.originalSentence = originalSentence
         self.translatedSentence = translatedSentence
         self.sourceLanguage = sourceLanguage
@@ -77,5 +80,49 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         self.reviewCount = reviewCount
         self.lastReviewedAt = lastReviewedAt
         self.createdAt = createdAt
+    }
+
+    /// 구버전에서 meaning에 `"뜻 / 해설"`로 합쳐 저장된 경우를 분리한다.
+    var resolvedMeaning: String {
+        legacyMeaningUsage.meaning
+    }
+
+    /// 구버전에서 meaning에 합쳐진 해설이 있으면 분리해 반환한다.
+    var resolvedUsage: String {
+        legacyMeaningUsage.usage
+    }
+
+    private var legacyMeaningUsage: (meaning: String, usage: String) {
+        if !usage.isEmpty {
+            return (meaning, usage)
+        }
+
+        let parts = meaning
+            .components(separatedBy: " / ")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+
+        guard parts.count >= 2 else {
+            return (meaning, usage)
+        }
+
+        // ponytail: 구 저장 포맷 "meaning / usage [/ forms]"만 처리. 영구 마이그레이션은 필요 시 로드 시 persist로 승격.
+        return (parts[0], parts[1])
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        word = try container.decode(String.self, forKey: .word)
+        meaning = try container.decode(String.self, forKey: .meaning)
+        usage = try container.decodeIfPresent(String.self, forKey: .usage) ?? ""
+        originalSentence = try container.decode(String.self, forKey: .originalSentence)
+        translatedSentence = try container.decode(String.self, forKey: .translatedSentence)
+        sourceLanguage = try container.decode(String.self, forKey: .sourceLanguage)
+        targetLanguage = try container.decode(String.self, forKey: .targetLanguage)
+        status = try container.decode(MemorizationStatus.self, forKey: .status)
+        reviewCount = try container.decode(Int.self, forKey: .reviewCount)
+        lastReviewedAt = try container.decodeIfPresent(Date.self, forKey: .lastReviewedAt)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 }

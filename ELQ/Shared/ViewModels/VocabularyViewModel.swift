@@ -44,6 +44,7 @@ final class VocabularyViewModel {
             result = result.filter { word in
                 word.word.lowercased().contains(lowercased)
                     || word.meaning.lowercased().contains(lowercased)
+                    || word.usage.lowercased().contains(lowercased)
                     || word.originalSentence.lowercased().contains(lowercased)
             }
         }
