@@ -18,14 +18,14 @@ struct WordTokenizedView: View {
 
     @State private var hoveredWord: String?
 
-    internal static let tokenHorizontalPadding: CGFloat = 4
+    internal static let tokenHorizontalPadding: CGFloat = 2
 
     // MARK: - Body
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(Self.lines(in: text).enumerated()), id: \.offset) { lineIndex, line in
-                FlowLayout(spacing: 4) {
+                FlowLayout(spacing: 0) {
                     if line.isEmpty {
                         Text(" ")
                             .font(AppTypography.supporting)
