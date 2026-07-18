@@ -1,8 +1,17 @@
+# AI tooling / agent local data
+.cursor/
 .claude/
 .codex/
-.env
+.agents/
+.continue/
+.windsurf/
+.gemini/
+.aider*
+skills-lock.json
 .mcp.json
 CLAUDE.md
+
+.env
 
 # Xcode
 DerivedData/

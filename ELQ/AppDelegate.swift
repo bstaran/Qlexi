@@ -46,9 +46,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    /// 메뉴바용 단색 템플릿 아이콘.
+    /// Asset Catalog `MenuBarIcon` (지구본 + AI 말풍선)을 template로 렌더링한다.
     static func makeStatusItemImage() -> NSImage? {
-        let image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: "ELQ")
-        image?.isTemplate = true
+        guard let image = NSImage(named: "MenuBarIcon") else {
+            return nil
+        }
+        // status item 슬롯에 맞게 논리 크기 고정
+        image.size = NSSize(width: 18, height: 18)
+        image.isTemplate = true
         return image
     }
 
