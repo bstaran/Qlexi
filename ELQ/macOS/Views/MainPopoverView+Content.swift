@@ -55,41 +55,44 @@ extension MainPopoverView {
                 headerHeight: Layout.workspaceHeaderHeight
             )
 
-            HSplitView {
-                InputPaneView(
-                    inputText: $inputText,
-                    hasMessages: !viewModel.messages.isEmpty
-                ) {
-                    viewModel.clearHistory()
-                    inputText = ""
+            VStack(spacing: 0) {
+                HSplitView {
+                    InputPaneView(
+                        inputText: $inputText,
+                        hasMessages: !viewModel.messages.isEmpty
+                    ) {
+                        viewModel.clearHistory()
+                        inputText = ""
+                    }
+                    .frame(minWidth: Layout.inputPaneMinWidth)
+
+                    OutputPaneView(
+                        viewModel: viewModel,
+                        vocabularyViewModel: vocabularyViewModel,
+                        selectedWordForSave: $selectedWordForSave,
+                        selectedWordMeaning: $selectedWordMeaning,
+                        isLookingUpWord: $isLookingUpWord,
+                        addedWordFeedback: $addedWordFeedback,
+                        isAddingWord: $isAddingWord,
+                        selectedTab: $selectedTab,
+                        sourceLanguage: sourceLanguage,
+                        targetLanguage: targetLanguage
+                    )
+                    .frame(minWidth: Layout.outputPaneMinWidth)
                 }
-                .frame(minWidth: Layout.inputPaneMinWidth)
 
-                OutputPaneView(
-                    viewModel: viewModel,
-                    vocabularyViewModel: vocabularyViewModel,
-                    selectedWordForSave: $selectedWordForSave,
-                    selectedWordMeaning: $selectedWordMeaning,
-                    isLookingUpWord: $isLookingUpWord,
-                    addedWordFeedback: $addedWordFeedback,
-                    isAddingWord: $isAddingWord,
-                    selectedTab: $selectedTab,
-                    sourceLanguage: sourceLanguage,
-                    targetLanguage: targetLanguage
-                )
-                .frame(minWidth: Layout.outputPaneMinWidth)
+                Divider()
+
+                TranslationFooterView(
+                    inputText: inputText,
+                    isLoading: viewModel.isLoading,
+                    isStreaming: viewModel.isStreaming,
+                    onTranslate: translateAction
+                ) {
+                    viewModel.cancelRequest()
+                }
             }
-
-            Divider()
-
-            TranslationFooterView(
-                inputText: inputText,
-                isLoading: viewModel.isLoading,
-                isStreaming: viewModel.isStreaming,
-                onTranslate: translateAction
-            ) {
-                viewModel.cancelRequest()
-            }
+            .background(theme.windowBackground)
         }
     }
 

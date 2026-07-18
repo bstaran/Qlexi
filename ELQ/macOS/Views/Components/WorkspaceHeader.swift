@@ -26,7 +26,9 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
         .padding(.trailing, 16)
         .frame(height: height)
         .frame(maxWidth: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(
+            VisualEffectView(material: .headerView, blendingMode: .behindWindow)
+        )
         .overlay(alignment: .bottom) {
             Divider()
         }

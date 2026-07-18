@@ -60,6 +60,49 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: nativeURL.path()))
     }
 
+    // MARK: - Material Hierarchy
+
+    func testSidebarUsesSystemSidebarMaterial() throws {
+        let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
+        let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        XCTAssertTrue(sidebar.contains("material: .sidebar"))
+        XCTAssertTrue(iconRail.contains("material: .sidebar"))
+    }
+
+    func testWorkspaceHeaderUsesThinMaterialNotSidebar() throws {
+        let header = try sourceContents(at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift")
+
+        XCTAssertFalse(header.contains("material: .sidebar"))
+        let usesThinHeaderMaterial =
+            header.contains("material: .headerView")
+            || header.contains("material: .titlebar")
+            || header.contains("material: .contentBackground")
+        XCTAssertTrue(
+            usesThinHeaderMaterial,
+            "Workspace header should use thin toolbar/header/contentBackground material"
+        )
+    }
+
+    func testTranslationCanvasUsesSolidOrContentBackgroundNotSidebar() throws {
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let translation = try sourceSlice(
+            content,
+            from: "private var translationWorkspace",
+            to: "// MARK: - History Content"
+        )
+
+        XCTAssertFalse(translation.contains("material: .sidebar"))
+        XCTAssertFalse(translation.contains("material: .headerView"))
+        XCTAssertTrue(
+            translation.contains("theme.windowBackground"),
+            "Translation canvas should use solid theme.windowBackground"
+        )
+        XCTAssertTrue(main.contains("theme.windowBackground"))
+        XCTAssertTrue(content.contains("material: .contentBackground"))
+    }
+
     // MARK: - Surface Style Tests
 
     func testTranslationFooterUsesNativeProminentButton() throws {
