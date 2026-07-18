@@ -205,6 +205,17 @@ struct VocabularyPanelView: View {
                     .lineLimit(2)
                     .italic()
 
+                if let formsLine = VocabularyVerbFormsDisplay.line(
+                    word: word.word,
+                    baseForm: word.baseForm,
+                    forms: word.forms
+                ) {
+                    Text(formsLine)
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
                 if !usage.isEmpty {
                     Text(usage)
                         .font(AppTypography.supporting)
