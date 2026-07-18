@@ -26,6 +26,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         setupMenu()
         setupHotkey()
         setupSettingsObservers()
+        setupWindowCloseObserver()
+    }
+
+    private func setupWindowCloseObserver() {
+        // 설정 창 등 delegate가 아닌 titled 창이 닫힐 때도 accessory로 복귀
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.revertToAccessoryAppIfNeeded()
+            }
+        }
+        settingsObservers.append(observer)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -109,6 +124,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         trigger.setEnabled(enabled)
     }
 
+    // MARK: - Activation Policy
+
+    /// 메인/설정 창을 쓸 때는 일반 앱처럼 메뉴바·Dock을 노출한다.
+    func presentAsRegularApp() {
+        guard NSApp.activationPolicy() != .regular else { return }
+        NSApp.setActivationPolicy(.regular)
+    }
+
+    /// 전면 UI가 없으면 메뉴바 전용(accessory)으로 되돌린다.
+    func revertToAccessoryAppIfNeeded() {
+        guard !shouldRemainRegularApp else { return }
+        guard NSApp.activationPolicy() != .accessory else { return }
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private var shouldRemainRegularApp: Bool {
+        if let mainWindow, mainWindow.isVisible || mainWindow.isMiniaturized {
+            return true
+        }
+
+        return NSApp.windows.contains { window in
+            guard window !== statusItem?.button?.window else { return false }
+            guard !(window is NSPanel) else { return false }
+            guard window.styleMask.contains(.titled) else { return false }
+            return window.isVisible || window.isMiniaturized
+        }
+    }
+
     // MARK: - Window Lifecycle
 
     func windowWillClose(_ notification: Notification) {
@@ -116,10 +159,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if window === mainWindow {
             mainWindow = nil
         }
+        DispatchQueue.main.async { [weak self] in
+            self?.revertToAccessoryAppIfNeeded()
+        }
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
         if notification.object as? NSWindow === mainWindow {
+            presentAsRegularApp()
             mainWindow?.level = .floating
         }
     }

@@ -155,6 +155,8 @@ extension AppDelegate {
             mainWindow?.deminiaturize(nil)
         }
 
+        presentAsRegularApp()
+
         // 최상위 레벨 설정 및 표시
         mainWindow?.level = .floating
         mainWindow?.makeKeyAndOrderFront(nil)

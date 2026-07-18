@@ -59,6 +59,8 @@ extension AppDelegate {
             mainWindow?.deminiaturize(nil)
         }
 
+        presentAsRegularApp()
+
         // 최상위 레벨 설정 및 표시
         mainWindow?.level = .floating
         mainWindow?.makeKeyAndOrderFront(nil)
@@ -77,6 +79,7 @@ extension AppDelegate {
         }
 
         if !NSApp.isActive || !window.isKeyWindow {
+            presentAsRegularApp()
             window.level = .floating
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -84,9 +87,11 @@ extension AppDelegate {
         }
 
         window.orderOut(nil)
+        revertToAccessoryAppIfNeeded()
     }
 
     @objc func openSettings() {
+        presentAsRegularApp()
         NSApp.activate(ignoringOtherApps: true)
         NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
     }
