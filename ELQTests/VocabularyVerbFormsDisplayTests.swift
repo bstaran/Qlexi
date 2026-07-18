@@ -17,6 +17,22 @@ final class VocabularyVerbFormsDisplayTests: XCTestCase {
         XCTAssertEqual(text, "pres. go / past went / p.p. gone")
     }
 
+    func testSegmentsMatchLabeledValues() {
+        let segments = VocabularyVerbFormsDisplay.segments(
+            word: "went",
+            baseForm: "go",
+            forms: "past: went, p.p.: gone"
+        )
+        XCTAssertEqual(
+            segments,
+            [
+                .init(label: "pres.", value: "go"),
+                .init(label: "past", value: "went"),
+                .init(label: "p.p.", value: "gone")
+            ]
+        )
+    }
+
     func testUsesWordWhenBaseFormNil() {
         let text = VocabularyVerbFormsDisplay.line(
             word: "go",

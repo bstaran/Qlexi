@@ -6,7 +6,12 @@
 import Foundation
 
 enum VocabularyVerbFormsDisplay {
-    static func line(word: String, baseForm: String?, forms: String?) -> String? {
+    struct Segment: Equatable, Sendable {
+        let label: String
+        let value: String
+    }
+
+    static func segments(word: String, baseForm: String?, forms: String?) -> [Segment]? {
         guard let forms, !forms.isEmpty else { return nil }
 
         var past: String?
@@ -40,9 +45,16 @@ enum VocabularyVerbFormsDisplay {
             present = word
         }
 
-        var segments = ["pres. \(present)"]
-        if let past { segments.append("past \(past)") }
-        if let pastParticiple { segments.append("p.p. \(pastParticiple)") }
-        return segments.joined(separator: " / ")
+        var result = [Segment(label: "pres.", value: present)]
+        if let past { result.append(Segment(label: "past", value: past)) }
+        if let pastParticiple { result.append(Segment(label: "p.p.", value: pastParticiple)) }
+        return result
+    }
+
+    static func line(word: String, baseForm: String?, forms: String?) -> String? {
+        guard let segments = segments(word: word, baseForm: baseForm, forms: forms) else {
+            return nil
+        }
+        return segments.map { "\($0.label) \($0.value)" }.joined(separator: " / ")
     }
 }
