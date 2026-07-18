@@ -72,14 +72,12 @@ enum StreamingResponseParser {
             errorData.append(byte)
         }
 
-        switch httpResponse.statusCode {
-        case 401, 403:
-            throw AIServiceError.invalidAPIKey
-        case 429:
-            throw AIServiceError.rateLimitExceeded
-        default:
-            let message = parseErrorMessage?(errorData) ?? String(data: errorData, encoding: .utf8)
-            throw AIServiceError.serverError(statusCode: httpResponse.statusCode, message: message)
-        }
+        throw AIHTTPStatusMapper.map(
+            statusCode: httpResponse.statusCode,
+            data: errorData,
+            errorMessage: { _, data in
+                parseErrorMessage?(data) ?? String(data: data, encoding: .utf8)
+            }
+        )
     }
 }

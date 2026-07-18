@@ -43,3 +43,40 @@ protocol AIService: Actor {
     /// 텍스트의 의미와 문법을 스트리밍으로 설명합니다.
     func explainStreaming(text: String) async throws -> AsyncStream<String>
 }
+
+// MARK: - Translation / Explain Defaults
+
+private let aiServiceExplainSystemPrompt =
+    "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
+
+extension AIService {
+    func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        return try await chat(messages: [Message(role: .user, content: prompt)])
+    }
+
+    func explain(text: String) async throws -> String {
+        let messages = [
+            Message(role: .system, content: aiServiceExplainSystemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chat(messages: messages)
+    }
+
+    func translateStreaming(
+        text: String,
+        from sourceLanguage: String,
+        to targetLanguage: String
+    ) async throws -> AsyncStream<String> {
+        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
+        return try await chatStreaming(messages: [Message(role: .user, content: prompt)])
+    }
+
+    func explainStreaming(text: String) async throws -> AsyncStream<String> {
+        let messages = [
+            Message(role: .system, content: aiServiceExplainSystemPrompt),
+            Message(role: .user, content: text)
+        ]
+        return try await chatStreaming(messages: messages)
+    }
+}

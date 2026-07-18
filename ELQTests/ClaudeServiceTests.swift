@@ -170,6 +170,40 @@ final class ClaudeServiceTests: XCTestCase {
         XCTAssertEqual(captured?.httpMethod, "POST")
     }
 
+    func testCustomBaseURLIsUsedForChatRequest() async throws {
+        let customBaseURL = URL(string: "https://proxy.example.com/v1")!
+        let customEndpoint = customBaseURL.appendingPathComponent("messages")
+        MockURLProtocol.registerSuccess(
+            data: makeSuccessResponse(content: "ok"),
+            for: customEndpoint
+        )
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-api-key",
+            provider: .claude,
+            model: "claude-sonnet-4-20250514",
+            customBaseURL: customBaseURL
+        )
+        let service = ClaudeService(configuration: config, session: makeMockSession())
+        let result = try await service.chat(messages: [Message(role: .user, content: "hi")])
+
+        XCTAssertEqual(result, "ok")
+    }
+
+    func testForbiddenMapsToInvalidAPIKey() async throws {
+        makeErrorResponse(statusCode: 403)
+
+        let service = makeService()
+        do {
+            _ = try await service.chat(messages: [Message(role: .user, content: "hi")])
+            XCTFail("Expected invalidAPIKey error")
+        } catch let error as AIServiceError {
+            guard case .invalidAPIKey = error else {
+                return XCTFail("Expected invalidAPIKey, got \(error)")
+            }
+        }
+    }
+
     func testDecodingError() async throws {
         let invalidJSON = "{\"invalid\": true}".data(using: .utf8)!
         MockURLProtocol.registerSuccess(data: invalidJSON, for: endpointURL)
