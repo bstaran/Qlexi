@@ -28,7 +28,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             normalized.contains(
                 ".animation(AppMotion.sidebarAnimation(" +
                     "reduceMotion:accessibilityReduceMotion)," +
-                    "value:coordinator.isSidebarVisible)"
+                    "value:coordinator.sidebarPresentation)"
             )
         )
         XCTAssertFalse(source.contains(".easeInOut(duration: 0.2)"))
@@ -149,24 +149,31 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         )
     }
 
-    func testSidebarKeepsAnExplicitWidthWithoutPriorityWorkaround() throws {
-        let source = try sourceContents(
+    func testSidebarColumnAlwaysPresent() throws {
+        let mainSource = try sourceContents(
             at: "ELQ/macOS/Views/MainPopoverView.swift"
         )
-        let sidebarSource = try sourceSlice(
-            source,
-            from: "if coordinator.isSidebarVisible {",
-            to: "mainContentArea"
+        let sidebarSource = try sourceContents(
+            at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift"
         )
-        let normalizedSidebarSource = sidebarSource.filter { !$0.isWhitespace }
+        let coordinatorSource = try sourceContents(
+            at: "ELQ/macOS/Services/MainWindowCoordinator.swift"
+        )
+        let appDelegateSource = try sourceContents(at: "ELQ/AppDelegate.swift")
+        let combinedUI = [mainSource, sidebarSource].joined(separator: "\n")
+        let normalizedUI = combinedUI.filter { !$0.isWhitespace }
 
+        XCTAssertFalse(mainSource.contains("if coordinator.isSidebarVisible"))
+        XCTAssertFalse(combinedUI.contains("isSidebarVisible"))
+        XCTAssertFalse(coordinatorSource.contains("isSidebarVisible"))
+        XCTAssertFalse(appDelegateSource.contains("isSidebarVisible"))
+        XCTAssertTrue(mainSource.contains("coordinator.sidebarPresentation"))
         XCTAssertTrue(
-            normalizedSidebarSource.contains(
-                "ifcoordinator.isSidebarVisible{" +
-                    "mainSidebar.frame(width:Layout.sidebarWidth)}"
-            )
+            normalizedUI.contains(".frame(width:coordinator.sidebarPresentation.width)")
         )
-        XCTAssertFalse(normalizedSidebarSource.contains("layoutPriority"))
+        XCTAssertTrue(combinedUI.contains("sidebarColumn"))
+        XCTAssertTrue(combinedUI.contains("IconNavigationBar(selectedTab:"))
+        XCTAssertFalse(normalizedUI.contains("layoutPriority"))
     }
 
     func testAppKitWindowUsesSharedMinimumSizeConstants() throws {

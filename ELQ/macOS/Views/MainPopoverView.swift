@@ -57,20 +57,18 @@ struct MainPopoverView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
-                if coordinator.isSidebarVisible {
-                    mainSidebar
-                        .frame(width: Layout.sidebarWidth)
-                }
+                sidebarColumn
+                    .frame(width: coordinator.sidebarPresentation.width)
+                    .animation(
+                        AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
+                        value: coordinator.sidebarPresentation
+                    )
 
                 VStack(spacing: 0) {
                     mainContentArea
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .animation(
-                AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
-                value: coordinator.isSidebarVisible
-            )
         }
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

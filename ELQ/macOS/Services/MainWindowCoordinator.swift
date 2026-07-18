@@ -16,12 +16,6 @@ final class MainWindowCoordinator {
     internal var pendingAction: PendingAction?
     internal var sidebarPresentation: SidebarPresentation = .expanded
 
-    /// Temporary bridge for callers still using the boolean sidebar API.
-    internal var isSidebarVisible: Bool {
-        get { sidebarPresentation == .expanded }
-        set { sidebarPresentation = newValue ? .expanded : .iconOnly }
-    }
-
     // MARK: - Initialization
 
     nonisolated init() {}

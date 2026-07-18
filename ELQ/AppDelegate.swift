@@ -298,7 +298,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func updateSidebarToggleButtonHelp() {
-        let help = mainWindowCoordinator.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar"
+        let help = mainWindowCoordinator.sidebarPresentation == .expanded
+            ? "Collapse Sidebar"
+            : "Expand Sidebar"
         sidebarToggleButton?.toolTip = help
         sidebarToggleButton?.setAccessibilityHelp(help)
     }
