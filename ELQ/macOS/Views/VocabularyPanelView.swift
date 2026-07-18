@@ -31,6 +31,7 @@ struct VocabularyPanelView: View {
 
     @Bindable var vocabularyViewModel: VocabularyViewModel
 
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(vocabularyViewModel: VocabularyViewModel) {
@@ -199,17 +200,21 @@ struct VocabularyPanelView: View {
             }
 
             if isExpanded {
+                verbFormsRow(for: word)
+
                 Text(word.originalSentence)
                     .font(AppTypography.supporting)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .italic()
+                    .padding(.leading, Self.expandedContentLeading)
 
                 if !usage.isEmpty {
                     Text(usage)
                         .font(AppTypography.supporting)
                         .foregroundStyle(.primary)
                         .lineLimit(3)
+                        .padding(.leading, Self.expandedContentLeading)
                 }
             }
         }
@@ -236,6 +241,42 @@ struct VocabularyPanelView: View {
             } label: {
                 Label("Delete Word", systemImage: "trash")
             }
+        }
+    }
+
+    private static let expandedContentLeading: CGFloat = 22
+
+    @ViewBuilder
+    private func verbFormsRow(for word: VocabularyWord) -> some View {
+        if let segments = VocabularyVerbFormsDisplay.segments(
+            word: word.word,
+            baseForm: word.baseForm,
+            forms: word.forms
+        ) {
+            HStack(spacing: 8) {
+                ForEach(segments, id: \.label) { segment in
+                    HStack(spacing: 4) {
+                        Text(segment.label)
+                            .font(AppTypography.metadata)
+                            .foregroundStyle(theme.primaryColor)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(theme.primaryColor.opacity(0.15))
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+
+                        Text(segment.value)
+                            .font(AppTypography.metadata)
+                            .foregroundStyle(theme.textPrimary)
+                            .lineLimit(1)
+                    }
+                    .fixedSize()
+                }
+            }
+            .padding(.leading, Self.expandedContentLeading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                segments.map { "\($0.label) \($0.value)" }.joined(separator: ", ")
+            )
         }
     }
 

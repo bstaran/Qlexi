@@ -45,6 +45,8 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
     let word: String
     var meaning: String
     var usage: String
+    var forms: String?
+    var baseForm: String?
     let originalSentence: String
     let translatedSentence: String
     let sourceLanguage: String
@@ -59,6 +61,8 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         word: String,
         meaning: String = "",
         usage: String = "",
+        forms: String? = nil,
+        baseForm: String? = nil,
         originalSentence: String,
         translatedSentence: String,
         sourceLanguage: String,
@@ -72,6 +76,8 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         self.word = word
         self.meaning = meaning
         self.usage = usage
+        self.forms = forms
+        self.baseForm = baseForm
         self.originalSentence = originalSentence
         self.translatedSentence = translatedSentence
         self.sourceLanguage = sourceLanguage
@@ -116,6 +122,8 @@ struct VocabularyWord: Identifiable, Codable, Sendable {
         word = try container.decode(String.self, forKey: .word)
         meaning = try container.decode(String.self, forKey: .meaning)
         usage = try container.decodeIfPresent(String.self, forKey: .usage) ?? ""
+        forms = try container.decodeIfPresent(String.self, forKey: .forms)
+        baseForm = try container.decodeIfPresent(String.self, forKey: .baseForm)
         originalSentence = try container.decode(String.self, forKey: .originalSentence)
         translatedSentence = try container.decode(String.self, forKey: .translatedSentence)
         sourceLanguage = try container.decode(String.self, forKey: .sourceLanguage)
