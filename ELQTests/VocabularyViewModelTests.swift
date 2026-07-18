@@ -29,12 +29,14 @@ final class VocabularyViewModelTests: XCTestCase {
     private func makeWord(
         word: String,
         meaning: String,
+        usage: String = "",
         status: MemorizationStatus = .new,
         createdAt: Date = Date()
     ) -> VocabularyWord {
         VocabularyWord(
             word: word,
             meaning: meaning,
+            usage: usage,
             originalSentence: "original \(word)",
             translatedSentence: "translated \(word)",
             sourceLanguage: "en",
@@ -59,6 +61,34 @@ final class VocabularyViewModelTests: XCTestCase {
         viewModel.filterStatus = .memorized
         XCTAssertEqual(viewModel.filteredWords.count, 1)
         XCTAssertEqual(viewModel.filteredWords.first?.word, "banana")
+    }
+
+    func testSearchMatchesUsageField() async {
+        await viewModel.addWord(
+            makeWord(word: "run", meaning: "달리다", usage: "문장에서 진행을 나타냄")
+        )
+        await viewModel.addWord(makeWord(word: "walk", meaning: "걷다", usage: "산책 맥락"))
+
+        viewModel.searchText = "진행"
+        XCTAssertEqual(viewModel.filteredWords.count, 1)
+        XCTAssertEqual(viewModel.filteredWords.first?.word, "run")
+    }
+
+    func testAddWordStoresMeaningAndUsageSeparately() async {
+        let word = makeWord(
+            word: "serendipity",
+            meaning: "우연한 발견",
+            usage: "예상치 못한 좋은 결과를 가리킬 때 쓰임"
+        )
+        await viewModel.addWord(word)
+
+        guard let saved = viewModel.words.first else {
+            return XCTFail("저장된 단어가 없습니다.")
+        }
+
+        XCTAssertEqual(saved.meaning, "우연한 발견")
+        XCTAssertEqual(saved.usage, "예상치 못한 좋은 결과를 가리킬 때 쓰임")
+        XCTAssertFalse(saved.meaning.contains(saved.usage))
     }
 
     func testToggleStatusUpdatesReviewMetadata() async {

@@ -180,12 +180,11 @@ struct OutputPaneView: View {
         isAddingWord = true
         addedWordFeedback = nil
 
-        let meaningText = composeMeaningText(selectedWordMeaning)
-
         Task {
             let vocabularyWord = VocabularyWord(
                 word: word,
-                meaning: meaningText,
+                meaning: selectedWordMeaning?.meaning ?? "",
+                usage: selectedWordMeaning?.usage ?? "",
                 originalSentence: originalText,
                 translatedSentence: translationText,
                 sourceLanguage: sourceLanguage,
@@ -212,18 +211,6 @@ struct OutputPaneView: View {
         feedbackTask = nil
         isLookingUpWord = false
         addedWordFeedback = nil
-    }
-
-    private func composeMeaningText(_ info: WordMeaningInfo?) -> String {
-        guard let info else { return "" }
-        var parts = [info.meaning]
-        if !info.usage.isEmpty {
-            parts.append(info.usage)
-        }
-        if let forms = info.forms, !forms.isEmpty {
-            parts.append(forms)
-        }
-        return parts.joined(separator: " / ")
     }
 
     private func completeWordLookup(_ meaning: WordMeaningInfo, for word: String) {
