@@ -85,13 +85,14 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPanelSupportsConfigurableDismissAndPin() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let panelSource = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let sessionSource = try sourceContents(at: "ELQ/macOS/Views/Components/HUDPresentationSession.swift")
 
-        XCTAssertTrue(source.contains("DirectTranslationQuickAccessSettings"))
-        XCTAssertTrue(source.contains("setPinned"))
-        XCTAssertTrue(source.contains("autoDismissEnabled"))
-        XCTAssertTrue(source.contains("isTranslationInProgress"))
-        XCTAssertFalse(source.contains("withTimeInterval: 10.0"))
+        XCTAssertTrue(panelSource.contains("DirectTranslationQuickAccessSettings"))
+        XCTAssertTrue(panelSource.contains("setPinned"))
+        XCTAssertTrue(panelSource.contains("isTranslationInProgress"))
+        XCTAssertTrue(sessionSource.contains("autoDismissEnabled"))
+        XCTAssertFalse(panelSource.contains("withTimeInterval: 10.0"))
     }
 
     func testDirectTranslationPanelSynchronizesPinStateAndWindowMovement() throws {
@@ -109,21 +110,18 @@ final class MacNativeDesignTests: XCTestCase {
             to: "private func setupDismissMonitors"
         )
 
-        XCTAssertTrue(source.contains("private var pinState = DirectTranslationPinState()"))
-        XCTAssertTrue(source.contains("private var activeQuickAccessSettings: DirectTranslationQuickAccessSettings?"))
+        XCTAssertTrue(source.contains("private var session = HUDPresentationSession()"))
+        XCTAssertTrue(source.contains("DirectTranslationDismissPolicy"))
         XCTAssertFalse(source.contains("private var isPinned = false"))
-        XCTAssertFalse(source.contains("DirectTranslationDismissPolicy"))
-        XCTAssertTrue(show.contains("pinState.reset()"))
-        XCTAssertTrue(show.contains("activeQuickAccessSettings = settings"))
-        XCTAssertTrue(dismiss.contains("pinState.reset()"))
-        XCTAssertTrue(dismiss.contains("activeQuickAccessSettings = nil"))
+        XCTAssertTrue(show.contains("session.begin(policy: dismissPolicy)"))
+        XCTAssertTrue(dismiss.contains("session.end()"))
 
         XCTAssertTrue(createPanel.contains("panel.isMovable = true"))
         XCTAssertTrue(createPanel.contains("panel.isMovableByWindowBackground = false"))
         XCTAssertTrue(createPanel.contains("onPinChange:"))
         XCTAssertTrue(createPanel.contains("setPinned(isPinned,"))
 
-        XCTAssertTrue(updatePanel.contains("pinState.preservesPanelPosition"))
+        XCTAssertTrue(updatePanel.contains("session.preservesPanelPosition"))
         XCTAssertFalse(updatePanel.contains("pinState.isPinned"))
         XCTAssertTrue(updatePanel.contains("DirectTranslationPanelLayout.pinnedFrame("))
     }
@@ -167,28 +165,26 @@ final class MacNativeDesignTests: XCTestCase {
         )
 
         XCTAssertGreaterThanOrEqual(
-            dismissMonitors.components(separatedBy: "pinState.allowsContextDismissal").count - 1,
+            dismissMonitors.components(separatedBy: "session.allowsContextDismissal").count - 1,
             3
         )
 
-        XCTAssertTrue(setPinned.contains("pinState.setPinned(isPinned)"))
+        XCTAssertTrue(setPinned.contains("session.setPinned(isPinned)"))
         XCTAssertTrue(
             setPinned.contains(
-                "panel?.isMovableByWindowBackground = pinState.isMovableByWindowBackground"
+                "panel?.isMovableByWindowBackground = session.isMovableByWindowBackground"
             )
         )
         XCTAssertTrue(setPinned.contains("autoDismissTimer?.invalidate()"))
-        XCTAssertTrue(setPinned.contains("guard pinState.allowsContextDismissal"))
-        XCTAssertTrue(setPinned.contains("activeQuickAccessSettings"))
+        XCTAssertTrue(setPinned.contains("guard session.allowsContextDismissal"))
         XCTAssertTrue(setPinned.contains("startAutoDismissTimer"))
         XCTAssertFalse(setPinned.contains("NSEvent.removeMonitor"))
         XCTAssertFalse(setPinned.contains("removeObserver"))
 
         XCTAssertTrue(timer.contains("autoDismissTimer?.invalidate()"))
         XCTAssertTrue(timer.contains("autoDismissTimer = nil"))
-        XCTAssertTrue(timer.contains("pinState.allowsContextDismissal"))
-        XCTAssertTrue(timer.contains("settings.autoDismissEnabled"))
-        XCTAssertTrue(timer.contains("settings.autoDismissDelay"))
+        XCTAssertTrue(timer.contains("session.autoDismissDelayIfNeeded()"))
+        XCTAssertTrue(timer.contains("decideAutoDismissTick"))
     }
 
     func testDirectTranslationPresentationIdentityGuardsLifecycleAndViewCallbacks() throws {
@@ -201,19 +197,19 @@ final class MacNativeDesignTests: XCTestCase {
             to: "private func positionNearCursor"
         )
 
-        XCTAssertTrue(source.contains("private var presentationState = DirectTranslationPresentationState()"))
-        XCTAssertTrue(show.contains("let presentationID = presentationState.begin()"))
+        XCTAssertTrue(source.contains("private var session = HUDPresentationSession()"))
+        XCTAssertTrue(show.contains("let presentationID = session.begin(policy: dismissPolicy)"))
         XCTAssertTrue(show.contains("presentationID: presentationID"))
         XCTAssertTrue(show.contains("setupDismissMonitors(presentationID: presentationID)"))
         XCTAssertTrue(show.contains("startAutoDismissTimer("))
 
         let dismissIndex = try XCTUnwrap(show.range(of: "dismiss()")?.lowerBound)
-        if let beginIndex = show.range(of: "presentationState.begin()")?.lowerBound {
+        if let beginIndex = show.range(of: "session.begin(policy: dismissPolicy)")?.lowerBound {
             XCTAssertLessThan(dismissIndex, beginIndex)
         }
 
-        XCTAssertTrue(dismiss.contains("presentationState.end()"))
-        let endIndex = dismiss.range(of: "presentationState.end()")?.lowerBound
+        XCTAssertTrue(dismiss.contains("session.end()"))
+        let endIndex = dismiss.range(of: "session.end()")?.lowerBound
         let timerIndex = dismiss.range(of: "autoDismissTimer?.invalidate()")?.lowerBound
         if let endIndex, let timerIndex {
             XCTAssertLessThan(endIndex, timerIndex)
@@ -221,7 +217,7 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertTrue(createPanel.contains("presentationID: Int"))
         XCTAssertGreaterThanOrEqual(
-            createPanel.components(separatedBy: "presentationState.isActive(presentationID)").count - 1,
+            createPanel.components(separatedBy: "session.isActive(presentationID)").count - 1,
             4
         )
     }
@@ -243,18 +239,18 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertTrue(monitors.contains("private func setupDismissMonitors(presentationID: Int)"))
         XCTAssertTrue(show.contains("registerTransientEscape"))
-        XCTAssertTrue(show.contains("presentationState.isActive(presentationID)"))
+        XCTAssertTrue(show.contains("session.isActive(presentationID)"))
         XCTAssertTrue(dismiss.contains("unregisterTransientEscape"))
         XCTAssertTrue(globalMonitor.contains("matching: [.leftMouseDown, .rightMouseDown]"))
         XCTAssertFalse(globalMonitor.contains(".keyDown"))
-        XCTAssertTrue(globalMonitor.contains("pinState.allowsContextDismissal"))
+        XCTAssertTrue(globalMonitor.contains("session.allowsContextDismissal"))
         XCTAssertGreaterThanOrEqual(
-            monitors.components(separatedBy: "presentationState.isActive(presentationID)").count - 1,
+            monitors.components(separatedBy: "session.isActive(presentationID)").count - 1,
             3
         )
         XCTAssertTrue(monitors.contains("event.type == .keyDown && event.keyCode == 53"))
 
-        let endIndex = try XCTUnwrap(dismiss.range(of: "presentationState.end()")?.lowerBound)
+        let endIndex = try XCTUnwrap(dismiss.range(of: "session.end()")?.lowerBound)
         let unregisterIndex = try XCTUnwrap(dismiss.range(of: "unregisterTransientEscape")?.lowerBound)
         let timerIndex = try XCTUnwrap(dismiss.range(of: "autoDismissTimer?.invalidate()")?.lowerBound)
         XCTAssertLessThan(endIndex, unregisterIndex)
@@ -275,21 +271,18 @@ final class MacNativeDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(setPinned.contains("presentationID: Int"))
-        XCTAssertTrue(setPinned.contains("presentationState.isActive(presentationID)"))
+        XCTAssertTrue(setPinned.contains("session.isActive(presentationID)"))
         XCTAssertTrue(setPinned.contains("presentationID: presentationID"))
         XCTAssertTrue(timer.contains("presentationID: Int"))
 
         let identityIndex = timer.range(
-            of: "guard presentationState.isActive(presentationID) else { return }"
+            of: "guard session.isActive(presentationID) else { return }"
         )?.lowerBound
         let invalidateIndex = timer.range(of: "autoDismissTimer?.invalidate()")?.lowerBound
         if let identityIndex, let invalidateIndex {
             XCTAssertLessThan(identityIndex, invalidateIndex)
         }
-        XCTAssertGreaterThanOrEqual(
-            timer.components(separatedBy: "presentationState.isActive(presentationID)").count - 1,
-            4
-        )
+        XCTAssertTrue(timer.contains("decideAutoDismissTick"))
     }
 
     func testDirectTranslationPanelDismissesForLocalOutsideClicks() throws {
@@ -316,9 +309,9 @@ final class MacNativeDesignTests: XCTestCase {
     func testDoubleCopyTranslationUsesSharedShowDirectTranslationPath() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate.swift")
 
-        XCTAssertTrue(source.contains("showDirectTranslation(text: text)"))
-        XCTAssertFalse(source.contains("dismissPolicy"))
-        XCTAssertFalse(source.contains("manualUntilFocusChanges"))
+        XCTAssertTrue(source.contains("ClipboardTranslationTrigger.shared"))
+        XCTAssertTrue(source.contains("showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)"))
+        XCTAssertTrue(source.contains("trigger.setEnabled(enabled)"))
     }
 
     func testDirectTranslationHUDExposesDeepLStyleQuickActions() throws {

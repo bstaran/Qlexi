@@ -213,4 +213,26 @@ final class GeminiServiceTests: XCTestCase {
             }
         }
     }
+
+    func testCustomBaseURLIsUsedForChatRequest() async throws {
+        let customBaseURL = URL(string: "https://proxy.example.com/v1beta")!
+        let customEndpoint = URL(
+            string: "\(customBaseURL.absoluteString)/models/\(testModel):generateContent"
+        )!
+        MockURLProtocol.registerSuccess(
+            data: makeSuccessResponse(content: "ok"),
+            for: customEndpoint
+        )
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-api-key",
+            provider: .gemini,
+            model: testModel,
+            customBaseURL: customBaseURL
+        )
+        let service = GeminiService(configuration: config, session: makeMockSession())
+        let result = try await service.chat(messages: [Message(role: .user, content: "hi")])
+
+        XCTAssertEqual(result, "ok")
+    }
 }

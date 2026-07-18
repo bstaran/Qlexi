@@ -1,0 +1,54 @@
+//
+//  TranslationPreferencesTests.swift
+//  ELQTests
+//
+
+import XCTest
+@testable import ELQ
+
+final class TranslationPreferencesTests: XCTestCase {
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "TranslationPreferencesTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    func testDefaultsWhenKeysMissing() {
+        let preferences = TranslationPreferences(defaults: defaults)
+
+        XCTAssertEqual(preferences.sourceLanguage, "auto")
+        XCTAssertEqual(preferences.targetLanguage, "en")
+        XCTAssertTrue(preferences.enableStreaming)
+        XCTAssertEqual(preferences.directPrimaryLanguage, "ko")
+        XCTAssertEqual(preferences.directSecondaryLanguage, "en")
+        XCTAssertEqual(preferences.apiProvider, .claude)
+    }
+
+    func testSwapDirectLanguages() {
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.directPrimaryLanguage = "en"
+        preferences.directSecondaryLanguage = "ja"
+
+        preferences.swapDirectLanguages()
+
+        XCTAssertEqual(preferences.directPrimaryLanguage, "ja")
+        XCTAssertEqual(preferences.directSecondaryLanguage, "en")
+    }
+
+    func testEmptySourceLanguageFallsBackToAuto() {
+        defaults.set("   ", forKey: TranslationPreferences.Keys.sourceLanguage)
+        let preferences = TranslationPreferences(defaults: defaults)
+
+        XCTAssertEqual(preferences.sourceLanguage, "auto")
+    }
+}

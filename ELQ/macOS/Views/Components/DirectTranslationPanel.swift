@@ -92,9 +92,7 @@ final class DirectTranslationController {
     private var workspaceActivationObserver: NSObjectProtocol?
     private var autoDismissTimer: Timer?
     private var escapeHotkeyToken: TransientHotkeyToken?
-    private var presentationState = DirectTranslationPresentationState()
-    private var pinState = DirectTranslationPinState()
-    private var activeDismissPolicy: DirectTranslationDismissPolicy?
+    private var session = HUDPresentationSession()
     private var panelAnchorLocation: NSPoint?
 
     private var isTranslationInProgress: Bool {
@@ -109,9 +107,7 @@ final class DirectTranslationController {
         expandToMain: (() -> Void)?
     ) {
         dismiss()
-        let presentationID = presentationState.begin()
-        pinState.reset()
-        activeDismissPolicy = dismissPolicy
+        let presentationID = session.begin(policy: dismissPolicy)
         panelAnchorLocation = NSEvent.mouseLocation
 
         let vm = DirectTranslationViewModel()
@@ -127,7 +123,7 @@ final class DirectTranslationController {
 
         escapeHotkeyToken = HotkeyService.shared.registerTransientEscape { [weak self] in
             guard let self,
-                  self.presentationState.isActive(presentationID) else { return }
+                  self.session.isActive(presentationID) else { return }
             self.dismiss()
         }
 
@@ -137,14 +133,11 @@ final class DirectTranslationController {
         setupDismissMonitors(presentationID: presentationID)
 
         vm.translate(text: text)
-        startAutoDismissTimer(
-            dismissPolicy: dismissPolicy,
-            presentationID: presentationID
-        )
+        startAutoDismissTimer(presentationID: presentationID)
     }
 
     func dismiss() {
-        presentationState.end()
+        session.end()
         if let escapeHotkeyToken {
             HotkeyService.shared.unregisterTransientEscape(escapeHotkeyToken)
             self.escapeHotkeyToken = nil
@@ -171,8 +164,6 @@ final class DirectTranslationController {
         panel?.orderOut(nil)
         panel = nil
         panelAnchorLocation = nil
-        pinState.reset()
-        activeDismissPolicy = nil
     }
 
     // MARK: - Private Methods
@@ -208,23 +199,23 @@ final class DirectTranslationController {
             viewModel: viewModel,
             allowsPin: dismissPolicy.allowsPin,
             onDismiss: { [weak self] in
-                guard let self, self.presentationState.isActive(presentationID) else { return }
+                guard let self, self.session.isActive(presentationID) else { return }
                 self.dismiss()
             },
             onPinChange: { [weak self] isPinned in
                 guard let self,
-                      self.presentationState.isActive(presentationID) else { return }
+                      self.session.isActive(presentationID) else { return }
                 self.setPinned(isPinned, presentationID: presentationID)
             },
             onExpand: { [weak self] in
                 guard let self,
-                      self.presentationState.isActive(presentationID) else { return }
+                      self.session.isActive(presentationID) else { return }
                 self.dismiss()
                 expandToMain?()
             },
             onContentSizeChange: { [weak self, weak panel] size in
                 guard let self,
-                      self.presentationState.isActive(presentationID),
+                      self.session.isActive(presentationID),
                       let panel else { return }
                 self.updatePanelFrame(
                     panel,
@@ -255,7 +246,7 @@ final class DirectTranslationController {
     ) {
         guard let anchorLocation = panelAnchorLocation else { return }
 
-        let currentScreen = if pinState.preservesPanelPosition {
+        let currentScreen = if session.preservesPanelPosition {
             positionedScreen(for: panel)
         } else {
             NSScreen.screens.first { screen in
@@ -273,7 +264,7 @@ final class DirectTranslationController {
             return
         }
 
-        let frame = if pinState.preservesPanelPosition {
+        let frame = if session.preservesPanelPosition {
             DirectTranslationPanelLayout.pinnedFrame(
                 currentFrame: panel.frame,
                 measuredPanelHeight: measuredPanelHeight,
@@ -315,8 +306,8 @@ final class DirectTranslationController {
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.presentationState.isActive(presentationID) else { return }
-                guard self.pinState.allowsContextDismissal else { return }
+                guard let self, self.session.isActive(presentationID) else { return }
+                guard self.session.allowsContextDismissal else { return }
                 self.dismiss()
             }
         }
@@ -328,7 +319,7 @@ final class DirectTranslationController {
             if event.type == .keyDown && event.keyCode == 53 {
                 Task { @MainActor [weak self] in
                     guard let self,
-                          self.presentationState.isActive(presentationID) else { return }
+                          self.session.isActive(presentationID) else { return }
                     self.dismiss()
                 }
                 return nil
@@ -337,8 +328,8 @@ final class DirectTranslationController {
                 let screenPoint = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
                 Task { @MainActor [weak self] in
                     guard let self,
-                          self.presentationState.isActive(presentationID),
-                          self.pinState.allowsContextDismissal,
+                          self.session.isActive(presentationID),
+                          self.session.allowsContextDismissal,
                           self.isScreenPointOutsidePanel(screenPoint) else { return }
                     self.dismiss()
                 }
@@ -353,8 +344,8 @@ final class DirectTranslationController {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self,
-                      self.presentationState.isActive(presentationID),
-                      self.pinState.allowsContextDismissal else { return }
+                      self.session.isActive(presentationID),
+                      self.session.allowsContextDismissal else { return }
                 self.dismiss()
             }
         }
@@ -366,51 +357,41 @@ final class DirectTranslationController {
     }
 
     private func setPinned(_ isPinned: Bool, presentationID: Int) {
-        guard presentationState.isActive(presentationID) else { return }
-        pinState.setPinned(isPinned)
-        panel?.isMovableByWindowBackground = pinState.isMovableByWindowBackground
+        guard session.isActive(presentationID) else { return }
+        session.setPinned(isPinned)
+        panel?.isMovableByWindowBackground = session.isMovableByWindowBackground
 
         autoDismissTimer?.invalidate()
         autoDismissTimer = nil
 
-        guard pinState.allowsContextDismissal else { return }
-        guard let activeDismissPolicy else { return }
-        startAutoDismissTimer(
-            dismissPolicy: activeDismissPolicy,
-            presentationID: presentationID
-        )
+        guard session.allowsContextDismissal else { return }
+        startAutoDismissTimer(presentationID: presentationID)
     }
 
-    private func startAutoDismissTimer(
-        dismissPolicy: DirectTranslationDismissPolicy,
-        presentationID: Int
-    ) {
-        guard presentationState.isActive(presentationID) else { return }
+    private func startAutoDismissTimer(presentationID: Int) {
+        guard session.isActive(presentationID) else { return }
         autoDismissTimer?.invalidate()
         autoDismissTimer = nil
 
-        guard pinState.allowsContextDismissal else { return }
-        guard let settings = dismissPolicy.autoDismissSettings else { return }
-        guard settings.autoDismissEnabled else { return }
+        guard let delay = session.autoDismissDelayIfNeeded() else { return }
 
         autoDismissTimer = Timer.scheduledTimer(
-            withTimeInterval: settings.autoDismissDelay,
+            withTimeInterval: delay,
             repeats: false
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self,
-                      self.presentationState.isActive(presentationID),
-                      self.pinState.allowsContextDismissal else { return }
-                guard !self.isTranslationInProgress else {
-                    guard self.presentationState.isActive(presentationID) else { return }
-                    self.startAutoDismissTimer(
-                        dismissPolicy: dismissPolicy,
-                        presentationID: presentationID
-                    )
+                guard let self else { return }
+                switch self.session.decideAutoDismissTick(
+                    presentationID: presentationID,
+                    isTranslationInProgress: self.isTranslationInProgress
+                ) {
+                case .dismiss:
+                    self.dismiss()
+                case .reschedule:
+                    self.startAutoDismissTimer(presentationID: presentationID)
+                case .ignore:
                     return
                 }
-                guard self.presentationState.isActive(presentationID) else { return }
-                self.dismiss()
             }
         }
     }

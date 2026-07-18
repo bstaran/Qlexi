@@ -13,13 +13,22 @@ enum AIServiceHelper {
     // MARK: - Public Methods
 
     /// UserDefaults에서 설정을 읽어 AI 서비스 인스턴스를 생성합니다.
-    /// - Parameter providerKey: UserDefaults에서 provider를 읽어올 키 (기본값: "apiProvider")
+    /// - Parameters:
+    ///   - preferences: 프로바이더 선택을 읽을 preferences (기본값: standard)
+    ///   - providerKey: preferences 대신 직접 키를 쓸 때 (레거시/테스트용)
     /// - Returns: 생성된 AI 서비스 인스턴스 또는 nil (API 키 미설정 시)
-    static func createAIService(providerKey: String = "apiProvider") -> (any AIService)? {
-        let providerString = UserDefaults.standard.string(forKey: providerKey) ?? AIProvider.claude.rawValue
-        let provider = AIProvider(rawValue: providerString) ?? .claude
+    static func createAIService(
+        preferences: TranslationPreferences = TranslationPreferences(),
+        providerKey: String? = nil
+    ) -> (any AIService)? {
+        let provider: AIProvider
+        if let providerKey {
+            let providerString = UserDefaults.standard.string(forKey: providerKey) ?? AIProvider.claude.rawValue
+            provider = AIProvider(rawValue: providerString) ?? .claude
+        } else {
+            provider = preferences.apiProvider
+        }
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
-
         let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
         let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 

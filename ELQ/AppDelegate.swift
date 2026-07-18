@@ -100,16 +100,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func updateClipboardMonitoring(enabled: Bool) {
-        let monitor = ClipboardMonitorService.shared
-        if enabled {
-            monitor.onClipboardChange = { [weak self] text in
+        let trigger = ClipboardTranslationTrigger.shared
+        if trigger.onTriggered == nil {
+            trigger.onTriggered = { [weak self] text in
                 self?.showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)
             }
-            monitor.startMonitoring()
-        } else {
-            monitor.stopMonitoring()
-            monitor.onClipboardChange = nil
         }
+        trigger.setEnabled(enabled)
     }
 
     // MARK: - Window Lifecycle

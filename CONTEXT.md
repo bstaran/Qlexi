@@ -19,3 +19,11 @@ _Avoid_: popup translate, quick translate
 **Word Meaning**:
 문장 맥락 안에서 단어의 뜻·활용형을 조회한 결과.
 _Avoid_: dictionary lookup, vocab card
+
+**OCR Capture**:
+화면 영역을 찍어 글자를 읽고 Direct Translation으로 넘기는 흐름.
+_Avoid_: screen scrape, vision job
+
+**Translation Preferences**:
+번역 언어 쌍, 스트리밍 on/off, Direct 주/보조 언어, 선택 AI Provider 같은 사용자 번역 설정.
+_Avoid_: app settings blob, UserDefaults keys

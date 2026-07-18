@@ -91,9 +91,7 @@ struct OutputPaneView: View {
     }
 
     private var aiProviderDisplayName: String {
-        let providerString = UserDefaults.standard.string(forKey: "apiProvider") ?? AIProvider.claude.rawValue
-        let provider = AIProvider(rawValue: providerString) ?? .claude
-        return provider.displayName
+        TranslationPreferences().apiProvider.displayName
     }
 
     // MARK: - Actions

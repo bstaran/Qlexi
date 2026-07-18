@@ -33,10 +33,7 @@ extension AppDelegate {
         // 소스/타겟 언어 교환
         hotkeyService.onSwapLanguages = { [weak self] in
             guard self != nil else { return }
-            let primary = UserDefaults.standard.string(forKey: "directPrimaryLanguage") ?? "ko"
-            let secondary = UserDefaults.standard.string(forKey: "directSecondaryLanguage") ?? "en"
-            UserDefaults.standard.set(secondary, forKey: "directPrimaryLanguage")
-            UserDefaults.standard.set(primary, forKey: "directSecondaryLanguage")
+            TranslationPreferences().swapDirectLanguages()
         }
 
         // 모든 글로벌 단축키 등록
@@ -94,40 +91,20 @@ extension AppDelegate {
 
     @MainActor
     func performOCRAndShowResult(rect: CGRect, displayID: CGDirectDisplayID) async {
-        do {
-            let recognizedText = try await Task.detached(priority: .userInitiated) { () async throws -> String in
-                let captureService = ScreenCaptureService.shared
-
-                let hasPermission = await captureService.checkPermission()
-                if !hasPermission {
-                    _ = try await captureService.requestPermission()
-                }
-
-                let cgImage = try await captureService.captureRegion(rect, displayID: displayID)
-                let ocrService = OCRService.korean
-                return try await ocrService.quickRecognize(from: cgImage)
-            }.value
-
-            // 결과 처리
-            guard !recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                // 텍스트가 없으면 창을 열지 않음
-                return
-            }
-
-            // 인식된 텍스트로 HUD 번역 표시
-            showDirectTranslation(text: recognizedText)
-        } catch ScreenCaptureService.ScreenCaptureError.permissionDenied {
-            // 권한 오류 시 알림 표시
+        let outcome = await OCRTranslationPipeline.shared.recognizeRegion(rect: rect, displayID: displayID)
+        switch outcome {
+        case .recognized(let text):
+            showDirectTranslation(text: text)
+        case .ignoredEmptyOrNoText:
+            return
+        case .permissionDenied:
             showErrorAlert(
                 message: "화면 캡처 권한이 필요합니다. 시스템 환경설정 > 개인 정보 보호 > 화면 기록에서 ELQ를 허용해주세요."
             )
-        } catch ScreenCaptureService.ScreenCaptureError.invalidRect {
+        case .invalidRect:
             showErrorAlert(message: "캡처 영역이 유효하지 않습니다.")
-        } catch OCRError.noTextFound {
-            // 텍스트를 찾지 못하면 조용히 무시
-            return
-        } catch {
-            showErrorAlert(message: "OCR 처리 중 오류: \(error.localizedDescription)")
+        case .failed(let message):
+            showErrorAlert(message: "OCR 처리 중 오류: \(message)")
         }
     }
 

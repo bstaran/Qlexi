@@ -8,7 +8,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class ChatViewModel {
+final class ChatViewModel: TranslationTaskHost {
     // MARK: - Published Properties
 
     var messages: [Message] = []
@@ -35,10 +35,7 @@ final class ChatViewModel {
                 return _testEnableStreaming
             }
             #endif
-            if UserDefaults.standard.object(forKey: "enableStreaming") == nil {
-                return true
-            }
-            return UserDefaults.standard.bool(forKey: "enableStreaming")
+            return preferences.enableStreaming
         }
         set {
             #if DEBUG
@@ -47,7 +44,7 @@ final class ChatViewModel {
                 return
             }
             #endif
-            UserDefaults.standard.set(newValue, forKey: "enableStreaming")
+            preferences.enableStreaming = newValue
         }
     }
 
@@ -66,7 +63,8 @@ final class ChatViewModel {
     internal var isCurrentSessionSaved: Bool = false
 
     /// 히스토리 서비스 (세션 저장 및 로드)
-    internal let historyService = HistoryService.shared
+    internal let historyService: HistoryService
+    private let preferences: TranslationPreferences
 
     // MARK: - Constants
 
@@ -74,11 +72,6 @@ final class ChatViewModel {
         static let grammar = "다음 문장의 문법 구조를 설명해주세요:"
         static let alternatives = "다음 문장의 다른 표현 방법을 3-5개 알려주세요:"
         static let vocabulary = "다음 문장의 주요 단어들의 의미를 설명해주세요:"
-    }
-
-    private enum StorageKeys {
-        static let sourceLanguage = "sourceLanguage"
-        static let targetLanguage = "targetLanguage"
     }
 
     // MARK: - Test Support
@@ -90,13 +83,24 @@ final class ChatViewModel {
 
     // MARK: - Initialization
 
-    init() {
+    init(
+        historyService: HistoryService = .shared,
+        preferences: TranslationPreferences = TranslationPreferences()
+    ) {
+        self.historyService = historyService
+        self.preferences = preferences
         refreshAIService()
     }
 
     #if DEBUG
     /// 테스트 전용 초기화 메서드
-    init(testService: any AIService) {
+    init(
+        testService: any AIService,
+        historyService: HistoryService = .shared,
+        preferences: TranslationPreferences = TranslationPreferences()
+    ) {
+        self.historyService = historyService
+        self.preferences = preferences
         self.aiService = testService
         self._isTestMode = true
         self._testEnableStreaming = false
@@ -123,13 +127,8 @@ final class ChatViewModel {
         lastTranslationText = nil
         resetFollowUpState()
 
-        let rawSourceLanguage = UserDefaults.standard.string(forKey: StorageKeys.sourceLanguage) ?? "auto"
-        let trimmedSourceLanguage = rawSourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
-        let sourceLanguage = trimmedSourceLanguage.isEmpty ? "auto" : trimmedSourceLanguage
-
-        let rawTargetLanguage = UserDefaults.standard.string(forKey: StorageKeys.targetLanguage) ?? "en"
-        let trimmedTargetLanguage = rawTargetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
-        let targetLanguage = trimmedTargetLanguage.isEmpty ? "en" : trimmedTargetLanguage
+        let sourceLanguage = preferences.sourceLanguage
+        let targetLanguage = preferences.targetLanguage
 
         // 새 세션 생성 또는 기존 세션에 메시지 추가
         if currentSession == nil {

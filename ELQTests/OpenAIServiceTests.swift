@@ -189,4 +189,38 @@ final class OpenAIServiceTests: XCTestCase {
             }
         }
     }
+
+    func testCustomBaseURLIsUsedForChatRequest() async throws {
+        let customBaseURL = URL(string: "https://proxy.example.com/v1")!
+        let customEndpoint = customBaseURL.appendingPathComponent("chat/completions")
+        MockURLProtocol.registerSuccess(
+            data: makeSuccessResponse(content: "ok"),
+            for: customEndpoint
+        )
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-api-key",
+            provider: .openai,
+            model: "gpt-4o",
+            customBaseURL: customBaseURL
+        )
+        let service = OpenAIService(configuration: config, session: makeMockSession())
+        let result = try await service.chat(messages: [Message(role: .user, content: "hi")])
+
+        XCTAssertEqual(result, "ok")
+    }
+
+    func testForbiddenMapsToInvalidAPIKey() async throws {
+        makeErrorResponse(statusCode: 403)
+
+        let service = makeService()
+        do {
+            _ = try await service.chat(messages: [Message(role: .user, content: "hi")])
+            XCTFail("Expected invalidAPIKey error")
+        } catch let error as AIServiceError {
+            guard case .invalidAPIKey = error else {
+                return XCTFail("Expected invalidAPIKey, got \(error)")
+            }
+        }
+    }
 }

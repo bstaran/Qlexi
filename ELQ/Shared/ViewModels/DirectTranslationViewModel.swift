@@ -5,7 +5,7 @@ import NaturalLanguage
 /// ChatViewModel에서 번역/스트리밍 핵심 로직만 추출
 @Observable
 @MainActor
-final class DirectTranslationViewModel {
+final class DirectTranslationViewModel: TranslationTaskHost {
     // MARK: - Properties
 
     var translatedText: String = ""
@@ -17,28 +17,20 @@ final class DirectTranslationViewModel {
     private(set) var lastResolvedSourceLanguage: String = "auto"
     private(set) var lastResolvedTargetLanguage: String = "en"
 
+    // MARK: - TranslationTaskHost
+
+    var aiService: (any AIService)?
+    var currentTask: Task<Void, Never>?
+    var activeTaskID: UUID?
+
     // MARK: - Private Properties
 
     private let historyService: HistoryService
     private let aiServiceFactory: () -> (any AIService)?
-    private let userDefaults: UserDefaults
-    private var aiService: (any AIService)?
-    private var currentTask: Task<Void, Never>?
-    private var activeTaskID: UUID?
+    private let preferences: TranslationPreferences
 
     private var enableStreaming: Bool {
-        if userDefaults.object(forKey: "enableStreaming") == nil {
-            return true
-        }
-        return userDefaults.bool(forKey: "enableStreaming")
-    }
-
-    private enum StorageKeys {
-        static let provider = "apiProvider"
-        static let sourceLanguage = "sourceLanguage"
-        static let targetLanguage = "targetLanguage"
-        static let directPrimaryLanguage = "directPrimaryLanguage"
-        static let directSecondaryLanguage = "directSecondaryLanguage"
+        preferences.enableStreaming
     }
 
     // MARK: - Initialization
@@ -49,8 +41,11 @@ final class DirectTranslationViewModel {
         aiServiceFactory: (() -> (any AIService)?)? = nil
     ) {
         self.historyService = historyService
-        self.userDefaults = userDefaults
-        self.aiServiceFactory = aiServiceFactory ?? { AIServiceHelper.createAIService() }
+        let preferences = TranslationPreferences(defaults: userDefaults)
+        self.preferences = preferences
+        self.aiServiceFactory = aiServiceFactory ?? {
+            AIServiceHelper.createAIService(preferences: preferences)
+        }
         refreshAIService()
     }
 
@@ -106,9 +101,7 @@ final class DirectTranslationViewModel {
 
     /// 현재 진행 중인 요청을 취소합니다.
     func cancelRequest() {
-        currentTask?.cancel()
-        currentTask = nil
-        activeTaskID = nil
+        cancelTranslationTask()
         isLoading = false
         isStreaming = false
     }
@@ -140,8 +133,8 @@ final class DirectTranslationViewModel {
     }
 
     private func resolveDirectTranslationLanguages(detectedCode: String?) -> (source: String, target: String) {
-        let primary = userDefaults.string(forKey: StorageKeys.directPrimaryLanguage) ?? "ko"
-        let secondary = userDefaults.string(forKey: StorageKeys.directSecondaryLanguage) ?? "en"
+        let primary = preferences.directPrimaryLanguage
+        let secondary = preferences.directSecondaryLanguage
 
         guard primary != secondary else {
             return (source: "auto", target: secondary)
@@ -160,9 +153,9 @@ final class DirectTranslationViewModel {
         }
     }
 
-    // MARK: - Private Methods
+    // MARK: - TranslationTaskHost
 
-    private func refreshAIService() {
+    func refreshAIService() {
         aiService = aiServiceFactory()
     }
 
@@ -188,86 +181,6 @@ final class DirectTranslationViewModel {
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage
             )
-        }
-    }
-
-    private func performStreamingTask(_ operation: @escaping (any AIService) async throws -> Void) {
-        refreshAIService()
-        cancelRequest()
-
-        guard let service = aiService else {
-            errorMessage = "API 키가 설정되지 않았습니다. 설정에서 API 키를 입력해주세요."
-            return
-        }
-
-        streamingText = ""
-        isStreaming = true
-        isLoading = true
-        errorMessage = nil
-
-        let taskID = UUID()
-        activeTaskID = taskID
-
-        currentTask = Task { @MainActor [weak self] in
-            defer {
-                if self?.activeTaskID == taskID {
-                    self?.isStreaming = false
-                    self?.isLoading = false
-                    self?.currentTask = nil
-                    self?.activeTaskID = nil
-                }
-            }
-
-            do {
-                try await operation(service)
-                try Task.checkCancellation()
-            } catch is CancellationError {
-                // 취소됨 - 에러 메시지 불필요
-            } catch let error as AIServiceError {
-                guard self?.activeTaskID == taskID else { return }
-                self?.errorMessage = error.localizedDescription
-            } catch {
-                guard self?.activeTaskID == taskID else { return }
-                self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
-            }
-        }
-    }
-
-    private func performAsyncTask(_ operation: @escaping (any AIService) async throws -> Void) {
-        refreshAIService()
-        cancelRequest()
-
-        guard let service = aiService else {
-            errorMessage = "API 키가 설정되지 않았습니다. 설정에서 API 키를 입력해주세요."
-            return
-        }
-
-        isLoading = true
-        errorMessage = nil
-
-        let taskID = UUID()
-        activeTaskID = taskID
-
-        currentTask = Task { @MainActor [weak self] in
-            defer {
-                if self?.activeTaskID == taskID {
-                    self?.isLoading = false
-                    self?.currentTask = nil
-                    self?.activeTaskID = nil
-                }
-            }
-
-            do {
-                try await operation(service)
-            } catch is CancellationError {
-                // 취소됨 - 에러 메시지 불필요
-            } catch let error as AIServiceError {
-                guard self?.activeTaskID == taskID else { return }
-                self?.errorMessage = error.localizedDescription
-            } catch {
-                guard self?.activeTaskID == taskID else { return }
-                self?.errorMessage = "알 수 없는 오류: \(error.localizedDescription)"
-            }
         }
     }
 
