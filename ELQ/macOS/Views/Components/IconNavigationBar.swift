@@ -7,7 +7,10 @@ import SwiftUI
 
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
+    @Environment(\.openSettings) private var openSettings
     @Binding var selectedTab: NavigationTab
+
+    @State private var isSettingsHovered = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,8 +22,15 @@ struct IconNavigationBar: View {
             .padding(.top, 16)
 
             Spacer()
+
+            settingsButton
+                .padding(.bottom, 12)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
+        .background(
+            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+                .ignoresSafeArea()
+        )
     }
 
     // MARK: - Icon Button
@@ -31,6 +41,29 @@ struct IconNavigationBar: View {
             isSelected: selectedTab == tab,
             action: { selectedTab = tab }
         )
+    }
+
+    // MARK: - Settings
+
+    private var settingsButton: some View {
+        Button {
+            openSettings()
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 18))
+                .foregroundColor(isSettingsHovered ? theme.textPrimary : theme.textTertiary)
+                .frame(width: 48, height: 48)
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .background(
+            isSettingsHovered ? theme.hoverOverlay : Color.clear,
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .help("Open Settings")
+        .accessibilityLabel("Settings")
+        .accessibilityHint("Opens ELQ Settings")
+        .onHover { isSettingsHovered = $0 }
     }
 }
 
@@ -46,31 +79,20 @@ private struct IconNavButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 0) {
-                Spacer()
-
-                Image(systemName: tab.icon)
-                    .font(.system(size: 20))
-                    .foregroundColor(iconColor)
-                    .frame(width: 48, height: 48)
-
-                Spacer()
-            }
-            .overlay(alignment: .trailing) {
-                if isSelected {
-                    Circle()
-                        .fill(theme.primaryColor)
-                        .frame(width: 6, height: 6)
-                        .shadow(color: theme.primaryColor.opacity(0.6), radius: 4)
-                        .padding(.trailing, 4)
-                }
-            }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 10)
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Image(systemName: tab.icon)
+                .font(.system(size: 20))
+                .foregroundColor(iconColor)
+                .frame(width: 48, height: 48)
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
+        .background(
+            isSelected || isHovered ? theme.hoverOverlay : Color.clear,
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .accessibilityLabel(tab.label)
         .onHover { isHovered = $0 }
+        .padding(.vertical, 4)
     }
 
     private var iconColor: Color {

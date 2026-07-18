@@ -1,0 +1,70 @@
+@testable import ELQ
+import XCTest
+
+final class IconNavigationBarTests: XCTestCase {
+    // MARK: - Calm Selection
+
+    func testSelectionIndicatorHasNoShadowOrGlow() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        XCTAssertFalse(source.contains(".shadow("))
+        XCTAssertFalse(source.contains("shadow(color:"))
+        XCTAssertFalse(source.contains("glow"))
+    }
+
+    func testSelectedStateUsesCalmHoverOverlayOrDotWithoutShadow() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        let usesHoverOverlay = source.contains("theme.hoverOverlay")
+        let usesDot = source.contains("frame(width: 6, height: 6)")
+            || source.contains(".frame(width: 6)")
+        XCTAssertTrue(
+            usesHoverOverlay || usesDot,
+            "Selected state should use theme.hoverOverlay or a 6pt indicator without shadow"
+        )
+        XCTAssertFalse(source.contains(".shadow("))
+    }
+
+    // MARK: - Settings Entry
+
+    func testSettingsEntryUsesOpenSettingsEnvironment() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        XCTAssertTrue(source.contains("@Environment(\\.openSettings)"))
+        XCTAssertTrue(source.contains("openSettings()"))
+        XCTAssertTrue(source.contains("gearshape") || source.contains("\"Settings\""))
+        XCTAssertTrue(source.contains(".accessibilityLabel(\"Settings\")"))
+    }
+
+    // MARK: - Navigation Tabs
+
+    func testAllPrimaryNavigationTabsAppear() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        XCTAssertTrue(source.contains("NavigationTab.translate"))
+        XCTAssertTrue(source.contains(".history"))
+        XCTAssertTrue(source.contains(".vocabulary"))
+    }
+
+    func testTabAccessibilityLabelsUseTabLabel() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+
+        XCTAssertTrue(
+            source.contains("accessibilityLabel(tab.label)")
+                || source.contains(".accessibilityLabel(tab.label)")
+        )
+    }
+
+    // MARK: - Helpers
+
+    private var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func sourceContents(at path: String) throws -> String {
+        let url = projectRootURL.appending(path: path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+}
