@@ -29,7 +29,7 @@ struct MainPopoverView: View {
     // MARK: - Layout Constants
 
     enum Layout {
-        static let sidebarWidth: CGFloat = 220
+        static let sidebarWidth = SidebarPresentation.expanded.width
         static let workspaceHeaderHeight: CGFloat = 52
         static let inputPaneMinWidth: CGFloat = 230
         static let outputPaneMinWidth: CGFloat = 260

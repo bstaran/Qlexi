@@ -3,7 +3,10 @@ import XCTest
 
 final class TranslationWorkspaceLayoutTests: XCTestCase {
     func testStableWorkspaceUsesExpectedMinimumWidths() {
-        XCTAssertEqual(MainPopoverView.Layout.sidebarWidth, 220)
+        XCTAssertEqual(
+            MainPopoverView.Layout.sidebarWidth,
+            SidebarPresentation.expanded.width
+        )
         XCTAssertEqual(MainPopoverView.Layout.workspaceHeaderHeight, 52)
         XCTAssertEqual(MainPopoverView.Layout.inputPaneMinWidth, 230)
         XCTAssertEqual(MainPopoverView.Layout.outputPaneMinWidth, 260)

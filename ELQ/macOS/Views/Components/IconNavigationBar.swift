@@ -9,8 +9,6 @@ struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
     @Binding var selectedTab: NavigationTab
 
-    private let iconBarWidth: CGFloat = 72
-
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -22,7 +20,7 @@ struct IconNavigationBar: View {
 
             Spacer()
         }
-        .frame(width: iconBarWidth)
+        .frame(width: SidebarPresentation.iconOnly.width)
     }
 
     // MARK: - Icon Button
@@ -87,14 +85,14 @@ private struct IconNavButton: View {
 
 #Preview("Dark") {
     IconNavigationBar(selectedTab: .constant(.translate))
-        .frame(width: 72, height: 400)
+        .frame(width: SidebarPresentation.iconOnly.width, height: 400)
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
     IconNavigationBar(selectedTab: .constant(.translate))
-        .frame(width: 72, height: 400)
+        .frame(width: SidebarPresentation.iconOnly.width, height: 400)
         .withTheme()
         .preferredColorScheme(.light)
 }
