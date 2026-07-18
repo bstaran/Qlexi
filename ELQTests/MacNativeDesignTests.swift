@@ -100,7 +100,11 @@ final class MacNativeDesignTests: XCTestCase {
             "Translation canvas should use solid theme.windowBackground"
         )
         XCTAssertTrue(main.contains("theme.windowBackground"))
-        XCTAssertTrue(content.contains("material: .contentBackground"))
+        XCTAssertFalse(
+            content.contains("material: .contentBackground"),
+            "History/Vocabulary canvases should stay solid under WorkspaceHeader, not glass-on-glass"
+        )
+        XCTAssertTrue(content.contains(".background(theme.windowBackground)"))
     }
 
     // MARK: - Surface Style Tests

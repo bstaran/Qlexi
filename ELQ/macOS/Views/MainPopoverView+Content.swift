@@ -99,22 +99,18 @@ extension MainPopoverView {
     // MARK: - History Content
 
     var historyContent: some View {
-        ZStack(alignment: .topLeading) {
-            VisualEffectView(material: .contentBackground, blendingMode: .behindWindow)
-            HistoryPanelView(
-                historyViewModel: historyViewModel,
-                onSelectSession: selectSessionAction
-            )
-        }
+        HistoryPanelView(
+            historyViewModel: historyViewModel,
+            onSelectSession: selectSessionAction
+        )
+        .background(theme.windowBackground)
     }
 
     // MARK: - Vocabulary Content
 
     var vocabularyContent: some View {
-        ZStack(alignment: .topLeading) {
-            VisualEffectView(material: .contentBackground, blendingMode: .behindWindow)
-            VocabularyPanelView(vocabularyViewModel: vocabularyViewModel)
-        }
+        VocabularyPanelView(vocabularyViewModel: vocabularyViewModel)
+            .background(theme.windowBackground)
     }
 
     // MARK: - Border

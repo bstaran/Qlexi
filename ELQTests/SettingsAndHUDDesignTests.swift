@@ -296,7 +296,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(dismissMonitors.contains("NSWorkspace.didActivateApplicationNotification"))
         XCTAssertTrue(source.contains("manualUntilFocusChanges"))
         XCTAssertTrue(source.contains("setPinned"))
-        XCTAssertTrue(source.contains("autoDismissEnabled"))
+        XCTAssertTrue(source.contains("HUDPresentationSession"))
+        XCTAssertTrue(source.contains("autoDismissSettings"))
     }
 
     func testMainSidebarKeepsNativeListAndImprovesSettingsAccessibility() throws {
