@@ -23,44 +23,48 @@ struct SettingsWorkspace: View {
             case .api: return "API"
             }
         }
-
-        var icon: String {
-            switch self {
-            case .general: return "gearshape"
-            case .shortcuts: return "keyboard"
-            case .api: return "key"
-            }
-        }
     }
 
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
-    @State private var selectedCategory: Category? = .general
+    @State private var selectedCategory: Category = .general
 
     var body: some View {
-        NavigationSplitView {
-            List(Category.allCases, selection: $selectedCategory) { category in
-                Label(category.title, systemImage: category.icon)
-                    .tag(category)
+        VStack(spacing: 0) {
+            WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
+                Text("Settings")
+                    .font(AppTypography.workspaceTitle)
+            } trailing: {
+                Picker("Settings category", selection: $selectedCategory) {
+                    ForEach(Category.allCases) { category in
+                        Text(category.title).tag(category)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 280)
+                .accessibilityLabel("Settings category")
             }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
-            .safeAreaInset(edge: .bottom) {
-                Text("ELQ v\(appVersion) (\(buildNumber))")
-                    .font(AppTypography.metadata)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 12)
-            }
-        } detail: {
-            detail(for: selectedCategory ?? .general)
-                .navigationTitle((selectedCategory ?? .general).title)
+
+            detail(for: selectedCategory)
                 .id(selectedCategory)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(AppMotion.opacityTransition)
                 .animation(
                     AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
                     value: selectedCategory
                 )
+
+            Text("ELQ v\(appVersion) (\(buildNumber))")
+                .font(AppTypography.metadata)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .accessibilityLabel("App version")
+                .accessibilityValue("\(appVersion) (\(buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.windowBackground)
     }
 
     // MARK: - Detail

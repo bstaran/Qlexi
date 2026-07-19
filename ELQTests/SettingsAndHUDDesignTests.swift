@@ -23,7 +23,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
         XCTAssertFalse(source.contains("ScrollView {"))
         XCTAssertFalse(source.contains("TabView("))
-        XCTAssertTrue(source.contains("NavigationSplitView"))
+        XCTAssertFalse(source.contains("NavigationSplitView"))
+        XCTAssertTrue(source.contains("WorkspaceHeader"))
+        XCTAssertTrue(source.contains(".pickerStyle(.segmented)"))
         XCTAssertFalse(source.contains(".frame(width: 720, height: 600)"))
         XCTAssertTrue(source.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"))
         XCTAssertTrue(source.contains("case general"))
@@ -34,12 +36,13 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("APISettingsView"))
     }
 
-    func testSettingsSidebarShowsAppVersionInsteadOfGeneralFooter() throws {
+    func testSettingsWorkspaceShowsAppVersionInsteadOfGeneralFooter() throws {
         let settings = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
         let general = try sourceContents(at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift")
 
         XCTAssertTrue(settings.contains("CFBundleShortVersionString") || settings.contains("appVersion"))
         XCTAssertTrue(settings.contains("CFBundleVersion") || settings.contains("buildNumber"))
+        XCTAssertTrue(settings.contains("App version") || settings.contains("accessibilityLabel(\"App version\")"))
         XCTAssertFalse(general.contains("ELQ v\\("))
     }
 
