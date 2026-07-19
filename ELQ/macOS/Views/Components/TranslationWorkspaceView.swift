@@ -48,6 +48,16 @@ struct TranslationWorkspaceView: View {
                 headerHeight: MainPopoverView.Layout.workspaceHeaderHeight
             )
 
+            if let feedback = workspace.sessionRestoreFeedback {
+                Text(feedback)
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppSpacing.large)
+                    .padding(.vertical, AppSpacing.xSmall)
+                    .accessibilityLabel(feedback)
+            }
+
             VStack(spacing: 0) {
                 HSplitView {
                     InputPaneView(

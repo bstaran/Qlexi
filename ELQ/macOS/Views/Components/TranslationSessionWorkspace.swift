@@ -10,6 +10,7 @@ final class TranslationSessionWorkspace {
     var inputText = ""
     var isAddingWord = false
     var addedWordFeedback: String?
+    var sessionRestoreFeedback: String?
     var selectedWordForSave: String?
     var selectedWordMeaning: WordMeaningInfo?
     var isLookingUpWord = false

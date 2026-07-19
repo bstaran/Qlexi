@@ -207,12 +207,22 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
     func testHistoryRestoreProvidesShortFeedback() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let workspace = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationSessionWorkspace.swift"
+        )
+        let translationWorkspace = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationWorkspaceView.swift"
+        )
         let function = try functionSource(named: "selectSessionAction", in: main)
 
+        XCTAssertTrue(workspace.contains("var sessionRestoreFeedback: String?"))
         XCTAssertTrue(function.contains("loadSession(session)"))
         XCTAssertTrue(function.contains("coordinator.selectTab(.translate)"))
         XCTAssertTrue(function.contains("기록을 불러왔습니다"))
-        XCTAssertTrue(function.contains("addedWordFeedback"))
+        XCTAssertTrue(function.contains("sessionRestoreFeedback"))
+        XCTAssertFalse(function.contains("addedWordFeedback"))
+        XCTAssertTrue(translationWorkspace.contains("workspace.sessionRestoreFeedback"))
+        XCTAssertFalse(translationWorkspace.contains("checkmark.circle.fill"))
     }
 
     // MARK: - Helpers
