@@ -377,9 +377,10 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("AppTypography.control"))
         XCTAssertTrue(source.contains("MainNavigation.settingsItem"))
         XCTAssertTrue(source.contains(".accessibilityHint("))
-        XCTAssertTrue(source.contains("List(selection: $selectedTab)"))
+        XCTAssertTrue(source.contains("List(selection: primarySelection)"))
+        XCTAssertTrue(source.contains("settingsFooter"))
+        XCTAssertTrue(source.contains("selectedTab = settings.tab"))
         XCTAssertFalse(source.contains("openSettings()"))
-        XCTAssertFalse(source.contains("selectedTab = .settings"))
     }
 
     // MARK: - Helpers
@@ -449,15 +450,15 @@ extension SettingsAndHUDDesignTests {
         )
         let navigation = String(try sourceSlice(
             source,
-            from: "List(selection: $selectedTab) {",
+            from: "List(selection: primarySelection) {",
             to: ".listStyle(.sidebar)"
         ))
 
-        XCTAssertTrue(navigation.contains("List(selection: $selectedTab)"))
+        XCTAssertTrue(navigation.contains("List(selection: primarySelection)"))
         XCTAssertTrue(navigation.contains("MainNavigation.primaryItems"))
         XCTAssertTrue(navigation.contains(".tag(item.tab)"))
-        XCTAssertTrue(navigation.contains("MainNavigation.settingsItem"))
-        XCTAssertTrue(navigation.contains(".tag(settings.tab)"))
+        XCTAssertFalse(navigation.contains("MainNavigation.settingsItem"))
+        XCTAssertTrue(source.contains("settingsFooter"))
         XCTAssertFalse(source.contains("onSelectItem"))
         XCTAssertFalse(source.contains(".onChange(of: selectedTab)"))
     }

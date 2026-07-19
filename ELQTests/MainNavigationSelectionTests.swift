@@ -45,15 +45,16 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertFalse(vocabularyBody.contains(".task {"))
     }
 
-    func testMainSidebarUsesListSelectionForSettingsPeer() throws {
+    func testMainSidebarPinsSettingsBelowPrimaryList() throws {
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
 
-        XCTAssertTrue(sidebar.contains("List(selection: $selectedTab)"))
+        XCTAssertTrue(sidebar.contains("List(selection: primarySelection)"))
         XCTAssertTrue(sidebar.contains("MainNavigation.primaryItems"))
         XCTAssertTrue(sidebar.contains("MainNavigation.settingsItem"))
-        XCTAssertTrue(sidebar.contains(".tag(settings.tab)"))
-        XCTAssertFalse(sidebar.contains("Button {"))
-        XCTAssertFalse(sidebar.contains("selectedTab = .settings"))
+        XCTAssertTrue(sidebar.contains("settingsFooter"))
+        XCTAssertTrue(sidebar.contains("selectedTab = settings.tab"))
+        XCTAssertTrue(sidebar.contains("Divider()"))
+        XCTAssertFalse(sidebar.contains(".tag(settings.tab)"))
     }
 
     // MARK: - Helpers
