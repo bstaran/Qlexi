@@ -33,4 +33,27 @@ final class DesignTokenTests: XCTestCase {
         XCTAssertFalse(source.contains("glowBlue"))
         XCTAssertFalse(source.contains("glowPurple"))
     }
+
+    func testGlassRadiusScaleMatchesDesignSpec() {
+        XCTAssertEqual(GlassRadius.small, 8)
+        XCTAssertEqual(GlassRadius.medium, 12)
+        XCTAssertEqual(GlassRadius.large, 16)
+    }
+
+    func testCollectionPanelsStillForbidGlassRadiusReference() throws {
+        // CollectionWorkspaceDesignTests와 동일 계약 — 회귀 가드
+        for path in [
+            "ELQ/macOS/Views/HistoryPanelView.swift",
+            "ELQ/macOS/Views/VocabularyPanelView.swift"
+        ] {
+            let source = try String(contentsOf: projectRootURL.appending(path: path), encoding: .utf8)
+            XCTAssertFalse(source.contains("GlassRadius"), path)
+        }
+    }
+
+    private var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
 }
