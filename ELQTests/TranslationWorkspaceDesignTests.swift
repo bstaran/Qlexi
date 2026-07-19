@@ -398,6 +398,12 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(output.contains(".failed") || output.contains("case .failed"))
         XCTAssertFalse(output.contains("' saved"))
 
+        XCTAssertTrue(panel.contains("Label(\"저장\""))
+        XCTAssertTrue(panel.contains("Label(\"단어장\""))
+        XCTAssertTrue(panel.contains("ProgressView(\"조회 중…\")"))
+        XCTAssertFalse(panel.contains("Label(\"Save\""))
+        XCTAssertFalse(panel.contains("Looking up…"))
+
         let saveButton = try sourceSlice(
             panel,
             from: "Button(action: onSave)",

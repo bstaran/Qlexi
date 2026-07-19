@@ -184,6 +184,8 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(normalized(vocabulary).contains("letonRetranslate:((String)->Void)?"))
         XCTAssertTrue(normalized(contextMenu).contains("onRetranslate?(word.originalSentence)"))
+        XCTAssertTrue(contextMenu.contains("문장 다시 번역"))
+        XCTAssertFalse(contextMenu.contains("Retranslate Sentence"))
         XCTAssertTrue(normalized(content).contains("onGoToTranslate:"))
         XCTAssertTrue(normalized(content).contains("onRetranslate:"))
         XCTAssertTrue(main.contains("coordinator.openTranslate(text:"))

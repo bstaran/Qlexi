@@ -109,7 +109,7 @@ struct WordMeaningPanelView: View {
     private var actionButton: some View {
         if isSavedWord {
             Button(action: onOpenVocab) {
-                Label("Vocabulary", systemImage: "character.book.closed")
+                Label("단어장", systemImage: "character.book.closed")
                     .font(AppTypography.control)
                     .lineLimit(1)
             }
@@ -118,7 +118,7 @@ struct WordMeaningPanelView: View {
             .accessibilityLabel("Open \(word) in vocabulary")
         } else {
             Button(action: onSave) {
-                Label("Save", systemImage: "square.and.arrow.down")
+                Label("저장", systemImage: "square.and.arrow.down")
                     .font(AppTypography.control)
                     .lineLimit(1)
             }
@@ -133,7 +133,7 @@ struct WordMeaningPanelView: View {
     // MARK: - Loading Indicator
 
     private var loadingIndicator: some View {
-        ProgressView("Looking up…")
+        ProgressView("조회 중…")
             .font(AppTypography.supporting)
             .controlSize(.small)
             .tint(theme.primaryColor)

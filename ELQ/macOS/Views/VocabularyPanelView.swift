@@ -251,7 +251,7 @@ struct VocabularyPanelView: View {
                 Button {
                     onRetranslate?(word.originalSentence)
                 } label: {
-                    Label("Retranslate Sentence", systemImage: "arrow.triangle.2.circlepath")
+                    Label("문장 다시 번역", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
 
