@@ -39,8 +39,8 @@ protocol ThemeColors {
 
     // Accent (shared across themes)
     var primaryColor: Color { get }
-    var glowBlue: Color { get }
-    var glowPurple: Color { get }
+    var brandPrimary: Color { get }
+    var brandPrimaryMuted: Color { get }
 
     // Shadow
     var shadowColor: Color { get }
@@ -116,9 +116,9 @@ struct SystemThemeColors: ThemeColors {
     let buttonSecondaryHover = Color(nsColor: .selectedContentBackgroundColor).opacity(0.16)
 
     // Accent
-    let primaryColor = Color.accentColor
-    let glowBlue = Color.clear
-    let glowPurple = Color.clear
+    let brandPrimary = Color(red: 13 / 255, green: 148 / 255, blue: 136 / 255)
+    var brandPrimaryMuted: Color { brandPrimary.opacity(0.16) }
+    var primaryColor: Color { brandPrimary }
 
     // Shadow
     let shadowColor = Color.black.opacity(0.18)

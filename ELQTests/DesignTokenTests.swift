@@ -9,4 +9,28 @@ final class DesignTokenTests: XCTestCase {
         XCTAssertEqual(AppSpacing.large, 16)
         XCTAssertEqual(AppSpacing.xLarge, 24)
     }
+
+    func testSystemThemeExposesBrandPrimaryTokens() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "ELQ/macOS/Views/Components/Theme/ThemeColors.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("brandPrimary"))
+        XCTAssertTrue(source.contains("brandPrimaryMuted"))
+        XCTAssertFalse(source.contains("var glowBlue"))
+        XCTAssertFalse(source.contains("var glowPurple"))
+    }
+
+    func testAnyThemeColorsExposesBrandPrimaryTokens() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "ELQ/macOS/Views/Components/Theme/AnyThemeColors.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("brandPrimary"))
+        XCTAssertTrue(source.contains("brandPrimaryMuted"))
+        XCTAssertFalse(source.contains("glowBlue"))
+        XCTAssertFalse(source.contains("glowPurple"))
+    }
 }

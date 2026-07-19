@@ -22,8 +22,8 @@ struct AnyThemeColors: ThemeColors {
     private let _buttonSecondaryBackground: Color
     private let _buttonSecondaryHover: Color
     private let _primaryColor: Color
-    private let _glowBlue: Color
-    private let _glowPurple: Color
+    private let _brandPrimary: Color
+    private let _brandPrimaryMuted: Color
     private let _shadowColor: Color
     private let _statusSuccess: Color
     private let _statusError: Color
@@ -54,8 +54,8 @@ struct AnyThemeColors: ThemeColors {
         _buttonSecondaryBackground = base.buttonSecondaryBackground
         _buttonSecondaryHover = base.buttonSecondaryHover
         _primaryColor = base.primaryColor
-        _glowBlue = base.glowBlue
-        _glowPurple = base.glowPurple
+        _brandPrimary = base.brandPrimary
+        _brandPrimaryMuted = base.brandPrimaryMuted
         _shadowColor = base.shadowColor
         _statusSuccess = base.statusSuccess
         _statusError = base.statusError
@@ -86,8 +86,8 @@ struct AnyThemeColors: ThemeColors {
     var buttonSecondaryBackground: Color { _buttonSecondaryBackground }
     var buttonSecondaryHover: Color { _buttonSecondaryHover }
     var primaryColor: Color { _primaryColor }
-    var glowBlue: Color { _glowBlue }
-    var glowPurple: Color { _glowPurple }
+    var brandPrimary: Color { _brandPrimary }
+    var brandPrimaryMuted: Color { _brandPrimaryMuted }
     var shadowColor: Color { _shadowColor }
     var statusSuccess: Color { _statusSuccess }
     var statusError: Color { _statusError }
