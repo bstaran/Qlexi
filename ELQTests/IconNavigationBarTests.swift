@@ -29,15 +29,21 @@ final class IconNavigationBarTests: XCTestCase {
 
     func testIconOnlySettingsShowsBackAndCategoryIcons() throws {
         let host = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
-        XCTAssertTrue(host.contains("selectedTab == .settings") || host.contains("SettingsIconRail"))
+        XCTAssertTrue(host.contains("case .iconOnly:"))
+        XCTAssertTrue(host.contains("SettingsIconRailView"))
 
         let rail = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift")
         XCTAssertTrue(rail.contains("exitSettings()"))
         XCTAssertTrue(rail.contains("selectedSettingsCategory"))
         XCTAssertTrue(rail.contains("SettingsWorkspace.Category.allCases"))
         XCTAssertTrue(rail.contains("SidebarPresentation.iconOnly.width"))
+        XCTAssertTrue(rail.contains("Back to Translate"))
         XCTAssertFalse(rail.contains("MainNavigation.primaryTabs"))
         XCTAssertFalse(rail.contains("MainNavigation.settingsTab"))
+
+        let sidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
+        XCTAssertTrue(sidebar.contains("exitSettings()"))
+        XCTAssertTrue(sidebar.contains("SettingsWorkspace.Category"))
     }
 
     // MARK: - Settings Entry

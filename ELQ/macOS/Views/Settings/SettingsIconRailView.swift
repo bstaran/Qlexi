@@ -34,11 +34,10 @@ internal struct SettingsIconRailView: View {
     private var backButton: some View {
         SettingsIconRailButton(
             systemImage: "chevron.backward",
-            label: "Back",
+            label: "Back to Translate",
             isSelected: false,
             action: { coordinator.exitSettings() }
         )
-        .help("Back to Translate")
     }
 
     // MARK: - Category
