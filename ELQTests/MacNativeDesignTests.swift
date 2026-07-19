@@ -361,6 +361,21 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("trigger.setEnabled(enabled)"))
     }
 
+    /// 선택 텍스트 번역 단축키는 실패해도 메인 창을 열지 않는다.
+    /// (전체화면 등에서 AX 선택이 실패하면 예전엔 openMainWindow로 떨어져 HUD처럼 안 보였다.)
+    func testTranslateSelectionHotkeyDoesNotFallBackToMainWindow() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        let translateSelectedText = try sourceSlice(
+            source,
+            from: "func translateSelectedText() {",
+            to: "func captureScreenForOCR() {"
+        )
+
+        XCTAssertTrue(translateSelectedText.contains("showDirectTranslation(text: selectedText)"))
+        XCTAssertFalse(translateSelectedText.contains("openMainWindow"))
+        XCTAssertFalse(translateSelectedText.contains("openMainWindowWithText"))
+    }
+
     /// 메인 Translation Session 창은 다른 앱 전체화면에 합류하면 안 된다.
     /// HUD(Direct Translation / OCR)만 Space 합류·전체화면 보조 collectionBehavior를 쓴다.
     func testMainWindowDoesNotJoinFullscreenSpaces() throws {

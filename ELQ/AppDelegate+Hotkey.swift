@@ -49,9 +49,6 @@ extension AppDelegate {
 
             if !selectionService.isAccessibilityEnabled() {
                 selectionService.requestAccessibilityPermission()
-                await MainActor.run {
-                    self.openMainWindow()
-                }
                 return
             }
 
@@ -61,9 +58,8 @@ extension AppDelegate {
                     self.showDirectTranslation(text: selectedText)
                 }
             } catch {
-                await MainActor.run {
-                    self.openMainWindow()
-                }
+                // 선택 실패 시 메인 창을 열지 않는다. Quick Access는 showDirectTranslation 경로만 쓴다.
+                return
             }
         }
     }
