@@ -35,7 +35,7 @@ struct SettingsWorkspace: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
-    @State private var selectedCategory: Category = .general
+    @Binding var selectedCategory: Category
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,15 +43,7 @@ struct SettingsWorkspace: View {
                 Text("Settings")
                     .font(AppTypography.workspaceTitle)
             } trailing: {
-                Picker("Settings category", selection: $selectedCategory) {
-                    ForEach(Category.allCases) { category in
-                        Text(category.title).tag(category)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 280)
-                .accessibilityLabel("Settings category")
+                EmptyView()
             }
 
             detail(for: selectedCategory)
@@ -106,13 +98,13 @@ typealias SettingsView = SettingsWorkspace
 // MARK: - Preview
 
 #Preview("Dark") {
-    SettingsWorkspace()
+    SettingsWorkspace(selectedCategory: .constant(.general))
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    SettingsWorkspace()
+    SettingsWorkspace(selectedCategory: .constant(.general))
         .withTheme()
         .preferredColorScheme(.light)
 }

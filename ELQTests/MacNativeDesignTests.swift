@@ -25,6 +25,18 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertEqual(SettingsWorkspace.Category.api.systemImage, "key")
     }
 
+    func testSettingsWorkspaceUsesBoundCategoryWithoutSegmentedPicker() throws {
+        let workspace = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+
+        XCTAssertTrue(workspace.contains("Binding<Category>") || workspace.contains("@Binding"))
+        XCTAssertFalse(workspace.contains(".pickerStyle(.segmented)"))
+        XCTAssertTrue(
+            content.contains("selectedSettingsCategory")
+                || content.contains("$coordinator.selectedSettingsCategory")
+        )
+    }
+
     // MARK: - Scene Tests
 
     func testAppDoesNotDeclareDedicatedSettingsScene() throws {
@@ -40,7 +52,8 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains("case .settings"))
         XCTAssertTrue(source.contains("settingsContent"))
-        XCTAssertTrue(source.contains("SettingsWorkspace()"))
+        XCTAssertTrue(source.contains("SettingsWorkspace("))
+        XCTAssertTrue(source.contains("selectedSettingsCategory"))
     }
 
     func testCustomAppearancePanelIsRemoved() {

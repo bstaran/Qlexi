@@ -57,7 +57,8 @@ extension MainPopoverView {
     // MARK: - Settings Content
 
     var settingsContent: some View {
-        SettingsWorkspace()
+        @Bindable var coordinator = coordinator
+        return SettingsWorkspace(selectedCategory: $coordinator.selectedSettingsCategory)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.windowBackground)
     }
