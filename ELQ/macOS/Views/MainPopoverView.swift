@@ -90,12 +90,27 @@ struct MainPopoverView: View {
 
     func selectSessionAction(_ session: TranslationSession) {
         translationWorkspace.loadSession(session)
+        translationWorkspace.addedWordFeedback = "기록을 불러왔습니다"
         coordinator.selectTab(.translate)
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if translationWorkspace.addedWordFeedback == "기록을 불러왔습니다" {
+                translationWorkspace.addedWordFeedback = nil
+            }
+        }
     }
 
     func openVocabularyTab(searchWord: String) {
         vocabularyViewModel.searchText = searchWord
         coordinator.selectTab(.vocabulary)
+    }
+
+    func openTranslateTab() {
+        coordinator.selectTab(.translate)
+    }
+
+    func retranslateSentence(_ sentence: String) {
+        coordinator.openTranslate(text: sentence)
     }
 
     func refreshHistoryAfterDelay() {

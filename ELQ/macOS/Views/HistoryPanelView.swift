@@ -143,7 +143,12 @@ struct HistoryPanelView: View {
                 sessionRow(session)
                     .tag(session.id)
                     .listRowInsets(
-                        EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12)
+                        EdgeInsets(
+                            top: AppSpacing.small,
+                            leading: AppSpacing.large,
+                            bottom: AppSpacing.small,
+                            trailing: AppSpacing.medium
+                        )
                     )
             }
         }

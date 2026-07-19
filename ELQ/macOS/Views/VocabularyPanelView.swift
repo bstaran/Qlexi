@@ -30,12 +30,20 @@ struct VocabularyPanelView: View {
     // MARK: - Properties
 
     @Bindable var vocabularyViewModel: VocabularyViewModel
+    let onGoToTranslate: (() -> Void)?
+    let onRetranslate: ((String) -> Void)?
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
-    internal init(vocabularyViewModel: VocabularyViewModel) {
+    internal init(
+        vocabularyViewModel: VocabularyViewModel,
+        onGoToTranslate: (() -> Void)? = nil,
+        onRetranslate: ((String) -> Void)? = nil
+    ) {
         self.vocabularyViewModel = vocabularyViewModel
+        self.onGoToTranslate = onGoToTranslate
+        self.onRetranslate = onRetranslate
     }
 
     // MARK: - State
@@ -138,7 +146,12 @@ struct VocabularyPanelView: View {
                 ForEach(vocabularyViewModel.filteredWords) { word in
                     wordRow(word)
                         .listRowInsets(
-                            EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12)
+                            EdgeInsets(
+                                top: AppSpacing.small,
+                                leading: AppSpacing.large,
+                                bottom: AppSpacing.small,
+                                trailing: AppSpacing.medium
+                            )
                         )
                 }
             } header: {
@@ -232,6 +245,14 @@ struct VocabularyPanelView: View {
                     "Mark as \(word.status.next.displayName)",
                     systemImage: word.status.next.iconName
                 )
+            }
+
+            if !word.originalSentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button {
+                    onRetranslate?(word.originalSentence)
+                } label: {
+                    Label("Retranslate Sentence", systemImage: "arrow.triangle.2.circlepath")
+                }
             }
 
             Divider()
@@ -376,11 +397,15 @@ struct VocabularyPanelView: View {
                 .transition(AppMotion.opacityTransition)
             }
         case .empty:
-            ContentUnavailableView(
-                "No Saved Words",
-                systemImage: "character.book.closed",
-                description: Text("Save words from a translation to review them here.")
-            )
+            ContentUnavailableView {
+                Label("저장된 단어 없음", systemImage: "character.book.closed")
+            } description: {
+                Text("번역 결과에서 단어를 클릭해 저장")
+            } actions: {
+                Button("번역으로 이동") {
+                    onGoToTranslate?()
+                }
+            }
             .transition(AppMotion.opacityTransition)
         case .noResults:
             ContentUnavailableView(

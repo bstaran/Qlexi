@@ -166,6 +166,55 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         )
     }
 
+    func testVocabularyEmptyStateUsesKoreanCopyAndTranslateAction() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/VocabularyPanelView.swift")
+        let emptyOverlay = try emptyStateOverlaySource(in: source)
+
+        XCTAssertTrue(emptyOverlay.contains("번역 결과에서 단어를 클릭해 저장"))
+        XCTAssertTrue(normalized(source).contains("letonGoToTranslate:(()->Void)?"))
+        XCTAssertTrue(normalized(emptyOverlay).contains("Button(\"번역으로이동\")"))
+        XCTAssertTrue(normalized(emptyOverlay).contains("onGoToTranslate?()"))
+    }
+
+    func testVocabularyRetranslateReusesOpenTranslateSeam() throws {
+        let vocabulary = try sourceContents(at: "ELQ/macOS/Views/VocabularyPanelView.swift")
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let contextMenu = try closureSource(after: ".contextMenu", in: vocabulary)
+
+        XCTAssertTrue(normalized(vocabulary).contains("letonRetranslate:((String)->Void)?"))
+        XCTAssertTrue(normalized(contextMenu).contains("onRetranslate?(word.originalSentence)"))
+        XCTAssertTrue(normalized(content).contains("onGoToTranslate:"))
+        XCTAssertTrue(normalized(content).contains("onRetranslate:"))
+        XCTAssertTrue(main.contains("coordinator.openTranslate(text:"))
+        XCTAssertTrue(main.contains("coordinator.selectTab(.translate)"))
+    }
+
+    func testCollectionListRhythmUsesAppSpacingWithoutGlassRadius() throws {
+        for path in collectionPanelPaths {
+            let source = try sourceContents(at: path)
+
+            XCTAssertTrue(source.contains("AppSpacing"), path)
+            XCTAssertTrue(
+                normalized(source).contains(
+                    "EdgeInsets(top:AppSpacing.small,leading:AppSpacing.large,bottom:AppSpacing.small,trailing:AppSpacing.medium)"
+                ),
+                path
+            )
+            XCTAssertFalse(source.contains("GlassRadius"), path)
+        }
+    }
+
+    func testHistoryRestoreProvidesShortFeedback() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let function = try functionSource(named: "selectSessionAction", in: main)
+
+        XCTAssertTrue(function.contains("loadSession(session)"))
+        XCTAssertTrue(function.contains("coordinator.selectTab(.translate)"))
+        XCTAssertTrue(function.contains("기록을 불러왔습니다"))
+        XCTAssertTrue(function.contains("addedWordFeedback"))
+    }
+
     // MARK: - Helpers
 
     private let collectionPanelPaths = [
@@ -189,10 +238,19 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
     }
 
     private func functionSource(named name: String, in source: String) throws -> Substring {
-        let signatureRange = try XCTUnwrap(source.range(of: "private func \(name)("))
-        let openingBrace = try XCTUnwrap(source[signatureRange.upperBound...].firstIndex(of: "{"))
+        let privateSignature = "private func \(name)("
+        let internalSignature = "func \(name)("
+        let signatureRange = source.range(of: privateSignature) ?? source.range(of: internalSignature)
+        let resolvedRange = try XCTUnwrap(signatureRange)
+        let openingBrace = try XCTUnwrap(source[resolvedRange.upperBound...].firstIndex(of: "{"))
         let closingBrace = try closingBraceIndex(from: openingBrace, in: source)
-        return source[signatureRange.lowerBound...closingBrace]
+        return source[resolvedRange.lowerBound...closingBrace]
+    }
+
+    private func emptyStateOverlaySource(in source: String) throws -> Substring {
+        let emptyRange = try XCTUnwrap(source.range(of: "case .empty:"))
+        let noResultsRange = try XCTUnwrap(source.range(of: "case .noResults:"))
+        return source[emptyRange.lowerBound..<noResultsRange.lowerBound]
     }
 
     private func closureSource(after marker: String, in source: String) throws -> Substring {

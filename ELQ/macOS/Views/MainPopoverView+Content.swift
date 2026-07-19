@@ -50,8 +50,12 @@ extension MainPopoverView {
     // MARK: - Vocabulary Content
 
     var vocabularyContent: some View {
-        VocabularyPanelView(vocabularyViewModel: vocabularyViewModel)
-            .background(theme.windowBackground)
+        VocabularyPanelView(
+            vocabularyViewModel: vocabularyViewModel,
+            onGoToTranslate: openTranslateTab,
+            onRetranslate: retranslateSentence
+        )
+        .background(theme.windowBackground)
     }
 
     // MARK: - Settings Content
