@@ -6,51 +6,27 @@ internal struct MainSidebarView: View {
 
     @Environment(\.theme) private var theme
 
-    @State private var isSettingsHovered = false
-
     internal var body: some View {
-        VStack(spacing: 0) {
-            List(selection: $selectedTab) {
-                Section("ELQ") {
-                    ForEach(MainSidebarItem.primaryItems) { item in
-                        Label(item.title, systemImage: item.systemImage)
-                            .font(AppTypography.control)
-                            .tag(item.tab)
-                    }
+        List(selection: $selectedTab) {
+            Section("ELQ") {
+                ForEach(MainNavigation.primaryItems) { item in
+                    Label(item.title, systemImage: item.systemImage)
+                        .font(AppTypography.control)
+                        .tag(item.tab)
                 }
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-            .padding(.top, topContentPadding)
 
-            Divider()
-
-            Button {
-                selectedTab = .settings
-            } label: {
-                Label("Settings", systemImage: "gearshape")
+            Section {
+                let settings = MainNavigation.settingsItem
+                Label(settings.title, systemImage: settings.systemImage)
                     .font(AppTypography.control)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(minHeight: 28)
-                    .padding(.horizontal, 10)
-                    .contentShape(Rectangle())
+                    .tag(settings.tab)
+                    .accessibilityHint("Shows Settings in the main window")
             }
-            .buttonStyle(.plain)
-            .background(
-                selectedTab == .settings || isSettingsHovered
-                    ? theme.hoverOverlay
-                    : Color.clear,
-                in: RoundedRectangle(cornerRadius: 6)
-            )
-            .contentShape(Rectangle())
-            .help("Settings")
-            .accessibilityLabel("Settings")
-            .accessibilityHint("Shows Settings in the main window")
-            .accessibilityAddTraits(selectedTab == .settings ? .isSelected : [])
-            .onHover { isSettingsHovered = $0 }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 6)
         }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .padding(.top, topContentPadding)
         .background(
             VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
                 .ignoresSafeArea()

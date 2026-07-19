@@ -13,7 +13,7 @@ struct ELQApp: App {
 
     var body: some Scene {
         // 메뉴바 전용 앱이므로 Scene을 최소화
-        // 설정은 메인 창 안에서 NavigationTab.settings로 표시한다
+        // 설정은 별도 Settings scene 없이 메인 창 SettingsWorkspace로 표시한다
         WindowGroup {
             EmptyView()
         }

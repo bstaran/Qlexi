@@ -28,13 +28,4 @@ enum NavigationTab: String, CaseIterable, Hashable {
         case .settings: return "Settings"
         }
     }
-
-    nonisolated var usesTranslationWorkspace: Bool {
-        switch self {
-        case .translate:
-            return true
-        case .history, .vocabulary, .settings:
-            return false
-        }
-    }
 }

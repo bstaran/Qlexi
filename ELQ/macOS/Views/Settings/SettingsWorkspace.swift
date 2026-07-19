@@ -1,15 +1,14 @@
 //
-//  SettingsView.swift
+//  SettingsWorkspace.swift
 //  ELQ
 //
-//  Created by BongChun An on 1/18/26.
+//  Settings content for the main window slot (not a separate Settings scene).
 //
 
 import SwiftUI
 
-// MARK: - Settings View
-
-struct SettingsView: View {
+/// Settings workspace hosted inside the main window content slot.
+struct SettingsWorkspace: View {
     enum Category: String, CaseIterable, Hashable, Identifiable {
         case general
         case shortcuts
@@ -89,16 +88,19 @@ struct SettingsView: View {
     }
 }
 
+/// Compatibility alias for existing call sites and design tests.
+typealias SettingsView = SettingsWorkspace
+
 // MARK: - Preview
 
 #Preview("Dark") {
-    SettingsView()
+    SettingsWorkspace()
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    SettingsView()
+    SettingsWorkspace()
         .withTheme()
         .preferredColorScheme(.light)
 }
