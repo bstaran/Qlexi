@@ -14,19 +14,19 @@ struct InsightsPaneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Label("AI Insights", systemImage: "sparkles")
+            Label("인사이트", systemImage: "sparkles")
                 .font(AppTypography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
                 .padding(.horizontal, AppSpacing.xSmall)
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
-                    VStack(spacing: 10) {
+                    VStack(spacing: AppSpacing.small + 2) {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
                                 iconColor: theme.primaryColor,
-                                title: "Grammar Tip",
+                                title: "문법 팁",
                                 content: grammar
                             )
                         }
@@ -35,7 +35,7 @@ struct InsightsPaneView: View {
                             InsightCard(
                                 icon: "sparkles",
                                 iconColor: theme.statusInfo,
-                                title: "Daily Usage",
+                                title: "일상 표현",
                                 content: alternatives
                             )
                         }
@@ -44,27 +44,27 @@ struct InsightsPaneView: View {
                             InsightCard(
                                 icon: "character.book.closed",
                                 iconColor: theme.statusWarning,
-                                title: "Vocabulary",
+                                title: "어휘",
                                 content: vocabulary
                             )
                         }
                     }
                 }
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
-                ProgressView("Generating insights…")
+                ProgressView("인사이트 생성 중…")
                     .font(AppTypography.supporting)
                     .controlSize(.small)
                     .tint(theme.primaryColor)
                     .foregroundStyle(theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, AppSpacing.small)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, AppSpacing.small)
             } else if viewModel.canShowFollowUpButtons {
                 insightFollowUpButtons
             } else {
                 ContentUnavailableView(
-                    "No Insights Yet",
+                    "아직 인사이트가 없습니다",
                     systemImage: "sparkles",
-                    description: Text("Translate text to explore grammar, alternatives, and vocabulary.")
+                    description: Text("번역 후 문법·표현 팁이 여기에 표시됩니다.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -80,22 +80,22 @@ struct InsightsPaneView: View {
         VStack(spacing: AppSpacing.small) {
             InsightActionButton(
                 icon: "lightbulb",
-                title: "Grammar Tips",
-                description: "Explain grammar patterns",
+                title: "문법 팁",
+                description: "문법 패턴 설명",
                 action: { viewModel.explainGrammar() }
             )
 
             InsightActionButton(
                 icon: "sparkles",
-                title: "Alternatives",
-                description: "Other ways to say it",
+                title: "다른 표현",
+                description: "비슷한 말 제안",
                 action: { viewModel.suggestAlternatives() }
             )
 
             InsightActionButton(
                 icon: "character.book.closed",
-                title: "Vocabulary",
-                description: "Word explanations",
+                title: "어휘",
+                description: "단어 설명",
                 action: { viewModel.explainVocabulary() }
             )
         }
@@ -112,7 +112,7 @@ struct InsightActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: AppSpacing.small + 2) {
                 Image(systemName: icon)
                     .font(AppTypography.supporting)
                     .foregroundStyle(theme.primaryColor)
@@ -134,7 +134,7 @@ struct InsightActionButton: View {
                     .foregroundStyle(theme.textSecondary)
             }
             .padding(.horizontal, AppSpacing.xSmall)
-            .padding(.vertical, 6)
+            .padding(.vertical, AppSpacing.xSmall + 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)

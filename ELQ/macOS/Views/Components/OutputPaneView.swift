@@ -76,7 +76,7 @@ struct OutputPaneView: View {
                 onSpeakTranslation: speakTranslation
             )
         }
-        .padding(compactMode ? 10 : AppSpacing.large)
+        .padding(compactMode ? AppSpacing.small + 2 : AppSpacing.large)
         .background(theme.outputBackground)
         .onDisappear(perform: cancelTransientWork)
     }
@@ -158,7 +158,7 @@ struct OutputPaneView: View {
                 guard !Task.isCancelled else { return }
                 completeWordLookup(
                     WordMeaningInfo(
-                        meaning: "Failed to look up meaning",
+                        meaning: "의미를 찾지 못했습니다",
                         usage: "",
                         forms: nil,
                         baseForm: nil

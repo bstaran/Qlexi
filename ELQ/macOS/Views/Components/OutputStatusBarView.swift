@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct OutputStatusBarView: View {
+    @Environment(\.theme) private var theme
     let aiProviderDisplayName: String
     let hasTranslation: Bool
     let isPlayingTranslation: Bool
@@ -17,7 +18,7 @@ struct OutputStatusBarView: View {
             if hasTranslation {
                 Text("\(aiProviderDisplayName)로 번역됨")
                     .font(AppTypography.metadata)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.textSecondary)
             }
 
             Spacer()

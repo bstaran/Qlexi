@@ -45,7 +45,7 @@ struct TranslationFooterView: View {
                 .help("번역 (Cmd+Return)")
             }
         }
-        .padding(.horizontal, compactMode ? 10 : AppSpacing.large)
+        .padding(.horizontal, compactMode ? AppSpacing.small + 2 : AppSpacing.large)
         .padding(.vertical, compactMode ? AppSpacing.small : AppSpacing.medium)
         .background(theme.footerBackground)
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)

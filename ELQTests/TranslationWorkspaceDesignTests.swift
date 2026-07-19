@@ -252,8 +252,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("LanguageConstants.sourceOptions"))
         XCTAssertTrue(source.contains("LanguageConstants.targetOptions"))
         XCTAssertTrue(source.contains("sidebar.right"))
-        XCTAssertTrue(source.contains("AI Insights"))
-        XCTAssertTrue(source.contains("isPrimary ? \"Target language\" : \"Source language\""))
+        XCTAssertTrue(source.contains("인사이트"))
+        XCTAssertTrue(source.contains("자동 감지"))
+        XCTAssertTrue(source.contains("GlassRadius.small"))
+        XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(source.contains("isPrimary ? \"도착 언어\" : \"출발 언어\""))
         XCTAssertTrue(source.contains(".accessibilityLabel(accessibilityLabel)"))
         XCTAssertTrue(source.contains(".accessibilityValue("))
         XCTAssertTrue(source.contains(".accessibilityHidden(true)"))
@@ -407,12 +410,15 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let saveButton = try sourceSlice(
             panel,
             from: "Button(action: onSave)",
-            to: ".accessibilityLabel(\"Save"
+            to: ".disabled(isAddingWord)"
         )
         XCTAssertTrue(
             saveButton.contains("theme.primaryColor") || saveButton.contains("theme.brandPrimary"),
             "Save button should use theme.primaryColor or theme.brandPrimary"
         )
+        XCTAssertTrue(panel.contains("theme.brandTintSurface"))
+        XCTAssertTrue(panel.contains("의미"))
+        XCTAssertTrue(panel.contains("용법"))
     }
 
     func testOutputPaneResetsTransientWorkWhenItDisappears() throws {
@@ -447,6 +453,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains("ContentUnavailableView"))
         XCTAssertFalse(source.contains("struct FollowUpButton"))
+        XCTAssertTrue(source.contains("아직 인사이트가 없습니다"))
+        XCTAssertTrue(source.contains("문법 팁"))
+        XCTAssertTrue(source.contains("theme.insightsBackground"))
+        XCTAssertFalse(source.contains("AI Insights"))
+        XCTAssertFalse(source.contains("No Insights Yet"))
     }
 
     func testTranslationChromeUsesKoreanCopyAndAppSpacing() throws {
@@ -476,6 +487,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(output.contains("theme.outputBackground"))
         XCTAssertTrue(footer.contains("theme.footerBackground"))
         XCTAssertTrue(statusBar.contains("AppSpacing") || statusBar.contains("AppTypography"))
+        XCTAssertTrue(statusBar.contains("theme.textSecondary"))
+        XCTAssertFalse(statusBar.contains(".foregroundStyle(.secondary)"))
     }
 }
 

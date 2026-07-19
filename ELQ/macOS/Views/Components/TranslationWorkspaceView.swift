@@ -51,10 +51,11 @@ struct TranslationWorkspaceView: View {
             if let feedback = workspace.sessionRestoreFeedback {
                 Text(feedback)
                     .font(AppTypography.metadata)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppSpacing.large)
                     .padding(.vertical, AppSpacing.xSmall)
+                    .background(theme.brandPrimaryMuted.opacity(0.5))
                     .accessibilityLabel(feedback)
             }
 

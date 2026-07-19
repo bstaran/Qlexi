@@ -13,7 +13,7 @@ struct InsightCard: View {
     let content: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
             Label(title, systemImage: icon)
                 .font(AppTypography.control)
                 .foregroundStyle(iconColor)
@@ -23,25 +23,25 @@ struct InsightCard: View {
                 .foregroundStyle(theme.textPrimary)
                 .textSelection(.enabled)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
+        .padding(.horizontal, AppSpacing.xSmall)
+        .padding(.vertical, AppSpacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 #Preview("Dark") {
-    VStack(spacing: 12) {
+    VStack(spacing: AppSpacing.medium) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: .accentColor,
-            title: "Grammar Tip",
+            iconColor: SystemThemeColors().brandPrimary,
+            title: "문법 팁",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
 
         InsightCard(
             icon: "sparkles",
-            iconColor: Color.purple,
-            title: "Daily Usage",
+            iconColor: SystemThemeColors().statusInfo,
+            title: "일상 표현",
             content: "Casual form: informal greeting used with friends."
         )
     }
@@ -53,18 +53,18 @@ struct InsightCard: View {
 }
 
 #Preview("Light") {
-    VStack(spacing: 12) {
+    VStack(spacing: AppSpacing.medium) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: .accentColor,
-            title: "Grammar Tip",
+            iconColor: SystemThemeColors().brandPrimary,
+            title: "문법 팁",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
 
         InsightCard(
             icon: "sparkles",
-            iconColor: Color.purple,
-            title: "Daily Usage",
+            iconColor: SystemThemeColors().statusInfo,
+            title: "일상 표현",
             content: "Casual form: informal greeting used with friends."
         )
     }

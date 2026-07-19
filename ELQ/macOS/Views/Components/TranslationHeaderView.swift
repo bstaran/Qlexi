@@ -32,24 +32,24 @@ struct LanguageOption: Identifiable {
 // MARK: - Language Constants
 enum LanguageConstants {
     static let sourceOptions: [LanguageOption] = [
-        LanguageOption(id: "auto", label: "Auto Detect", shortLabel: "Auto", flag: "\u{1F310}"),
-        LanguageOption(id: "ko", label: "Korean", shortLabel: "Korean", flag: "\u{1F1F0}\u{1F1F7}"),
-        LanguageOption(id: "en", label: "English", shortLabel: "English", flag: "\u{1F1FA}\u{1F1F8}"),
-        LanguageOption(id: "ja", label: "Japanese", shortLabel: "Japanese", flag: "\u{1F1EF}\u{1F1F5}"),
-        LanguageOption(id: "zh-Hans", label: "Chinese (Simplified)", shortLabel: "Chinese", flag: "\u{1F1E8}\u{1F1F3}"),
-        LanguageOption(id: "es", label: "Spanish", shortLabel: "Spanish", flag: "\u{1F1EA}\u{1F1F8}"),
-        LanguageOption(id: "fr", label: "French", shortLabel: "French", flag: "\u{1F1EB}\u{1F1F7}"),
-        LanguageOption(id: "de", label: "German", shortLabel: "German", flag: "\u{1F1E9}\u{1F1EA}")
+        LanguageOption(id: "auto", label: "자동 감지", shortLabel: "자동", flag: "\u{1F310}"),
+        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어", flag: "\u{1F1F0}\u{1F1F7}"),
+        LanguageOption(id: "en", label: "영어", shortLabel: "영어", flag: "\u{1F1FA}\u{1F1F8}"),
+        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어", flag: "\u{1F1EF}\u{1F1F5}"),
+        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어", flag: "\u{1F1E8}\u{1F1F3}"),
+        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어", flag: "\u{1F1EA}\u{1F1F8}"),
+        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어", flag: "\u{1F1EB}\u{1F1F7}"),
+        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어", flag: "\u{1F1E9}\u{1F1EA}")
     ]
 
     static let targetOptions: [LanguageOption] = [
-        LanguageOption(id: "ko", label: "Korean", shortLabel: "Korean", flag: "\u{1F1F0}\u{1F1F7}"),
-        LanguageOption(id: "en", label: "English", shortLabel: "English", flag: "\u{1F1FA}\u{1F1F8}"),
-        LanguageOption(id: "ja", label: "Japanese", shortLabel: "Japanese", flag: "\u{1F1EF}\u{1F1F5}"),
-        LanguageOption(id: "zh-Hans", label: "Chinese (Simplified)", shortLabel: "Chinese", flag: "\u{1F1E8}\u{1F1F3}"),
-        LanguageOption(id: "es", label: "Spanish", shortLabel: "Spanish", flag: "\u{1F1EA}\u{1F1F8}"),
-        LanguageOption(id: "fr", label: "French", shortLabel: "French", flag: "\u{1F1EB}\u{1F1F7}"),
-        LanguageOption(id: "de", label: "German", shortLabel: "German", flag: "\u{1F1E9}\u{1F1EA}")
+        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어", flag: "\u{1F1F0}\u{1F1F7}"),
+        LanguageOption(id: "en", label: "영어", shortLabel: "영어", flag: "\u{1F1FA}\u{1F1F8}"),
+        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어", flag: "\u{1F1EF}\u{1F1F5}"),
+        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어", flag: "\u{1F1E8}\u{1F1F3}"),
+        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어", flag: "\u{1F1EA}\u{1F1F8}"),
+        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어", flag: "\u{1F1EB}\u{1F1F7}"),
+        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어", flag: "\u{1F1E9}\u{1F1EA}")
     ]
 
     static let directTranslationOptions: [LanguageOption] = targetOptions
@@ -64,7 +64,7 @@ struct TranslationHeaderView: View {
 
     var body: some View {
         WorkspaceHeader(height: headerHeight) {
-            HStack(spacing: 10) {
+            HStack(spacing: AppSpacing.small + 2) {
                 LanguageMenuButton(
                     options: LanguageConstants.sourceOptions,
                     selection: $sourceLanguage,
@@ -76,8 +76,8 @@ struct TranslationHeaderView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .help("Swap languages")
-                .accessibilityLabel("Swap languages")
+                .help("언어 바꾸기")
+                .accessibilityLabel("언어 바꾸기")
                 .disabled(sourceLanguage == "auto")
 
                 LanguageMenuButton(
@@ -90,12 +90,12 @@ struct TranslationHeaderView: View {
             Button {
                 isInsightsPresented.toggle()
             } label: {
-                Label("AI Insights", systemImage: "sidebar.right")
+                Label("인사이트", systemImage: "sidebar.right")
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("AI Insights")
-            .accessibilityValue(isInsightsPresented ? "Shown" : "Hidden")
-            .help(isInsightsPresented ? "Hide AI Insights" : "Show AI Insights")
+            .accessibilityLabel("인사이트")
+            .accessibilityValue(isInsightsPresented ? "표시됨" : "숨김")
+            .help(isInsightsPresented ? "인사이트 숨기기" : "인사이트 보기")
         }
     }
 
@@ -146,8 +146,8 @@ struct LanguageMenuButton: View {
             .padding(.horizontal, AppSpacing.small)
             .padding(.vertical, AppSpacing.xSmall)
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isHovered ? theme.buttonSecondaryHover : Color.clear)
+                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    .fill(isHovered ? theme.brandPrimaryMuted : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -162,19 +162,19 @@ struct LanguageMenuButton: View {
     // MARK: - Private Properties
 
     private var accessibilityLabel: String {
-        isPrimary ? "Target language" : "Source language"
+        isPrimary ? "도착 언어" : "출발 언어"
     }
 
     private var accessibilityValue: String {
-        options.first { $0.id == selection }?.label ?? "Not selected"
+        options.first { $0.id == selection }?.label ?? "선택 안 됨"
     }
 
     private var currentLabel: String {
-        guard let option = options.first(where: { $0.id == selection }) else { return "SELECT" }
+        guard let option = options.first(where: { $0.id == selection }) else { return "선택" }
         if showLanguageFlags && !option.flag.isEmpty {
-            return "\(option.flag) \(option.shortLabel.uppercased())"
+            return "\(option.flag) \(option.shortLabel)"
         }
-        return option.shortLabel.uppercased()
+        return option.shortLabel
     }
 }
 
