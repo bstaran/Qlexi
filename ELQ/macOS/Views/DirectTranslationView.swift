@@ -232,7 +232,7 @@ private struct HUDIconButton: View {
                     height: DirectTranslationLayout.actionSize
                 )
                 .background(
-                    isHovered ? theme.buttonSecondaryHover : theme.buttonSecondaryBackground
+                    isHovered ? theme.brandPrimaryMuted : theme.buttonSecondaryBackground
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
