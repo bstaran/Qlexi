@@ -51,4 +51,18 @@ final class MainWindowCoordinatorTests: XCTestCase {
         coordinator.toggleSidebar()
         XCTAssertEqual(coordinator.sidebarPresentation, .expanded)
     }
+
+    func testDefaultSettingsCategoryIsGeneral() {
+        let coordinator = MainWindowCoordinator()
+        XCTAssertEqual(coordinator.selectedSettingsCategory, .general)
+    }
+
+    func testExitSettingsReturnsToTranslateAndKeepsCategory() {
+        let coordinator = MainWindowCoordinator()
+        coordinator.showSettings()
+        coordinator.selectedSettingsCategory = .api
+        coordinator.exitSettings()
+        XCTAssertEqual(coordinator.selectedTab, .translate)
+        XCTAssertEqual(coordinator.selectedSettingsCategory, .api)
+    }
 }
