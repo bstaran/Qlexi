@@ -28,7 +28,11 @@ extension MainPopoverView {
                 )
             }
         case .iconOnly:
-            IconNavigationBar(selectedTab: $coordinator.selectedTab)
+            if coordinator.selectedTab == .settings {
+                SettingsIconRailView(coordinator: coordinator)
+            } else {
+                IconNavigationBar(selectedTab: $coordinator.selectedTab)
+            }
         }
     }
 }
