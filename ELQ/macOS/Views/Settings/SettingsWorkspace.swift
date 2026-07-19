@@ -57,7 +57,7 @@ struct SettingsWorkspace: View {
 
             Text("ELQ v\(appVersion) (\(buildNumber))")
                 .font(AppTypography.metadata)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .accessibilityLabel("App version")

@@ -435,11 +435,22 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("isFloatingHUDMode"))
     }
 
-    func testScreenCaptureOverlayUsesSystemAccentColor() throws {
+    func testScreenCaptureOverlayUsesBrandPrimaryBorder() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/ScreenCaptureView.swift")
+        let draw = try sourceSlice(
+            source,
+            from: "override func draw(_ dirtyRect: NSRect)",
+            to: "private func drawSizeLabel"
+        )
 
-        XCTAssertTrue(source.contains("NSColor.controlAccentColor"))
-        XCTAssertFalse(source.contains("NSColor.systemBlue"))
+        // Selection stroke uses brand teal #0D9488 (sRGB 13/148/136), not system white/accent.
+        XCTAssertTrue(
+            draw.contains("13") && draw.contains("148") && draw.contains("136"),
+            "OCR selection border should use brandPrimary NSColor components (#0D9488)"
+        )
+        XCTAssertFalse(draw.contains("NSColor.white"))
+        XCTAssertFalse(draw.contains("NSColor.controlAccentColor"))
+        XCTAssertFalse(draw.contains("NSColor.systemBlue"))
     }
 
     func testScreenCaptureOverlayDoesNotDimFullScreen() throws {

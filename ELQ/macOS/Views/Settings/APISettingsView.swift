@@ -70,7 +70,7 @@ internal struct APISettingsView: View {
         if isConnected || connectionState == .connected {
             return theme.statusSuccess
         }
-        return Color.secondary
+        return theme.textSecondary
     }
 
     private var statusBadgeBackground: Color {
@@ -154,14 +154,14 @@ internal struct APISettingsView: View {
     }
 
     private var statusStrip: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: AppSpacing.medium) {
             Image(systemName: providerIcon(for: currentProvider))
                 .font(.title2)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(theme.brandPrimary)
                 .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppSpacing.small) {
                     Text(currentProvider.displayName)
                         .font(AppTypography.control)
 
@@ -173,7 +173,7 @@ internal struct APISettingsView: View {
                    connectionMessage.isEmpty == false {
                     Text(connectionMessage)
                         .font(AppTypography.supporting)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

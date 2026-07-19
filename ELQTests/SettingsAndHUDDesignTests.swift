@@ -59,10 +59,29 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("HStack(alignment: .center"))
         XCTAssertTrue(source.contains("AppTypography.control.weight(.medium)"))
         XCTAssertTrue(source.contains("AppTypography.supporting"))
-        XCTAssertTrue(source.contains(".foregroundStyle(.secondary)"))
-        XCTAssertTrue(source.contains("spacing: 2"))
+        XCTAssertTrue(source.contains("theme.textSecondary"))
+        XCTAssertFalse(source.contains(".foregroundStyle(.secondary)"))
+        XCTAssertTrue(source.contains("AppSpacing.large") || source.contains("AppSpacing.medium"))
+        XCTAssertTrue(source.contains("spacing: 2") || source.contains("AppSpacing.xSmall"))
         XCTAssertFalse(source.contains("struct SettingsCard"))
         XCTAssertFalse(source.contains("struct SidebarMenuItem"))
+    }
+
+    func testSettingsRowsPreferThemeTokensOverSystemAccentAndSecondary() throws {
+        let api = try sourceContents(at: "ELQ/macOS/Views/Settings/APISettingsView.swift")
+        let workspace = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
+        let components = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsComponents.swift")
+
+        XCTAssertFalse(api.contains("Color.accentColor"))
+        XCTAssertTrue(
+            api.contains("theme.primaryColor") || api.contains("theme.brandPrimary"),
+            "API settings accent chrome should use brand primary"
+        )
+        XCTAssertFalse(api.contains("Color.secondary"))
+        XCTAssertTrue(api.contains("theme.textSecondary"))
+        XCTAssertTrue(workspace.contains("theme.textSecondary"))
+        XCTAssertTrue(components.contains("theme.textSecondary"))
+        XCTAssertFalse(components.contains("Color.accentColor"))
     }
 
     func testShortcutRecorderUsesAccessibleButtonAndCleansUpMonitor() throws {

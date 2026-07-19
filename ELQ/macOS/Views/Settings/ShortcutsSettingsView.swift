@@ -11,6 +11,7 @@ import SwiftUI
 // MARK: - Shortcuts Settings View
 
 struct ShortcutsSettingsView: View {
+    @Environment(\.theme) private var theme
     @State private var recordingType: HotkeyType?
     @State private var resetID = UUID()
 
@@ -46,7 +47,7 @@ struct ShortcutsSettingsView: View {
                     systemImage: "info.circle"
                 )
                 .font(AppTypography.metadata)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
             }
         }
         .formStyle(.grouped)
@@ -86,6 +87,7 @@ private struct StitchShortcutRow: View {
 // MARK: - Shortcut Recorder View
 
 private struct ShortcutRecorderView: View {
+    @Environment(\.theme) private var theme
     let hotkeyType: HotkeyType
     @Binding var isActive: Bool
     @State private var displayText: String = ""
@@ -99,11 +101,11 @@ private struct ShortcutRecorderView: View {
                 if isActive {
                     Text("Press shortcut…")
                         .font(AppTypography.control)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 } else if displayText.isEmpty {
                     Text("Record Shortcut")
                         .font(AppTypography.control)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 } else {
                     ForEach(parseKeyComponents(displayText), id: \.self) { key in
                         KeyTag(key: key)

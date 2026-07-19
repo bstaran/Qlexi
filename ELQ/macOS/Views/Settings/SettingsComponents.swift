@@ -12,6 +12,7 @@ import SwiftUI
 struct SettingsRowLabel: View {
     let title: String
     let description: String
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -20,7 +21,7 @@ struct SettingsRowLabel: View {
 
             Text(description)
                 .font(AppTypography.supporting)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -45,10 +46,10 @@ struct SettingsControlRow<Control: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: AppSpacing.large) {
             SettingsRowLabel(title: title, description: description)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: AppSpacing.medium)
 
             control()
         }

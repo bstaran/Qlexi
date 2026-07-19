@@ -142,14 +142,17 @@ class ScreenCaptureOverlayView: NSView {
 
         guard selectionRect.width > 0, selectionRect.height > 0 else { return }
 
-        context.setStrokeColor(NSColor.white.cgColor)
+        // brandPrimary #0D9488 — AppKit stroke (matches ThemeColors.brandPrimary)
+        let brandPrimary = NSColor(srgbRed: 13 / 255, green: 148 / 255, blue: 136 / 255, alpha: 1)
+
+        context.setStrokeColor(brandPrimary.cgColor)
         context.setLineWidth(2.0)
         context.setLineDash(phase: 0, lengths: [])
         context.stroke(selectionRect)
 
         let dashPattern: [CGFloat] = [5, 3]
         context.setLineDash(phase: 0, lengths: dashPattern)
-        context.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        context.setStrokeColor(brandPrimary.withAlphaComponent(0.85).cgColor)
         context.setLineWidth(1.0)
         context.stroke(selectionRect.insetBy(dx: 1, dy: 1))
 

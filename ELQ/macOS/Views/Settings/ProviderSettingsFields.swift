@@ -9,6 +9,7 @@ import SwiftUI
 // MARK: - Provider Settings Fields
 
 internal struct ProviderSettingsFields: View {
+    @Environment(\.theme) private var theme
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
         category: "ProviderSettingsFields"
@@ -92,7 +93,7 @@ internal struct ProviderSettingsFields: View {
                     Image(systemName: showAPIKey ? "eye.slash" : "eye")
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
                 .accessibilityLabel(showAPIKey ? "Hide API key" : "Show API key")
                 .accessibilityHint("Toggles whether the API key is visible")
                 .help(showAPIKey ? "Hide API key" : "Show API key")
