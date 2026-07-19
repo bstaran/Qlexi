@@ -57,6 +57,16 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertFalse(sidebar.contains(".tag(settings.tab)"))
     }
 
+    func testSettingsModeUsesSettingsSidebarWithBackAndCategories() throws {
+        let sidebarHost = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
+        let settingsSidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
+
+        XCTAssertTrue(sidebarHost.contains("SettingsSidebarView"))
+        XCTAssertTrue(settingsSidebar.contains("exitSettings"))
+        XCTAssertTrue(settingsSidebar.contains("SettingsWorkspace.Category"))
+        XCTAssertTrue(settingsSidebar.contains("Section(\"Settings\")") || settingsSidebar.contains("Section(\"Settings\""))
+    }
+
     // MARK: - Helpers
 
     private var projectRootURL: URL {

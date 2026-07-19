@@ -16,10 +16,17 @@ extension MainPopoverView {
 
         switch coordinator.sidebarPresentation {
         case .expanded:
-            MainSidebarView(
-                selectedTab: $coordinator.selectedTab,
-                topContentPadding: Layout.sidebarContentTopPadding
-            )
+            if coordinator.selectedTab == .settings {
+                SettingsSidebarView(
+                    coordinator: coordinator,
+                    topContentPadding: Layout.sidebarContentTopPadding
+                )
+            } else {
+                MainSidebarView(
+                    selectedTab: $coordinator.selectedTab,
+                    topContentPadding: Layout.sidebarContentTopPadding
+                )
+            }
         case .iconOnly:
             IconNavigationBar(selectedTab: $coordinator.selectedTab)
         }
