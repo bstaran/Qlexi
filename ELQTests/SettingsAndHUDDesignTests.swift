@@ -22,13 +22,24 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertFalse(source.contains("ScrollView {"))
-        XCTAssertTrue(source.contains(".frame(width: 620, height: 600)"))
+        XCTAssertFalse(source.contains("TabView("))
+        XCTAssertTrue(source.contains("NavigationSplitView"))
+        XCTAssertTrue(source.contains(".frame(width: 720, height: 600)"))
         XCTAssertTrue(source.contains("case general"))
         XCTAssertTrue(source.contains("case shortcuts"))
         XCTAssertTrue(source.contains("case api"))
         XCTAssertTrue(source.contains("GeneralSettingsView"))
         XCTAssertTrue(source.contains("ShortcutsSettingsView"))
         XCTAssertTrue(source.contains("APISettingsView"))
+    }
+
+    func testSettingsSidebarShowsAppVersionInsteadOfGeneralFooter() throws {
+        let settings = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsView.swift")
+        let general = try sourceContents(at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift")
+
+        XCTAssertTrue(settings.contains("CFBundleShortVersionString") || settings.contains("appVersion"))
+        XCTAssertTrue(settings.contains("CFBundleVersion") || settings.contains("buildNumber"))
+        XCTAssertFalse(general.contains("ELQ v\\("))
     }
 
     func testSettingsComponentsUseSemanticRowLabelsInsteadOfCustomCards() throws {

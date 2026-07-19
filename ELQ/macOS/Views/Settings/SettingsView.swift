@@ -10,10 +10,12 @@ import SwiftUI
 // MARK: - Settings View
 
 struct SettingsView: View {
-    enum Tabs: String, CaseIterable, Hashable {
+    enum Category: String, CaseIterable, Hashable, Identifiable {
         case general
         case shortcuts
         case api
+
+        var id: String { rawValue }
 
         var title: String {
             switch self {
@@ -32,38 +34,58 @@ struct SettingsView: View {
         }
     }
 
-    @State private var selectedTab: Tabs = .general
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @State private var selectedCategory: Category? = .general
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            settingsTab(.general) {
-                GeneralSettingsView {
-                    selectedTab = .shortcuts
-                }
+        NavigationSplitView {
+            List(Category.allCases, selection: $selectedCategory) { category in
+                Label(category.title, systemImage: category.icon)
+                    .tag(category)
             }
-
-            settingsTab(.shortcuts) {
-                ShortcutsSettingsView()
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
+            .safeAreaInset(edge: .bottom) {
+                Text("ELQ v\(appVersion) (\(buildNumber))")
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 12)
             }
-
-            settingsTab(.api) {
-                APISettingsView()
-            }
+        } detail: {
+            detail(for: selectedCategory ?? .general)
+                .navigationTitle((selectedCategory ?? .general).title)
+                .id(selectedCategory)
+                .transition(AppMotion.opacityTransition)
+                .animation(
+                    AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
+                    value: selectedCategory
+                )
         }
-        .frame(width: 620, height: 600)
+        .frame(width: 720, height: 600)
     }
 
-    // MARK: - Content
+    // MARK: - Detail
 
-    private func settingsTab<Content: View>(
-        _ tab: Tabs,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-        .tabItem {
-            Label(tab.title, systemImage: tab.icon)
+    @ViewBuilder
+    private func detail(for category: Category) -> some View {
+        switch category {
+        case .general:
+            GeneralSettingsView { selectedCategory = .shortcuts }
+        case .shortcuts:
+            ShortcutsSettingsView()
+        case .api:
+            APISettingsView()
         }
-        .tag(tab)
+    }
+
+    // MARK: - Version Info
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    }
+
+    private var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 }
 

@@ -13,7 +13,7 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testSettingsTabsUseSystemOnlySections() {
         XCTAssertEqual(
-            SettingsView.Tabs.allCases.map(\.rawValue),
+            SettingsView.Category.allCases.map(\.rawValue),
             ["general", "shortcuts", "api"]
         )
     }
