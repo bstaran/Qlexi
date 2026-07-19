@@ -35,6 +35,54 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("value: selectedTab"))
     }
 
+    func testShellChromeUsesAppSpacingAndGlassRadiusTokens() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let header = try sourceContents(at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift")
+        let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+        let settingsRail = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift"
+        )
+        let settingsSidebar = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
+        )
+
+        XCTAssertTrue(main.contains("AppSpacing"))
+        XCTAssertTrue(header.contains("AppSpacing"))
+        XCTAssertTrue(iconRail.contains("AppSpacing"))
+        XCTAssertTrue(iconRail.contains("GlassRadius"))
+        XCTAssertTrue(settingsRail.contains("AppSpacing"))
+        XCTAssertTrue(settingsRail.contains("GlassRadius"))
+        XCTAssertTrue(settingsSidebar.contains("AppSpacing"))
+    }
+
+    func testShellChromeUsesThemePrimaryNotSystemAccentColor() throws {
+        let shellPaths = [
+            "ELQ/macOS/Views/MainPopoverView.swift",
+            "ELQ/macOS/Views/Components/MainSidebarView.swift",
+            "ELQ/macOS/Views/Components/WorkspaceHeader.swift",
+            "ELQ/macOS/Views/Components/IconNavigationBar.swift",
+            "ELQ/macOS/Views/Settings/SettingsIconRailView.swift",
+            "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
+        ]
+
+        for path in shellPaths {
+            let source = try sourceContents(at: path)
+            XCTAssertFalse(
+                source.contains("Color.accentColor"),
+                "\(path) should not use Color.accentColor for shell chrome"
+            )
+        }
+
+        let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
+        let settingsRail = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift"
+        )
+        XCTAssertTrue(iconRail.contains("theme.primaryColor") || iconRail.contains("theme.brandPrimary"))
+        XCTAssertTrue(
+            settingsRail.contains("theme.primaryColor") || settingsRail.contains("theme.brandPrimary")
+        )
+    }
+
     func testWorkspaceHeadersUseSystemSafeAreaWithoutManualTrafficLightInsets() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
@@ -53,7 +101,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(combined.contains("trafficLightEndX"))
         XCTAssertFalse(combined.contains("trafficLightMidY"))
         XCTAssertFalse(header.contains("leadingInset"))
-        XCTAssertTrue(normalizedHeader.contains(".padding(.leading,16)"))
+        XCTAssertTrue(normalizedHeader.contains(".padding(.leading,AppSpacing.large)"))
     }
 
     func testMainContentUsesSystemTitlebarSafeArea() throws {

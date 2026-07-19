@@ -16,14 +16,14 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
     }
 
     internal var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppSpacing.medium) {
             leading
-            Spacer(minLength: 12)
+            Spacer(minLength: AppSpacing.medium)
             trailing
         }
         .font(AppTypography.control)
-        .padding(.leading, 16)
-        .padding(.trailing, 16)
+        .padding(.leading, AppSpacing.large)
+        .padding(.trailing, AppSpacing.large)
         .frame(height: height)
         .frame(maxWidth: .infinity)
         .background(

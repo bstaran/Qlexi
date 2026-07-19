@@ -31,8 +31,8 @@ struct MainPopoverView: View {
         static let insightsPaneIdealWidth: CGFloat = 280
         static let insightsPaneMaxWidth: CGFloat = 360
         static let sidebarToggleButtonSize: CGFloat = 32
-        static let sidebarToggleTrafficLightSpacing: CGFloat = 16
-        static let sidebarContentTopPadding: CGFloat = 16
+        static let sidebarToggleTrafficLightSpacing = AppSpacing.large
+        static let sidebarContentTopPadding = AppSpacing.large
         static let windowMinWidth: CGFloat = 970
         static let windowMinHeight: CGFloat = 620
     }

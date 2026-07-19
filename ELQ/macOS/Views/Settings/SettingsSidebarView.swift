@@ -20,9 +20,9 @@ internal struct SettingsSidebarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, AppSpacing.large)
             .padding(.top, topContentPadding)
-            .padding(.bottom, 8)
+            .padding(.bottom, AppSpacing.small)
             .help("Back to Translate")
             .accessibilityLabel("Back")
 

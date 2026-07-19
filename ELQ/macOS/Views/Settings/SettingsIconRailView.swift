@@ -18,7 +18,7 @@ internal struct SettingsIconRailView: View {
                     categoryButton(for: category)
                 }
             }
-            .padding(.top, 16)
+            .padding(.top, AppSpacing.large)
 
             Spacer()
         }
@@ -69,18 +69,18 @@ private struct SettingsIconRailButton: View {
                 .font(.system(size: 20))
                 .foregroundColor(iconColor)
                 .frame(width: 48, height: 48)
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
         .background(
             isSelected || isHovered ? theme.hoverOverlay : Color.clear,
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
         )
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isHovered = $0 }
-        .padding(.vertical, 4)
+        .padding(.vertical, AppSpacing.xSmall)
     }
 
     private var iconColor: Color {
