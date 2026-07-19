@@ -18,7 +18,7 @@ struct OutputPaneView: View {
     @Binding var isLookingUpWord: Bool
     @Binding var addedWordFeedback: String?
     @Binding var isAddingWord: Bool
-    @Binding var selectedTab: NavigationTab
+    var onOpenVocabulary: (String) -> Void
     let sourceLanguage: String
     let targetLanguage: String
 
@@ -122,7 +122,7 @@ struct OutputPaneView: View {
 
     private func openVocabulary(_ word: String) {
         vocabularyViewModel.searchText = word
-        selectedTab = .vocabulary
+        onOpenVocabulary(word)
     }
 
     private func handleWordSelection(_ word: String) {
@@ -241,7 +241,7 @@ struct OutputPaneView: View {
         isLookingUpWord: .constant(false),
         addedWordFeedback: .constant(nil),
         isAddingWord: .constant(false),
-        selectedTab: .constant(.translate),
+        onOpenVocabulary: { _ in },
         sourceLanguage: "en",
         targetLanguage: "ko"
     )
@@ -259,7 +259,7 @@ struct OutputPaneView: View {
         isLookingUpWord: .constant(false),
         addedWordFeedback: .constant(nil),
         isAddingWord: .constant(false),
-        selectedTab: .constant(.translate),
+        onOpenVocabulary: { _ in },
         sourceLanguage: "en",
         targetLanguage: "ko"
     )

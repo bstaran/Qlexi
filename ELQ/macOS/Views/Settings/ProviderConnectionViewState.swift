@@ -7,7 +7,7 @@ import SwiftUI
 
 // MARK: - Provider Connection View State
 
-internal enum ProviderConnectionViewState {
+internal enum ProviderConnectionViewState: Equatable {
     case idle
     case checking
     case connected

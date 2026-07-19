@@ -92,25 +92,32 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let contentSource = try sourceContents(
             at: "ELQ/macOS/Views/MainPopoverView+Content.swift"
         )
+        let workspaceSource = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationWorkspaceView.swift"
+        )
+        let sessionSource = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationSessionWorkspace.swift"
+        )
         let structureSource = try sourceSlice(
-            contentSource,
-            from: "var translationContent: some View {",
-            to: "// MARK: - History Content"
+            workspaceSource,
+            from: "var body: some View {",
+            to: "// MARK: - Canvas"
         )
         let normalizedMainSource = mainSource.filter { !$0.isWhitespace }
         let normalizedStructureSource = structureSource.filter { !$0.isWhitespace }
 
-        XCTAssertTrue(mainSource.contains("isInsightsPresented = false"))
+        XCTAssertTrue(sessionSource.contains("var isInsightsPresented = false"))
+        XCTAssertTrue(contentSource.contains("TranslationWorkspaceView("))
         XCTAssertTrue(
             normalizedMainSource.contains(
                 ".frame(minWidth:Layout.windowMinWidth,minHeight:Layout.windowMinHeight)"
             )
         )
         XCTAssertFalse(mainSource.contains("workspaceMinWidth("))
-        XCTAssertFalse(contentSource.contains(".inspector("))
-        XCTAssertFalse(contentSource.contains(".inspectorColumnWidth("))
-        XCTAssertFalse(contentSource.contains(".frame(width: Layout.insightsPaneWidth)"))
-        XCTAssertFalse(contentSource.contains(".id(isInsightsPresented)"))
+        XCTAssertFalse(workspaceSource.contains(".inspector("))
+        XCTAssertFalse(workspaceSource.contains(".inspectorColumnWidth("))
+        XCTAssertFalse(workspaceSource.contains(".frame(width: Layout.insightsPaneWidth)"))
+        XCTAssertFalse(workspaceSource.contains(".id(isInsightsPresented)"))
         XCTAssertFalse(mainSource.contains("func swapLanguages()"))
         XCTAssertFalse(normalizedStructureSource.contains("GeometryReader"))
         XCTAssertFalse(mainSource.contains("func insightsPaneWidth"))
@@ -119,32 +126,31 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(mainSource.contains("compactOutputPaneMinWidth"))
         XCTAssertFalse(mainSource.contains("compactLayoutChromeWidth"))
         XCTAssertEqual(
-            normalizedStructureSource.components(separatedBy: "HSplitView{").count - 1,
+            workspaceSource.filter { !$0.isWhitespace }
+                .components(separatedBy: "HSplitView{").count - 1,
             1
         )
-        XCTAssertTrue(
-            normalizedStructureSource.contains("HStack(spacing:0){")
-        )
+        XCTAssertTrue(normalizedStructureSource.contains("HStack(spacing:0){"))
         XCTAssertTrue(
             normalizedStructureSource.contains(
-                "translationWorkspace.frame(" +
-                    "minWidth:Layout.translationWorkspaceMinWidth," +
+                "translationCanvas.frame(" +
+                    "minWidth:MainPopoverView.Layout.translationWorkspaceMinWidth," +
                     "maxWidth:.infinity)"
             )
         )
         XCTAssertTrue(
             normalizedStructureSource.contains(
-                "ifisInsightsPresented{" +
-                    "Divider().frame(width:Layout.splitDividerWidth)" +
-                    "InsightsPaneView(viewModel:viewModel)"
+                "ifworkspace.isInsightsPresented{" +
+                    "Divider().frame(width:MainPopoverView.Layout.splitDividerWidth)" +
+                    "InsightsPaneView(viewModel:workspace.viewModel)"
             )
         )
         XCTAssertTrue(
             normalizedStructureSource.contains(
-                "InsightsPaneView(viewModel:viewModel)" +
-                    ".frame(minWidth:Layout.insightsPaneMinWidth," +
-                    "idealWidth:Layout.insightsPaneIdealWidth," +
-                    "maxWidth:Layout.insightsPaneMaxWidth)"
+                "InsightsPaneView(viewModel:workspace.viewModel)" +
+                    ".frame(minWidth:MainPopoverView.Layout.insightsPaneMinWidth," +
+                    "idealWidth:MainPopoverView.Layout.insightsPaneIdealWidth," +
+                    "maxWidth:MainPopoverView.Layout.insightsPaneMaxWidth)"
             )
         )
     }

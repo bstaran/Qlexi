@@ -12,20 +12,27 @@ extension MainPopoverView {
 
     @ViewBuilder
     var sidebarColumn: some View {
+        @Bindable var coordinator = coordinator
+
         switch coordinator.sidebarPresentation {
         case .expanded:
-            mainSidebar
+            if coordinator.selectedTab == .settings {
+                SettingsSidebarView(
+                    coordinator: coordinator,
+                    topContentPadding: Layout.sidebarContentTopPadding
+                )
+            } else {
+                MainSidebarView(
+                    selectedTab: $coordinator.selectedTab,
+                    topContentPadding: Layout.sidebarContentTopPadding
+                )
+            }
         case .iconOnly:
-            IconNavigationBar(selectedTab: $selectedTab)
+            if coordinator.selectedTab == .settings {
+                SettingsIconRailView(coordinator: coordinator)
+            } else {
+                IconNavigationBar(selectedTab: $coordinator.selectedTab)
+            }
         }
-    }
-
-    // MARK: - Main Sidebar
-
-    var mainSidebar: some View {
-        MainSidebarView(
-            selectedTab: $selectedTab,
-            topContentPadding: Layout.sidebarContentTopPadding
-        )
     }
 }

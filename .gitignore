@@ -1,3 +1,6 @@
+# Git worktrees (local isolated checkouts)
+.worktrees/
+
 # AI tooling / agent local data
 .cursor/
 .claude/

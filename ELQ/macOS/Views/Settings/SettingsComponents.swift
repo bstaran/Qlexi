@@ -16,13 +16,45 @@ struct SettingsRowLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(AppTypography.control)
+                .font(AppTypography.control.weight(.medium))
 
             Text(description)
                 .font(AppTypography.supporting)
                 .foregroundStyle(.secondary)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Settings Control Row
+
+/// Title/description on the left, control vertically centered on the right.
+struct SettingsControlRow<Control: View>: View {
+    let title: String
+    let description: String
+    @ViewBuilder private let control: () -> Control
+
+    init(
+        title: String,
+        description: String,
+        @ViewBuilder control: @escaping () -> Control
+    ) {
+        self.title = title
+        self.description = description
+        self.control = control
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            SettingsRowLabel(title: title, description: description)
+
+            Spacer(minLength: 12)
+
+            control()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityHint(description)
     }
 }
 

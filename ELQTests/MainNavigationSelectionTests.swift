@@ -1,43 +1,22 @@
 @testable import ELQ
 import XCTest
 
+@MainActor
 final class MainNavigationSelectionTests: XCTestCase {
-    func testProgrammaticVocabularyNavigationUsesSidebarSelectionSourceOfTruth() throws {
-        let parent = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
-        let sidebarHost = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
-        let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
-        let output = try sourceContents(at: "ELQ/macOS/Views/Components/OutputPaneView.swift")
-        let parentState = try sourceSlice(
-            parent,
-            from: "@State var coordinator",
-            to: "@State var historyViewModel"
-        )
-        let sidebarDeclaration = try sourceSlice(
-            sidebar,
-            from: "internal struct MainSidebarView: View",
-            to: "@Environment"
-        )
-        let sidebarList = try sourceSlice(
-            sidebar,
-            from: "List(selection:",
-            to: ".listStyle(.sidebar)"
-        )
-        let openVocabulary = try sourceSlice(
-            output,
-            from: "private func openVocabulary",
-            to: "private func handleWordSelection"
-        )
+    func testCoordinatorIsSelectionSourceOfTruthForVocabularyNavigation() {
+        let coordinator = MainWindowCoordinator()
 
-        XCTAssertTrue(openVocabulary.contains("selectedTab = .vocabulary"))
-        XCTAssertTrue(parentState.contains("@State var selectedTab: NavigationTab"))
-        XCTAssertFalse(parentState.contains("selectedSidebarItemID"))
-        XCTAssertFalse(parent.contains("sidebarItemID(for:"))
-        XCTAssertTrue(sidebarHost.contains("selectedTab: $selectedTab"))
-        XCTAssertFalse(sidebarHost.contains("selectedItemID"))
-        XCTAssertTrue(sidebarDeclaration.contains("@Binding internal var selectedTab: NavigationTab"))
-        XCTAssertTrue(sidebarList.contains("List(selection: $selectedTab)"))
-        XCTAssertTrue(sidebarList.contains(".tag(item.tab)"))
-        XCTAssertFalse(sidebarList.contains("Optional("))
+        coordinator.selectTab(.vocabulary)
+
+        XCTAssertEqual(coordinator.selectedTab, .vocabulary)
+        XCTAssertEqual(MainNavigation.primaryTabs, [.translate, .history, .vocabulary])
+        XCTAssertEqual(MainNavigation.settingsTab, .settings)
+    }
+
+    func testPrimaryAndSettingsItemsShareOneModel() {
+        XCTAssertEqual(MainSidebarItem.primaryItems.map(\.tab), MainNavigation.primaryTabs)
+        XCTAssertEqual(MainNavigation.settingsItem.tab, .settings)
+        XCTAssertEqual(MainNavigation.settingsItem.systemImage, "gearshape")
     }
 
     func testWorkspaceLoadsHaveSingleOwnersAndVocabularyHydratesForTranslation() throws {
@@ -45,7 +24,11 @@ final class MainNavigationSelectionTests: XCTestCase {
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
         let history = try sourceContents(at: "ELQ/macOS/Views/HistoryPanelView.swift")
         let vocabulary = try sourceContents(at: "ELQ/macOS/Views/VocabularyPanelView.swift")
-        let onAppear = try sourceSlice(parent, from: ".onAppear {", to: ".onChange(of: coordinator.pendingAction)")
+        let onAppear = try sourceSlice(
+            parent,
+            from: ".onAppear {",
+            to: ".onChange(of: coordinator.pendingTranslateText)"
+        )
         let vocabularyBody = try sourceSlice(
             vocabulary,
             from: "var body: some View",
@@ -62,25 +45,26 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertFalse(vocabularyBody.contains(".task {"))
     }
 
-    func testSettingsHoverRegionExcludesOuterButtonSpacing() throws {
+    func testMainSidebarPinsSettingsBelowPrimaryList() throws {
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
-        let settingsButton = try sourceSlice(
-            sidebar,
-            from: "Button {\n                openSettings()",
-            to: "        .background(\n            VisualEffectView"
-        )
-        let hoverIndex = try XCTUnwrap(settingsButton.range(of: ".onHover")?.lowerBound)
-        let horizontalPaddingIndex = try XCTUnwrap(
-            settingsButton.range(of: ".padding(.horizontal, 6)")?.lowerBound
-        )
-        let verticalPaddingIndex = try XCTUnwrap(
-            settingsButton.range(of: ".padding(.vertical, 6)")?.lowerBound
-        )
 
-        XCTAssertTrue(settingsButton.contains(".contentShape(Rectangle())"))
-        XCTAssertTrue(settingsButton.contains("isSettingsHovered ? theme.hoverOverlay"))
-        XCTAssertLessThan(hoverIndex, horizontalPaddingIndex)
-        XCTAssertLessThan(hoverIndex, verticalPaddingIndex)
+        XCTAssertTrue(sidebar.contains("List(selection: primarySelection)"))
+        XCTAssertTrue(sidebar.contains("MainNavigation.primaryItems"))
+        XCTAssertTrue(sidebar.contains("MainNavigation.settingsItem"))
+        XCTAssertTrue(sidebar.contains("settingsFooter"))
+        XCTAssertTrue(sidebar.contains("selectedTab = settings.tab"))
+        XCTAssertTrue(sidebar.contains("Divider()"))
+        XCTAssertFalse(sidebar.contains(".tag(settings.tab)"))
+    }
+
+    func testSettingsModeUsesSettingsSidebarWithBackAndCategories() throws {
+        let sidebarHost = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
+        let settingsSidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
+
+        XCTAssertTrue(sidebarHost.contains("SettingsSidebarView"))
+        XCTAssertTrue(settingsSidebar.contains("exitSettings"))
+        XCTAssertTrue(settingsSidebar.contains("SettingsWorkspace.Category"))
+        XCTAssertTrue(settingsSidebar.contains("Section(\"Settings\")") || settingsSidebar.contains("Section(\"Settings\""))
     }
 
     // MARK: - Helpers

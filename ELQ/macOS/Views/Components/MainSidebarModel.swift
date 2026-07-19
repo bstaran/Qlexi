@@ -13,5 +13,5 @@ internal struct MainSidebarItem: Identifiable, Equatable {
         self.tab = tab
     }
 
-    internal static let primaryItems: [MainSidebarItem] = NavigationTab.allCases.map(MainSidebarItem.init)
+    internal static let primaryItems: [MainSidebarItem] = MainNavigation.primaryItems
 }

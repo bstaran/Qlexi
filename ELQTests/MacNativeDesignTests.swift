@@ -6,33 +6,54 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testMainNavigationUsesPrimaryWorkspacesOnly() {
         XCTAssertEqual(
-            NavigationTab.allCases.map(\.rawValue),
+            MainSidebarItem.primaryItems.map(\.tab.rawValue),
             ["translate", "history", "vocabulary"]
         )
+        XCTAssertTrue(NavigationTab.allCases.contains(.settings))
     }
 
     func testSettingsTabsUseSystemOnlySections() {
         XCTAssertEqual(
-            SettingsView.Tabs.allCases.map(\.rawValue),
+            SettingsWorkspace.Category.allCases.map(\.rawValue),
             ["general", "shortcuts", "api"]
+        )
+    }
+
+    func testSettingsCategoriesExposeSidebarIcons() {
+        XCTAssertEqual(SettingsWorkspace.Category.general.systemImage, "gearshape")
+        XCTAssertEqual(SettingsWorkspace.Category.shortcuts.systemImage, "keyboard")
+        XCTAssertEqual(SettingsWorkspace.Category.api.systemImage, "key")
+    }
+
+    func testSettingsWorkspaceUsesBoundCategoryWithoutSegmentedPicker() throws {
+        let workspace = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
+        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+
+        XCTAssertTrue(workspace.contains("Binding<Category>") || workspace.contains("@Binding"))
+        XCTAssertFalse(workspace.contains(".pickerStyle(.segmented)"))
+        XCTAssertTrue(
+            content.contains("selectedSettingsCategory")
+                || content.contains("$coordinator.selectedSettingsCategory")
         )
     }
 
     // MARK: - Scene Tests
 
-    func testAppDeclaresDedicatedSettingsScene() throws {
+    func testAppDoesNotDeclareDedicatedSettingsScene() throws {
         let source = try sourceContents(at: "ELQ/ELQApp.swift")
 
-        XCTAssertTrue(source.contains("Settings {"))
-        XCTAssertTrue(source.contains("SettingsView()"))
+        XCTAssertFalse(source.contains("Settings {"))
+        XCTAssertFalse(source.contains("SettingsWorkspace()"))
+        XCTAssertFalse(source.contains("SettingsView()"))
     }
 
-    func testMainPopoverDoesNotRenderSettingsContent() throws {
+    func testMainPopoverRendersSettingsContentInWorkspace() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
 
-        XCTAssertFalse(source.contains("case .settings"))
-        XCTAssertFalse(source.contains("settingsContent"))
-        XCTAssertFalse(source.contains("SettingsView.Tabs"))
+        XCTAssertTrue(source.contains("case .settings"))
+        XCTAssertTrue(source.contains("settingsContent"))
+        XCTAssertTrue(source.contains("SettingsWorkspace("))
+        XCTAssertTrue(source.contains("selectedSettingsCategory"))
     }
 
     func testCustomAppearancePanelIsRemoved() {
@@ -85,12 +106,15 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testTranslationCanvasUsesSolidOrContentBackgroundNotSidebar() throws {
+        let workspace = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationWorkspaceView.swift"
+        )
         let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let translation = try sourceSlice(
-            content,
-            from: "private var translationWorkspace",
-            to: "// MARK: - History Content"
+            workspace,
+            from: "private var translationCanvas",
+            to: "// MARK: - Helpers"
         )
 
         XCTAssertFalse(translation.contains("material: .sidebar"))

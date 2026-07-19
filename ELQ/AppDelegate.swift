@@ -6,8 +6,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     var statusItem: NSStatusItem?
     var menu: NSMenu?
-    var mainWindow: NSWindow?
     let mainWindowCoordinator = MainWindowCoordinator()
+    lazy var mainWindowHost = MainWindowHost(
+        coordinator: mainWindowCoordinator,
+        makeWindow: { [unowned self] in self.makeMainWindow() },
+        presentAsRegularApp: { [unowned self] in self.presentAsRegularApp() }
+    )
+    var mainWindow: NSWindow? { mainWindowHost.window }
     var captureController: ScreenCaptureController?
     var directTranslationController: DirectTranslationController?
     private var sidebarToggleButton: NSButton?
@@ -33,7 +38,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func setupWindowCloseObserver() {
-        // 설정 창 등 delegate가 아닌 titled 창이 닫힐 때도 accessory로 복귀
+        // delegate가 아닌 titled 창이 닫힐 때도 accessory로 복귀
         let observer = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
             object: nil,
@@ -129,7 +134,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Activation Policy
 
-    /// 메인/설정 창을 쓸 때는 일반 앱처럼 메뉴바·Dock을 노출한다.
+    /// 메인 창을 쓸 때는 일반 앱처럼 메뉴바·Dock을 노출한다.
     func presentAsRegularApp() {
         guard NSApp.activationPolicy() != .regular else { return }
         NSApp.setActivationPolicy(.regular)
@@ -159,9 +164,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
-        if window === mainWindow {
-            mainWindow = nil
-        }
+        mainWindowHost.clearWindowIfMatching(window)
         DispatchQueue.main.async { [weak self] in
             self?.revertToAccessoryAppIfNeeded()
         }
@@ -295,7 +298,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func toggleMainWindowSidebar() {
-        mainWindowCoordinator.toggleSidebar()
+        mainWindowHost.toggleSidebar()
         updateSidebarToggleButtonHelp()
     }
 
