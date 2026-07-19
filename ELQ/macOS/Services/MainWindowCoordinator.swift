@@ -1,42 +1,48 @@
 import Foundation
 import SwiftUI
 
+/// Main window navigation and translate-entry seam for AppKit and the SwiftUI shell.
 @MainActor
 @Observable
 final class MainWindowCoordinator {
-    // MARK: - Types
-
-    enum PendingAction: Equatable {
-        case translate(text: String)
-        case switchTab(NavigationTab)
-    }
-
     // MARK: - Properties
 
-    internal var pendingAction: PendingAction?
+    internal var selectedTab: NavigationTab = .translate
     internal var sidebarPresentation: SidebarPresentation = .expanded
+
+    /// Text waiting to open a Translation Session. Consumed by the translation workspace.
+    private(set) var pendingTranslateText: String?
 
     // MARK: - Initialization
 
     nonisolated init() {}
 
-    // MARK: - Internal Methods
+    // MARK: - Navigation
 
-    internal func requestTranslate(text: String) {
-        pendingAction = .translate(text: text)
+    internal func selectTab(_ tab: NavigationTab) {
+        selectedTab = tab
     }
 
-    internal func requestSwitchTab(_ tab: NavigationTab) {
-        pendingAction = .switchTab(tab)
+    internal func showSettings() {
+        selectedTab = .settings
     }
 
     internal func toggleSidebar() {
         sidebarPresentation.toggle()
     }
 
-    internal func consumePendingAction() -> PendingAction? {
-        let action = pendingAction
-        pendingAction = nil
-        return action
+    // MARK: - Translate Entry
+
+    /// Switch to Translate and queue text for the Translation Session workspace.
+    internal func openTranslate(text: String) {
+        selectedTab = .translate
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        pendingTranslateText = trimmed.isEmpty ? nil : trimmed
+    }
+
+    internal func consumePendingTranslateText() -> String? {
+        let text = pendingTranslateText
+        pendingTranslateText = nil
+        return text
     }
 }

@@ -26,8 +26,9 @@ extension AppDelegate {
 
         // 히스토리 패널 토글
         hotkeyService.onShowHistory = { [weak self] in
-            self?.openMainWindow()
-            self?.mainWindowCoordinator.requestSwitchTab(.history)
+            guard let self else { return }
+            _ = self.mainWindowHost.show()
+            self.mainWindowCoordinator.selectTab(.history)
         }
 
         // 소스/타겟 언어 교환
@@ -140,22 +141,6 @@ extension AppDelegate {
     }
 
     func openMainWindowWithText(_ text: String) {
-        if mainWindow == nil {
-            mainWindow = makeMainWindow()
-        }
-
-        mainWindowCoordinator.requestTranslate(text: text)
-
-        // 최소화 상태면 복원
-        if mainWindow?.isMiniaturized == true {
-            mainWindow?.deminiaturize(nil)
-        }
-
-        presentAsRegularApp()
-
-        // 최상위 레벨 설정 및 표시
-        mainWindow?.level = .floating
-        mainWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        mainWindowHost.openTranslate(text: text)
     }
 }
