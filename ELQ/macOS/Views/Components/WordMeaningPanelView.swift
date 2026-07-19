@@ -27,19 +27,19 @@ struct WordMeaningPanelView: View {
 
             if isLookingUpWord {
                 loadingIndicator
-                    .padding(.top, 8)
+                    .padding(.top, AppSpacing.small)
                     .transition(AppMotion.opacityTransition)
             } else if let info = selectedWordMeaning {
                 meaningContent(info)
-                    .padding(.top, 8)
+                    .padding(.top, AppSpacing.small)
                     .transition(AppMotion.opacityTransition)
             }
         }
-        .padding(10)
-        .background(theme.buttonSecondaryBackground.opacity(0.3))
-        .cornerRadius(8)
+        .padding(AppSpacing.small + 2)
+        .background(theme.brandTintSurface)
+        .cornerRadius(GlassRadius.small)
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 .stroke(theme.borderColor, lineWidth: 1)
         )
         .transition(
@@ -54,7 +54,7 @@ struct WordMeaningPanelView: View {
 
     private var headerRow: some View {
         HStack(alignment: .top) {
-            FlowLayout(spacing: 6) {
+            FlowLayout(spacing: AppSpacing.xSmall + 2) {
                 Text(word)
                     .font(AppTypography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
@@ -76,8 +76,8 @@ struct WordMeaningPanelView: View {
                     }
                 )
                 .buttonStyle(.borderless)
-                .help("Pronounce \(word)")
-                .accessibilityLabel("Pronounce \(word)")
+                .help("\(word) 발음 듣기")
+                .accessibilityLabel("\(word) 발음 듣기")
 
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
@@ -95,7 +95,7 @@ struct WordMeaningPanelView: View {
                 }
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: AppSpacing.small)
 
             if !isLookingUpWord, selectedWordMeaning != nil {
                 actionButton
@@ -114,8 +114,8 @@ struct WordMeaningPanelView: View {
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
-            .help("Open in vocabulary")
-            .accessibilityLabel("Open \(word) in vocabulary")
+            .help("단어장에서 보기")
+            .accessibilityLabel("\(word) 단어장에서 보기")
         } else {
             Button(action: onSave) {
                 Label("저장", systemImage: "square.and.arrow.down")
@@ -123,10 +123,10 @@ struct WordMeaningPanelView: View {
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
-            .foregroundStyle(theme.primaryColor)
+            .foregroundStyle(theme.brandPrimary)
             .disabled(isAddingWord)
-            .help("Save to vocabulary")
-            .accessibilityLabel("Save \(word) to vocabulary")
+            .help("단어장에 저장")
+            .accessibilityLabel("\(word) 단어장에 저장")
         }
     }
 
@@ -143,11 +143,11 @@ struct WordMeaningPanelView: View {
     // MARK: - Meaning Content
 
     private func meaningContent(_ info: WordMeaningInfo) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            meaningSection(label: "Meaning", content: info.meaning)
+        VStack(alignment: .leading, spacing: AppSpacing.small + 2) {
+            meaningSection(label: "의미", content: info.meaning)
 
             if !info.usage.isEmpty {
-                meaningSection(label: "Usage", content: info.usage)
+                meaningSection(label: "용법", content: info.usage)
             }
         }
     }
@@ -174,10 +174,10 @@ struct WordMeaningPanelView: View {
         HStack(spacing: 3) {
             Text(entry.label)
                 .font(AppTypography.metadata)
-                .foregroundStyle(theme.primaryColor)
-                .padding(.horizontal, 4)
+                .foregroundStyle(theme.brandPrimary)
+                .padding(.horizontal, AppSpacing.xSmall)
                 .padding(.vertical, 1)
-                .background(theme.primaryColor.opacity(0.15))
+                .background(theme.brandPrimaryMuted)
                 .cornerRadius(3)
                 .lineLimit(1)
 
