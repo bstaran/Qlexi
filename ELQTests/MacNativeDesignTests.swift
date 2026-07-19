@@ -361,6 +361,21 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("trigger.setEnabled(enabled)"))
     }
 
+    /// 메인 Translation Session 창은 다른 앱 전체화면에 합류하면 안 된다.
+    /// HUD(Direct Translation / OCR)만 Space 합류·전체화면 보조 collectionBehavior를 쓴다.
+    func testMainWindowDoesNotJoinFullscreenSpaces() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate.swift")
+        let makeMainWindow = try sourceSlice(
+            source,
+            from: "func makeMainWindow() -> NSWindow {",
+            to: "private func installSidebarToggleButton"
+        )
+
+        XCTAssertFalse(makeMainWindow.contains("canJoinAllSpaces"))
+        XCTAssertFalse(makeMainWindow.contains("fullScreenAuxiliary"))
+        XCTAssertFalse(makeMainWindow.contains("collectionBehavior"))
+    }
+
     func testDirectTranslationHUDExposesDeepLStyleQuickActions() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
 

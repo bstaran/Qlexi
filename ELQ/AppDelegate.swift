@@ -243,9 +243,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
 
-        // 메뉴바 앱의 빠른 번역 창은 현재 Space 위에 유지
+        // 메인 창은 현재 Space에만 둔다. Space 합류·전체화면 보조는 HUD 전용.
         window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         installSidebarToggleButton(in: window)
 
