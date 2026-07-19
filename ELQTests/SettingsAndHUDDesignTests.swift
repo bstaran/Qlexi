@@ -68,6 +68,21 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains(".onTapGesture"))
     }
 
+    func testSettingsDetailTransitionRespectsReduceMotion() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsView.swift")
+        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(source.contains("AppMotion"))
+    }
+
+    func testShortcutRecorderShowsImmediateRecordingFeedback() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift"
+        )
+        XCTAssertTrue(source.contains("Press shortcut"))
+        XCTAssertTrue(source.contains(".accessibilityValue("))
+        XCTAssertTrue(source.contains("toggleRecording"))
+    }
+
     func testProviderSettingsUseNativeFieldsAndProminentSaveAction() throws {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
