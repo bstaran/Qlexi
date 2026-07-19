@@ -3,6 +3,7 @@ import SwiftUI
 
 /// 단축키 입력을 캡처하는 뷰
 struct HotkeyRecorderView: View {
+    @Environment(\.theme) private var theme
     let hotkeyType: HotkeyType
     @ObservedObject var hotkeyService = HotkeyService.shared
     @State private var isRecording = false
@@ -22,10 +23,10 @@ struct HotkeyRecorderView: View {
             Button(action: { isRecording.toggle() }) {
                 Text(displayText)
                     .frame(minWidth: 80)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, AppSpacing.medium)
+                    .padding(.vertical, AppSpacing.xSmall + 2)
             }
-            .buttonStyle(HotkeyButtonStyle(isRecording: isRecording))
+            .buttonStyle(HotkeyButtonStyle(isRecording: isRecording, theme: theme))
             .focusable()
             .onKeyPress { keyPress in
                 guard isRecording else { return .ignored }
@@ -35,7 +36,7 @@ struct HotkeyRecorderView: View {
             // 기본값으로 리셋 버튼
             Button(action: resetToDefault) {
                 Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 12))
+                    .font(AppTypography.metadata)
             }
             .buttonStyle(.borderless)
             .help("기본 단축키(\(hotkeyType.defaultHotkey.displayString))로 되돌리기")
@@ -184,18 +185,19 @@ struct HotkeyRecorderView: View {
 
 struct HotkeyButtonStyle: ButtonStyle {
     let isRecording: Bool
+    let theme: AnyThemeColors
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isRecording ? Color.accentColor.opacity(0.2) : Color.secondary.opacity(0.2))
+                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    .fill(isRecording ? theme.brandPrimaryMuted : theme.hoverOverlay)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(isRecording ? Color.accentColor : Color.clear, lineWidth: 2)
+                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: 2)
             )
-            .foregroundStyle(isRecording ? .primary : .secondary)
+            .foregroundStyle(isRecording ? theme.brandPrimary : theme.textSecondary)
     }
 }
 

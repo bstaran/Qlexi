@@ -64,7 +64,12 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertTrue(sidebarHost.contains("SettingsSidebarView"))
         XCTAssertTrue(settingsSidebar.contains("exitSettings"))
         XCTAssertTrue(settingsSidebar.contains("SettingsWorkspace.Category"))
-        XCTAssertTrue(settingsSidebar.contains("Section(\"Settings\")") || settingsSidebar.contains("Section(\"Settings\""))
+        XCTAssertTrue(
+            settingsSidebar.contains("Section(\"설정\")")
+                || settingsSidebar.contains("Section(\"Settings\")"),
+            "Settings sidebar should label its section"
+        )
+        XCTAssertTrue(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }
 
     // MARK: - Helpers

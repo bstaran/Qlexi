@@ -71,6 +71,12 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let api = try sourceContents(at: "ELQ/macOS/Views/Settings/APISettingsView.swift")
         let workspace = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
         let components = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsComponents.swift")
+        let hotkey = try sourceContents(
+            at: "ELQ/macOS/Views/Components/HotkeyRecorderView.swift"
+        )
+        let settingsSidebar = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
+        )
 
         XCTAssertFalse(api.contains("Color.accentColor"))
         XCTAssertTrue(
@@ -82,6 +88,10 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(workspace.contains("theme.textSecondary"))
         XCTAssertTrue(components.contains("theme.textSecondary"))
         XCTAssertFalse(components.contains("Color.accentColor"))
+        XCTAssertTrue(hotkey.contains("theme.brandPrimary"))
+        XCTAssertTrue(hotkey.contains("theme.brandPrimaryMuted"))
+        XCTAssertFalse(hotkey.contains("Color.accentColor"))
+        XCTAssertTrue(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }
 
     func testShortcutRecorderUsesAccessibleButtonAndCleansUpMonitor() throws {
