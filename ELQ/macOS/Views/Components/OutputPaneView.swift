@@ -27,13 +27,13 @@ struct OutputPaneView: View {
     @State private var feedbackTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Translation")
+        VStack(alignment: .leading, spacing: AppSpacing.medium) {
+            Text("번역")
                 .font(AppTypography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: AppSpacing.large) {
                     TranslationResultSectionView(
                         isStreaming: viewModel.isStreaming,
                         streamingText: viewModel.streamingText,
@@ -61,7 +61,7 @@ struct OutputPaneView: View {
                         onOpenVocabulary: openVocabulary
                     )
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, AppSpacing.xSmall)
             }
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -76,7 +76,8 @@ struct OutputPaneView: View {
                 onSpeakTranslation: speakTranslation
             )
         }
-        .padding(compactMode ? 10 : 16)
+        .padding(compactMode ? 10 : AppSpacing.large)
+        .background(theme.outputBackground)
         .onDisappear(perform: cancelTransientWork)
     }
 

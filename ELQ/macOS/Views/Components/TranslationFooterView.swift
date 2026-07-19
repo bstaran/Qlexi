@@ -17,36 +17,37 @@ struct TranslationFooterView: View {
     var onCancel: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppSpacing.medium) {
             Spacer()
 
             if isStreaming {
                 Button(
                     action: { onCancel?() },
                     label: {
-                        Label("Stop", systemImage: "stop.circle.fill")
-                            .font(.system(size: 13, weight: .semibold))
+                        Label("중지", systemImage: "stop.circle.fill")
+                            .font(AppTypography.control)
                     }
                 )
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(theme.statusError)
-                .help("Stop streaming")
+                .help("스트리밍 중지")
             } else {
                 Button(action: onTranslate) {
-                    Label("Translate", systemImage: "sparkles")
-                        .font(.system(size: 13, weight: .semibold))
+                    Label("번역", systemImage: "sparkles")
+                        .font(AppTypography.control)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(theme.primaryColor)
                 .disabled(inputText.isEmpty || isLoading)
                 .keyboardShortcut(.return, modifiers: .command)
-                .help("Translate (Cmd+Return)")
+                .help("번역 (Cmd+Return)")
             }
         }
-        .padding(.horizontal, compactMode ? 10 : 16)
-        .padding(.vertical, compactMode ? 8 : 12)
+        .padding(.horizontal, compactMode ? 10 : AppSpacing.large)
+        .padding(.vertical, compactMode ? AppSpacing.small : AppSpacing.medium)
+        .background(theme.footerBackground)
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 }

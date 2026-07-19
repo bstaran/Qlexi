@@ -13,9 +13,9 @@ struct OutputStatusBarView: View {
     var onSpeakTranslation: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppSpacing.small) {
             if hasTranslation {
-                Text("Translated with \(aiProviderDisplayName)")
+                Text("\(aiProviderDisplayName)로 번역됨")
                     .font(AppTypography.metadata)
                     .foregroundStyle(.secondary)
             }
@@ -31,15 +31,15 @@ struct OutputStatusBarView: View {
     // MARK: - Action Buttons
 
     private var actionButtons: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppSpacing.small) {
             Button(action: onCopy) {
                 Image(systemName: "doc.on.doc")
                     .font(AppTypography.control)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help("Copy translation")
-            .accessibilityLabel("Copy translation")
+            .help("번역 복사")
+            .accessibilityLabel("번역 복사")
 
             Button(action: onSpeakTranslation) {
                 Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
@@ -47,8 +47,8 @@ struct OutputStatusBarView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help(isPlayingTranslation ? "Stop speaking" : "Speak translation")
-            .accessibilityLabel(isPlayingTranslation ? "Stop speaking" : "Speak translation")
+            .help(isPlayingTranslation ? "읽기 중지" : "번역 읽기")
+            .accessibilityLabel(isPlayingTranslation ? "읽기 중지" : "번역 읽기")
         }
     }
 }

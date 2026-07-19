@@ -13,11 +13,11 @@ struct InsightsPaneView: View {
     let viewModel: ChatViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppSpacing.medium) {
             Label("AI Insights", systemImage: "sparkles")
                 .font(AppTypography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
-                .padding(.horizontal, 4)
+                .padding(.horizontal, AppSpacing.xSmall)
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
@@ -57,7 +57,7 @@ struct InsightsPaneView: View {
                     .tint(theme.primaryColor)
                     .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8)
+                .padding(.top, AppSpacing.small)
             } else if viewModel.canShowFollowUpButtons {
                 insightFollowUpButtons
             } else {
@@ -69,14 +69,15 @@ struct InsightsPaneView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(12)
+        .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(theme.insightsBackground)
     }
 
     // MARK: - Follow-up Buttons
 
     private var insightFollowUpButtons: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppSpacing.small) {
             InsightActionButton(
                 icon: "lightbulb",
                 title: "Grammar Tips",
@@ -132,7 +133,7 @@ struct InsightActionButton: View {
                     .font(AppTypography.metadata)
                     .foregroundStyle(theme.textSecondary)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, AppSpacing.xSmall)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
         }

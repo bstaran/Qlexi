@@ -417,6 +417,35 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("ContentUnavailableView"))
         XCTAssertFalse(source.contains("struct FollowUpButton"))
     }
+
+    func testTranslationChromeUsesKoreanCopyAndAppSpacing() throws {
+        let footer = try sourceContents(
+            at: "ELQ/macOS/Views/Components/TranslationFooterView.swift"
+        )
+        let input = try sourceContents(
+            at: "ELQ/macOS/Views/Components/InputPaneView.swift"
+        )
+        let output = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
+        )
+        let statusBar = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputStatusBarView.swift"
+        )
+
+        XCTAssertTrue(footer.contains("번역") || footer.contains("번역하기"))
+        XCTAssertTrue(footer.contains("중지"))
+        XCTAssertTrue(footer.contains("AppSpacing") || footer.contains("GlassRadius"))
+        XCTAssertFalse(footer.contains("Label(\"Translate\""))
+        XCTAssertFalse(footer.contains("Label(\"Stop\""))
+        XCTAssertFalse(footer.contains(".system(size:"))
+
+        XCTAssertTrue(input.contains("AppSpacing"))
+        XCTAssertTrue(input.contains("theme.inputBackground"))
+        XCTAssertTrue(output.contains("AppSpacing"))
+        XCTAssertTrue(output.contains("theme.outputBackground"))
+        XCTAssertTrue(footer.contains("theme.footerBackground"))
+        XCTAssertTrue(statusBar.contains("AppSpacing") || statusBar.contains("AppTypography"))
+    }
 }
 
 private extension TranslationWorkspaceDesignTests {

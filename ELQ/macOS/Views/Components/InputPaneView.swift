@@ -15,8 +15,8 @@ struct InputPaneView: View {
     var onClear: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Source text")
+        VStack(alignment: .leading, spacing: AppSpacing.medium) {
+            Text("원문")
                 .font(AppTypography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
@@ -29,15 +29,15 @@ struct InputPaneView: View {
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.never)
                     .background(Color.clear)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, AppSpacing.small)
+                    .padding(.vertical, AppSpacing.small)
 
                 if inputText.isEmpty {
-                    Text("Type or paste text to translate...")
+                    Text("번역할 텍스트를 입력하거나 붙여넣으세요…")
                         .font(AppTypography.body)
                         .foregroundStyle(theme.textPlaceholder)
                         .padding(.horizontal, 13)
-                        .padding(.top, 8)
+                        .padding(.top, AppSpacing.small)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -45,24 +45,25 @@ struct InputPaneView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack {
-                Text("\(inputText.count) characters")
+                Text("\(inputText.count)자")
                     .font(AppTypography.metadata)
                     .foregroundStyle(theme.textSecondary)
                 Spacer()
 
                 if !inputText.isEmpty || hasMessages {
                     Button(action: onClear) {
-                        Label("Clear", systemImage: "trash")
+                        Label("지우기", systemImage: "trash")
                             .font(AppTypography.control)
                     }
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("Clear source text")
+                    .help("원문 지우기")
                     .accessibilityLabel("Clear source text")
                 }
             }
         }
-        .padding(compactMode ? 10 : 16)
+        .padding(compactMode ? 10 : AppSpacing.large)
+        .background(theme.inputBackground)
     }
 }
 

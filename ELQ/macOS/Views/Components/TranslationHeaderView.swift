@@ -133,7 +133,7 @@ struct LanguageMenuButton: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: AppSpacing.xSmall) {
                 Text(currentLabel)
                     .font(AppTypography.control)
                     .tracking(0.5)
@@ -143,8 +143,8 @@ struct LanguageMenuButton: View {
                     .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, AppSpacing.small)
+            .padding(.vertical, AppSpacing.xSmall)
             .background(
                 RoundedRectangle(cornerRadius: 6)
                     .fill(isHovered ? theme.buttonSecondaryHover : Color.clear)
