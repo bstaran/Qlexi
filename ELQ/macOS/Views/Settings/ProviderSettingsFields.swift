@@ -9,8 +9,6 @@ import SwiftUI
 // MARK: - Provider Settings Fields
 
 internal struct ProviderSettingsFields: View {
-    @Environment(\.theme) private var theme
-
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
         category: "ProviderSettingsFields"
@@ -41,8 +39,9 @@ internal struct ProviderSettingsFields: View {
         self.onConnectionStateChanged = onConnectionStateChanged
     }
 
+    /// Flattened Form rows (not a nested VStack) so Configuration matches other settings sections.
     internal var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        Group {
             apiKeyField
 
             modelNameField
@@ -51,13 +50,8 @@ internal struct ProviderSettingsFields: View {
                 baseURLField
             }
 
-            if let connectionMessage {
-                connectionStatus(message: connectionMessage)
-            }
-
             saveButton
         }
-        .padding(.vertical, 4)
         .disabled(!isActive)
         .onAppear {
             loadSettings()
@@ -76,7 +70,10 @@ internal struct ProviderSettingsFields: View {
     // MARK: - API Key Field
 
     private var apiKeyField: some View {
-        LabeledContent {
+        SettingsControlRow(
+            title: "API Key",
+            description: "Stored securely in your keychain"
+        ) {
             HStack(spacing: 8) {
                 Group {
                     if showAPIKey {
@@ -87,7 +84,7 @@ internal struct ProviderSettingsFields: View {
                 }
                 .textFieldStyle(.roundedBorder)
                 .font(.body.monospaced())
-                .frame(minWidth: 260)
+                .frame(minWidth: 180, maxWidth: 280)
 
                 Button {
                     showAPIKey.toggle()
@@ -100,43 +97,34 @@ internal struct ProviderSettingsFields: View {
                 .accessibilityHint("Toggles whether the API key is visible")
                 .help(showAPIKey ? "Hide API key" : "Show API key")
             }
-        } label: {
-            SettingsRowLabel(
-                title: "API Key",
-                description: "Stored securely in your keychain"
-            )
         }
     }
 
     // MARK: - Model Name Field
 
     private var modelNameField: some View {
-        LabeledContent {
+        SettingsControlRow(
+            title: "Model Name",
+            description: "Model identifier used for translation requests"
+        ) {
             TextField("Enter model name", text: $modelName)
                 .textFieldStyle(.roundedBorder)
                 .font(AppTypography.body)
-                .frame(minWidth: 300)
-        } label: {
-            SettingsRowLabel(
-                title: "Model Name",
-                description: "Model identifier used for translation requests"
-            )
+                .frame(minWidth: 180, maxWidth: 280)
         }
     }
 
     // MARK: - Base URL Field
 
     private var baseURLField: some View {
-        LabeledContent {
+        SettingsControlRow(
+            title: "Base URL",
+            description: "Address of the Ollama server"
+        ) {
             TextField("http://localhost:11434", text: $customBaseURL)
                 .textFieldStyle(.roundedBorder)
                 .font(AppTypography.body)
-                .frame(minWidth: 300)
-        } label: {
-            SettingsRowLabel(
-                title: "Base URL",
-                description: "Address of the Ollama server"
-            )
+                .frame(minWidth: 180, maxWidth: 280)
         }
     }
 
@@ -146,26 +134,22 @@ internal struct ProviderSettingsFields: View {
         HStack {
             Spacer()
 
-            Button(connectionState.isBusy ? "Saving..." : "Save") {
+            Button {
                 saveAndCheckConnection()
+            } label: {
+                if connectionState.isBusy {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Saving...")
+                    }
+                } else {
+                    Text("Save")
+                }
             }
             .disabled(connectionState.isBusy)
             .buttonStyle(.borderedProminent)
         }
-    }
-
-    private func connectionStatus(message: String) -> some View {
-        Label {
-            Text(message)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: connectionState.statusIcon)
-        }
-        .font(AppTypography.supporting)
-        .foregroundStyle(connectionState.statusColor(theme: theme))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel("Connection status")
-        .accessibilityValue(message)
     }
 
     // MARK: - Private Methods

@@ -51,18 +51,20 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Section("Application") {
-                Toggle(isOn: $launchAtLogin) {
-                    SettingsRowLabel(
-                        title: "Launch at Login",
-                        description: "Automatically start ELQ when you log in"
-                    )
+                SettingsControlRow(
+                    title: "Launch at Login",
+                    description: "Automatically start ELQ when you log in"
+                ) {
+                    Toggle("", isOn: $launchAtLogin)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
                 .onChange(of: launchAtLogin) { oldValue, newValue in
                     setLaunchAtLogin(enabled: newValue, previousValue: oldValue)
                 }
 
                 if let launchAtLoginError {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .center, spacing: 8) {
                         Label {
                             Text(launchAtLoginError)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -85,30 +87,39 @@ struct GeneralSettingsView: View {
                     .foregroundStyle(Color.red)
                 }
 
-                Toggle(isOn: $showInMenuBar) {
-                    SettingsRowLabel(
-                        title: "Show in Menu Bar",
-                        description: "Keep ELQ available from the menu bar"
-                    )
+                SettingsControlRow(
+                    title: "Show in Menu Bar",
+                    description: "Keep ELQ available from the menu bar"
+                ) {
+                    Toggle("", isOn: $showInMenuBar)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
 
-                Toggle(isOn: $enableStreaming) {
-                    SettingsRowLabel(
-                        title: "Streaming Response",
-                        description: "Show translation results as they are generated"
-                    )
+                SettingsControlRow(
+                    title: "Streaming Response",
+                    description: "Show translation results as they are generated"
+                ) {
+                    Toggle("", isOn: $enableStreaming)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
             }
 
             Section("Quick Access") {
-                Toggle(isOn: $autoTranslateClipboard) {
-                    SettingsRowLabel(
-                        title: "Double Copy Translation",
-                        description: "Press ⌘C twice quickly to translate copied text"
-                    )
+                SettingsControlRow(
+                    title: "Double Copy Translation",
+                    description: "Press ⌘C twice quickly to translate copied text"
+                ) {
+                    Toggle("", isOn: $autoTranslateClipboard)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
 
-                LabeledContent {
+                SettingsControlRow(
+                    title: "Global Shortcut",
+                    description: "Activate ELQ from anywhere"
+                ) {
                     HStack(spacing: 8) {
                         HStack(spacing: 4) {
                             ForEach(
@@ -126,57 +137,78 @@ struct GeneralSettingsView: View {
                         }
                         .buttonStyle(.bordered)
                     }
-                } label: {
-                    SettingsRowLabel(
-                        title: "Global Shortcut",
-                        description: "Activate ELQ from anywhere"
-                    )
                 }
 
-                Picker(selection: $directTranslationDisplayMode) {
-                    ForEach(DirectTranslationDisplayMode.allCases) { mode in
-                        Text(mode.title).tag(mode.rawValue)
+                SettingsControlRow(
+                    title: "Quick Access Display",
+                    description: quickAccessDescription
+                ) {
+                    Picker("", selection: $directTranslationDisplayMode) {
+                        ForEach(DirectTranslationDisplayMode.allCases) { mode in
+                            Text(mode.title).tag(mode.rawValue)
+                        }
                     }
-                } label: {
-                    SettingsRowLabel(
-                        title: "Quick Access Display",
-                        description: quickAccessDescription
-                    )
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 260)
                 }
-                .pickerStyle(.segmented)
 
-                Toggle(isOn: $directTranslationAutoDismissEnabled) {
-                    SettingsRowLabel(
-                        title: "Auto-dismiss Floating HUD",
-                        description: "Close quick translations automatically after completion"
-                    )
+                SettingsControlRow(
+                    title: "Auto-dismiss Floating HUD",
+                    description: "Close quick translations automatically after completion"
+                ) {
+                    Toggle("", isOn: $directTranslationAutoDismissEnabled)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
                 .disabled(!isFloatingHUDMode)
 
-                Picker(selection: $directTranslationAutoDismissDelay) {
-                    ForEach(DirectTranslationQuickAccessSettings.supportedAutoDismissDelays, id: \.self) { delay in
-                        Text("\(Int(delay)) seconds").tag(delay)
+                SettingsControlRow(
+                    title: "Dismiss After",
+                    description: "Choose how long a completed translation remains visible"
+                ) {
+                    Picker("", selection: $directTranslationAutoDismissDelay) {
+                        ForEach(
+                            DirectTranslationQuickAccessSettings.supportedAutoDismissDelays,
+                            id: \.self
+                        ) { delay in
+                            Text("\(Int(delay)) seconds").tag(delay)
+                        }
                     }
-                } label: {
-                    SettingsRowLabel(
-                        title: "Dismiss After",
-                        description: "Choose how long a completed translation remains visible"
-                    )
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                 }
                 .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
             }
 
             Section("Direct Translation Languages") {
-                Picker("Primary", selection: $directPrimaryLanguage) {
-                    ForEach(LanguageConstants.directTranslationOptions) { option in
-                        Text(option.label).tag(option.id)
+                SettingsControlRow(
+                    title: "Primary",
+                    description: "Preferred language for direct translation"
+                ) {
+                    Picker("", selection: $directPrimaryLanguage) {
+                        ForEach(LanguageConstants.directTranslationOptions) { option in
+                            Text(option.label).tag(option.id)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                 }
 
-                Picker("Secondary", selection: $directSecondaryLanguage) {
-                    ForEach(LanguageConstants.directTranslationOptions) { option in
-                        Text(option.label).tag(option.id)
+                SettingsControlRow(
+                    title: "Secondary",
+                    description: "Fallback language for direct translation"
+                ) {
+                    Picker("", selection: $directSecondaryLanguage) {
+                        ForEach(LanguageConstants.directTranslationOptions) { option in
+                            Text(option.label).tag(option.id)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                 }
             }
         }

@@ -40,7 +40,7 @@ struct SettingsWorkspace: View {
     var body: some View {
         VStack(spacing: 0) {
             WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-                Text("Settings")
+                Text(selectedCategory.title)
                     .font(AppTypography.workspaceTitle)
             } trailing: {
                 EmptyView()

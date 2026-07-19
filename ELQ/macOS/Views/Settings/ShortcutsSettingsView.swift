@@ -70,14 +70,10 @@ private struct StitchShortcutRow: View {
     @Binding var isRecording: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            SettingsRowLabel(
-                title: hotkeyType.displayName,
-                description: hotkeyType.description
-            )
-
-            Spacer()
-
+        SettingsControlRow(
+            title: hotkeyType.displayName,
+            description: hotkeyType.description
+        ) {
             ShortcutRecorderView(
                 hotkeyType: hotkeyType,
                 isActive: $isRecording

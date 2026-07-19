@@ -11,6 +11,7 @@ import SwiftUI
 
 internal struct APISettingsView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
     @AppStorage("enableiCloudSync") private var enableiCloudSync = false
@@ -37,7 +38,10 @@ internal struct APISettingsView: View {
         if connectionState.isBusy {
             return "Saving..."
         }
-        if isConnected {
+        if connectionState == .failed {
+            return "Failed"
+        }
+        if isConnected || connectionState == .connected {
             return "Connected"
         }
         return "Not connected"
@@ -47,7 +51,10 @@ internal struct APISettingsView: View {
         if connectionState.isBusy {
             return "arrow.triangle.2.circlepath"
         }
-        if isConnected {
+        if connectionState == .failed {
+            return "exclamationmark.triangle.fill"
+        }
+        if isConnected || connectionState == .connected {
             return "checkmark.circle.fill"
         }
         return "exclamationmark.circle"
@@ -55,12 +62,26 @@ internal struct APISettingsView: View {
 
     private var statusColor: Color {
         if connectionState.isBusy {
-            return connectionState.statusColor(theme: theme)
+            return theme.statusWarning
         }
-        if isConnected {
+        if connectionState == .failed {
+            return theme.statusError
+        }
+        if isConnected || connectionState == .connected {
             return theme.statusSuccess
         }
         return Color.secondary
+    }
+
+    private var statusBadgeBackground: Color {
+        statusColor.opacity(0.14)
+    }
+
+    private var accessibilityStatusValue: String {
+        if let connectionMessage, connectionState != .idle, connectionMessage.isEmpty == false {
+            return "\(statusTitle). \(connectionMessage)"
+        }
+        return statusTitle
     }
 
     // MARK: - Body
@@ -72,17 +93,19 @@ internal struct APISettingsView: View {
             }
 
             Section("AI Provider") {
-                Picker(selection: $apiProviderRaw) {
-                    ForEach(AIProvider.settingsSelectableProviders) { provider in
-                        Text(provider.displayName).tag(provider.rawValue)
+                SettingsControlRow(
+                    title: "Provider",
+                    description: "Choose the AI service used for translations"
+                ) {
+                    Picker("", selection: $apiProviderRaw) {
+                        ForEach(AIProvider.settingsSelectableProviders) { provider in
+                            Text(provider.displayName).tag(provider.rawValue)
+                        }
                     }
-                } label: {
-                    SettingsRowLabel(
-                        title: "Provider",
-                        description: "Choose the AI service used for translations"
-                    )
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                 }
-                .pickerStyle(.menu)
             }
 
             Section("\(currentProvider.displayName) Configuration") {
@@ -100,16 +123,26 @@ internal struct APISettingsView: View {
             }
 
             Section("Sync") {
-                Toggle(isOn: $enableiCloudSync) {
-                    SettingsRowLabel(
-                        title: "iCloud Settings Sync",
-                        description: "Sync settings across your devices using iCloud. Coming soon."
-                    )
+                SettingsControlRow(
+                    title: "iCloud Settings Sync",
+                    description: "Sync settings across your devices using iCloud. Coming soon."
+                ) {
+                    Toggle("", isOn: $enableiCloudSync)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
                 // TODO: Implement actual iCloud sync logic
             }
         }
         .formStyle(.grouped)
+        .animation(
+            accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
+            value: connectionState
+        )
+        .animation(
+            accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
+            value: apiProviderRaw
+        )
         .onAppear {
             ensureSelectableProvider()
         }
@@ -121,25 +154,53 @@ internal struct APISettingsView: View {
     }
 
     private var statusStrip: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: providerIcon(for: currentProvider))
                 .font(.title2)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 32)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(currentProvider.displayName)
-                    .font(AppTypography.control)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(currentProvider.displayName)
+                        .font(AppTypography.control)
 
-                Label(statusTitle, systemImage: statusIcon)
-                    .font(AppTypography.supporting)
-                    .foregroundStyle(statusColor)
+                    statusBadge
+                }
+
+                if let connectionMessage,
+                   connectionState != .idle,
+                   connectionMessage.isEmpty == false {
+                    Text(connectionMessage)
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Provider Status")
-        .accessibilityValue(statusTitle)
+        .accessibilityValue(accessibilityStatusValue)
+    }
+
+    private var statusBadge: some View {
+        HStack(spacing: 5) {
+            if connectionState.isBusy {
+                ProgressView()
+                    .controlSize(.mini)
+            } else {
+                Image(systemName: statusIcon)
+                    .font(.caption2.weight(.semibold))
+            }
+
+            Text(statusTitle)
+                .font(AppTypography.supporting.weight(.medium))
+        }
+        .foregroundStyle(statusColor)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(statusBadgeBackground, in: Capsule())
     }
 
     // MARK: - Private Methods
