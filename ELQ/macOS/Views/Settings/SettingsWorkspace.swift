@@ -23,6 +23,14 @@ struct SettingsWorkspace: View {
             case .api: return "API"
             }
         }
+
+        var systemImage: String {
+            switch self {
+            case .general: return "gearshape"
+            case .shortcuts: return "keyboard"
+            case .api: return "key"
+            }
+        }
     }
 
     @Environment(\.theme) private var theme

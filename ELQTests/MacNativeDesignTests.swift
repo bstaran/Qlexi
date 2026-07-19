@@ -19,6 +19,12 @@ final class MacNativeDesignTests: XCTestCase {
         )
     }
 
+    func testSettingsCategoriesExposeSidebarIcons() {
+        XCTAssertEqual(SettingsWorkspace.Category.general.systemImage, "gearshape")
+        XCTAssertEqual(SettingsWorkspace.Category.shortcuts.systemImage, "keyboard")
+        XCTAssertEqual(SettingsWorkspace.Category.api.systemImage, "key")
+    }
+
     // MARK: - Scene Tests
 
     func testAppDoesNotDeclareDedicatedSettingsScene() throws {
