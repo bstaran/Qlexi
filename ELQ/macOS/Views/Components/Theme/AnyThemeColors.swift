@@ -24,6 +24,7 @@ struct AnyThemeColors: ThemeColors {
     private let _primaryColor: Color
     private let _brandPrimary: Color
     private let _brandPrimaryMuted: Color
+    private let _brandTintSurface: Color
     private let _shadowColor: Color
     private let _statusSuccess: Color
     private let _statusError: Color
@@ -56,6 +57,7 @@ struct AnyThemeColors: ThemeColors {
         _primaryColor = base.primaryColor
         _brandPrimary = base.brandPrimary
         _brandPrimaryMuted = base.brandPrimaryMuted
+        _brandTintSurface = base.brandTintSurface
         _shadowColor = base.shadowColor
         _statusSuccess = base.statusSuccess
         _statusError = base.statusError
@@ -88,6 +90,7 @@ struct AnyThemeColors: ThemeColors {
     var primaryColor: Color { _primaryColor }
     var brandPrimary: Color { _brandPrimary }
     var brandPrimaryMuted: Color { _brandPrimaryMuted }
+    var brandTintSurface: Color { _brandTintSurface }
     var shadowColor: Color { _shadowColor }
     var statusSuccess: Color { _statusSuccess }
     var statusError: Color { _statusError }

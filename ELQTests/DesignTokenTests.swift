@@ -18,6 +18,7 @@ final class DesignTokenTests: XCTestCase {
         let source = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(source.contains("brandPrimary"))
         XCTAssertTrue(source.contains("brandPrimaryMuted"))
+        XCTAssertTrue(source.contains("brandTintSurface"))
         XCTAssertFalse(source.contains("var glowBlue"))
         XCTAssertFalse(source.contains("var glowPurple"))
     }
@@ -30,8 +31,28 @@ final class DesignTokenTests: XCTestCase {
         let source = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(source.contains("brandPrimary"))
         XCTAssertTrue(source.contains("brandPrimaryMuted"))
+        XCTAssertTrue(source.contains("brandTintSurface"))
         XCTAssertFalse(source.contains("glowBlue"))
         XCTAssertFalse(source.contains("glowPurple"))
+    }
+
+    func testSystemThemeExposesBrandTintSurfaceAndDifferentiatedPanes() throws {
+        let source = try String(
+            contentsOf: projectRootURL.appending(path: "ELQ/macOS/Views/Components/Theme/ThemeColors.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(source.contains("brandTintSurface"))
+        XCTAssertTrue(source.contains("var brandTintSurface"))
+        // Input stays textBackground; output uses controlBackground for contrast.
+        XCTAssertTrue(source.contains("textBackgroundColor"))
+        XCTAssertTrue(
+            source.contains("let outputBackground = Color(nsColor: .controlBackgroundColor)"),
+            "outputBackground should differ from inputBackground (controlBackgroundColor)"
+        )
+        XCTAssertFalse(
+            source.contains("let outputBackground = Color(nsColor: .textBackgroundColor)"),
+            "outputBackground must not equal inputBackground's textBackgroundColor"
+        )
     }
 
     func testGlassRadiusScaleMatchesDesignSpec() {

@@ -41,6 +41,7 @@ protocol ThemeColors {
     var primaryColor: Color { get }
     var brandPrimary: Color { get }
     var brandPrimaryMuted: Color { get }
+    var brandTintSurface: Color { get }
 
     // Shadow
     var shadowColor: Color { get }
@@ -97,8 +98,8 @@ struct SystemThemeColors: ThemeColors {
     let cardBackground = Color(nsColor: .controlBackgroundColor)
     let inputBackground = Color(nsColor: .textBackgroundColor)
     let footerBackground = Color(nsColor: .windowBackgroundColor)
-    let outputBackground = Color(nsColor: .textBackgroundColor)
-    let insightsBackground = Color(nsColor: .controlBackgroundColor)
+    let outputBackground = Color(nsColor: .controlBackgroundColor)
+    var insightsBackground: Color { brandTintSurface }
 
     // Text
     let textPrimary = Color(nsColor: .labelColor)
@@ -118,6 +119,7 @@ struct SystemThemeColors: ThemeColors {
     // Accent
     let brandPrimary = Color(red: 13 / 255, green: 148 / 255, blue: 136 / 255)
     var brandPrimaryMuted: Color { brandPrimary.opacity(0.16) }
+    var brandTintSurface: Color { brandPrimary.opacity(0.06) }
     var primaryColor: Color { brandPrimary }
 
     // Shadow
