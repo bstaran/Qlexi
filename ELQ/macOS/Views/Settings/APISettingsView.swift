@@ -10,9 +10,13 @@ import SwiftUI
 // MARK: - API Settings View
 
 internal struct APISettingsView: View {
+    @Environment(\.theme) private var theme
+
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
     @AppStorage("enableiCloudSync") private var enableiCloudSync = false
     @State private var settingsRefreshToken = 0
+    @State private var connectionState = ProviderConnectionViewState.idle
+    @State private var connectionMessage: String?
 
     // MARK: - Computed Properties
 
@@ -29,32 +33,42 @@ internal struct APISettingsView: View {
         return ProviderSettingsStore.isConnected(for: currentProvider)
     }
 
+    private var statusTitle: String {
+        if connectionState.isBusy {
+            return "Saving..."
+        }
+        if isConnected {
+            return "Connected"
+        }
+        return "Not connected"
+    }
+
+    private var statusIcon: String {
+        if connectionState.isBusy {
+            return "arrow.triangle.2.circlepath"
+        }
+        if isConnected {
+            return "checkmark.circle.fill"
+        }
+        return "exclamationmark.circle"
+    }
+
+    private var statusColor: Color {
+        if connectionState.isBusy {
+            return connectionState.statusColor(theme: theme)
+        }
+        if isConnected {
+            return theme.statusSuccess
+        }
+        return Color.secondary
+    }
+
     // MARK: - Body
 
     internal var body: some View {
         Form {
-            Section("Active Provider") {
-                HStack(spacing: 12) {
-                    Image(systemName: providerIcon(for: currentProvider))
-                        .font(.title2)
-                        .foregroundStyle(Color.accentColor)
-                        .frame(width: 32)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(currentProvider.displayName)
-                            .font(AppTypography.control)
-
-                        Label(
-                            isConnected ? "Connected" : "Not connected",
-                            systemImage: isConnected
-                                ? "checkmark.circle.fill"
-                                : "exclamationmark.circle"
-                        )
-                        .font(AppTypography.supporting)
-                        .foregroundStyle(isConnected ? Color.green : Color.secondary)
-                    }
-                }
-                .padding(.vertical, 2)
+            Section {
+                statusStrip
             }
 
             Section("AI Provider") {
@@ -74,17 +88,22 @@ internal struct APISettingsView: View {
             Section("\(currentProvider.displayName) Configuration") {
                 ProviderSettingsFields(
                     provider: currentProvider,
-                    isActive: true
-                ) {
-                    settingsRefreshToken += 1
-                }
+                    isActive: true,
+                    onSettingsChanged: {
+                        settingsRefreshToken += 1
+                    },
+                    onConnectionStateChanged: { state, message in
+                        connectionState = state
+                        connectionMessage = message
+                    }
+                )
             }
 
             Section("Sync") {
                 Toggle(isOn: $enableiCloudSync) {
                     SettingsRowLabel(
                         title: "iCloud Settings Sync",
-                        description: "Sync settings across your devices using iCloud"
+                        description: "Sync settings across your devices using iCloud. Coming soon."
                     )
                 }
                 // TODO: Implement actual iCloud sync logic
@@ -96,7 +115,31 @@ internal struct APISettingsView: View {
         }
         .onChange(of: apiProviderRaw) { _, _ in
             ensureSelectableProvider()
+            connectionState = .idle
+            connectionMessage = nil
         }
+    }
+
+    private var statusStrip: some View {
+        HStack(spacing: 12) {
+            Image(systemName: providerIcon(for: currentProvider))
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 32)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(currentProvider.displayName)
+                    .font(AppTypography.control)
+
+                Label(statusTitle, systemImage: statusIcon)
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(statusColor)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Provider Status")
+        .accessibilityValue(statusTitle)
     }
 
     // MARK: - Private Methods

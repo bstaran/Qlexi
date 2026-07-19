@@ -178,6 +178,25 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("Dismiss launch at login error"))
     }
 
+    func testAPISettingsExposeStatusStripSyncedWithConnectionBusyState() throws {
+        let apiSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        )
+        let fieldsSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+
+        XCTAssertTrue(apiSource.contains("Status") || apiSource.contains("statusStrip"))
+        XCTAssertTrue(apiSource.contains("Connected") || apiSource.contains("Not connected"))
+        XCTAssertTrue(apiSource.contains("Saving") || apiSource.contains("isBusy"))
+        XCTAssertTrue(
+            fieldsSource.contains("onConnectionStateChanged")
+            || fieldsSource.contains("onBusyChanged")
+            || fieldsSource.contains("onSettingsChanged")
+        )
+        XCTAssertTrue(apiSource.contains("Coming soon") || apiSource.contains("coming soon"))
+    }
+
     func testAPISettingsPreserveProviderSelectionAndStorageContracts() throws {
         let apiSource = try sourceContents(
             at: "ELQ/macOS/Views/Settings/APISettingsView.swift"

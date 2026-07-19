@@ -19,6 +19,7 @@ internal struct ProviderSettingsFields: View {
     internal let provider: AIProvider
     internal let isActive: Bool
     internal let onSettingsChanged: () -> Void
+    internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
 
     @State private var apiKey = ""
     @State private var modelName = ""
@@ -28,10 +29,16 @@ internal struct ProviderSettingsFields: View {
     @State private var connectionTask: Task<Void, Never>?
     @State private var showAPIKey = false
 
-    internal init(provider: AIProvider, isActive: Bool, onSettingsChanged: @escaping () -> Void = {}) {
+    internal init(
+        provider: AIProvider,
+        isActive: Bool,
+        onSettingsChanged: @escaping () -> Void = {},
+        onConnectionStateChanged: @escaping (ProviderConnectionViewState, String?) -> Void = { _, _ in }
+    ) {
         self.provider = provider
         self.isActive = isActive
         self.onSettingsChanged = onSettingsChanged
+        self.onConnectionStateChanged = onConnectionStateChanged
     }
 
     internal var body: some View {
@@ -173,6 +180,7 @@ internal struct ProviderSettingsFields: View {
         customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
         connectionState = .idle
         connectionMessage = nil
+        notifyConnectionStateChanged()
     }
 
     private func saveAndCheckConnection() {
@@ -203,6 +211,7 @@ internal struct ProviderSettingsFields: View {
             ProviderSettingsStore.setConnected(false, for: provider)
             connectionState = .failed
             connectionMessage = "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요."
+            notifyConnectionStateChanged()
             onSettingsChanged()
             return false
         }
@@ -211,6 +220,7 @@ internal struct ProviderSettingsFields: View {
     private func connectCurrentAIProvider() {
         connectionState = .checking
         connectionMessage = "Saving settings and checking connection..."
+        notifyConnectionStateChanged()
 
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedBaseURL = customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -221,6 +231,7 @@ internal struct ProviderSettingsFields: View {
                 ProviderSettingsStore.setConnected(false, for: provider)
                 connectionState = .failed
                 connectionMessage = "유효하지 않은 Base URL입니다."
+                notifyConnectionStateChanged()
                 onSettingsChanged()
                 return
             }
@@ -243,6 +254,7 @@ internal struct ProviderSettingsFields: View {
                 ProviderSettingsStore.setConnected(true, for: currentProvider)
                 connectionState = .connected
                 connectionMessage = result.message
+                notifyConnectionStateChanged()
                 onSettingsChanged()
             } catch {
                 guard Task.isCancelled == false else { return }
@@ -250,8 +262,13 @@ internal struct ProviderSettingsFields: View {
                 ProviderSettingsStore.setConnected(false, for: currentProvider)
                 connectionState = .failed
                 connectionMessage = error.localizedDescription
+                notifyConnectionStateChanged()
                 onSettingsChanged()
             }
         }
+    }
+
+    private func notifyConnectionStateChanged() {
+        onConnectionStateChanged(connectionState, connectionMessage)
     }
 }
