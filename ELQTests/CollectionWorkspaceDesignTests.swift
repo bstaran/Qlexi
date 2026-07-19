@@ -204,6 +204,8 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
                 path
             )
             XCTAssertFalse(source.contains("GlassRadius"), path)
+            XCTAssertTrue(source.contains("theme.brandPrimary") || source.contains(".tint(theme.brandPrimary)"), path)
+            XCTAssertTrue(source.contains("theme.brandTintSurface"), path)
         }
     }
 

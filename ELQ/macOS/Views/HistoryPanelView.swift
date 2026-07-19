@@ -34,6 +34,7 @@ struct HistoryPanelView: View {
     @Bindable var historyViewModel: HistoryViewModel
     let onSelectSession: (TranslationSession) -> Void
 
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
@@ -98,14 +99,14 @@ struct HistoryPanelView: View {
 
     private var historyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text("History")
+            Text("기록")
                 .font(AppTypography.workspaceTitle)
         } trailing: {
-            HStack(spacing: 8) {
-                TextField("Search History", text: $historyViewModel.searchText)
+            HStack(spacing: AppSpacing.small) {
+                TextField("기록 검색", text: $historyViewModel.searchText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
-                    .accessibilityLabel("Search History")
+                    .accessibilityLabel("기록 검색")
 
                 sortOrderPicker
 
@@ -153,6 +154,7 @@ struct HistoryPanelView: View {
             }
         }
         .listStyle(.inset)
+        .tint(theme.brandPrimary)
         .onChange(of: selectedSessionID) { _, id in
             guard let id,
                   let session = displayedSessions.first(where: { $0.id == id }) else {
@@ -184,7 +186,7 @@ struct HistoryPanelView: View {
                 if !rawAssistantMessage.isEmpty {
                     Text(rawAssistantMessage)
                         .font(AppTypography.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(2)
                 }
 
@@ -224,14 +226,14 @@ struct HistoryPanelView: View {
     }
 
     private func sessionMetadata(for session: TranslationSession) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppSpacing.small) {
             Text("\(session.sourceLanguage) → \(session.targetLanguage)")
                 .font(AppTypography.supporting)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
 
             Text(formatDate(session.createdAt))
                 .font(AppTypography.metadata)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(theme.textTertiary)
         }
     }
 
@@ -242,12 +244,12 @@ struct HistoryPanelView: View {
             }
         } label: {
             Image(systemName: session.isFavorite ? "star.fill" : "star")
-                .foregroundStyle(session.isFavorite ? Color.accentColor : Color.secondary)
+                .foregroundStyle(session.isFavorite ? theme.brandPrimary : theme.textSecondary)
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.borderless)
-        .help(session.isFavorite ? "Remove from Favorites" : "Add to Favorites")
-        .accessibilityLabel(session.isFavorite ? "Remove from Favorites" : "Add to Favorites")
+        .help(session.isFavorite ? "즐겨찾기 해제" : "즐겨찾기")
+        .accessibilityLabel(session.isFavorite ? "즐겨찾기 해제" : "즐겨찾기")
     }
 
     // MARK: - Panel State
@@ -256,10 +258,10 @@ struct HistoryPanelView: View {
     private var recoverableErrorBanner: some View {
         if let errorMessage = historyViewModel.errorMessage,
            !historyViewModel.sessions.isEmpty {
-            HStack(spacing: 8) {
+            HStack(spacing: AppSpacing.small) {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .font(AppTypography.supporting)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.textSecondary)
 
                 Spacer()
 
@@ -289,36 +291,40 @@ struct HistoryPanelView: View {
     private var panelStateOverlay: some View {
         switch panelPhase {
         case .loading:
-            ProgressView("Loading History")
+            ProgressView("기록 불러오는 중")
+                .tint(theme.brandPrimary)
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage = historyViewModel.errorMessage {
                 ContentUnavailableView {
-                    Label("Couldn’t Load History", systemImage: "exclamationmark.triangle")
+                    Label("기록을 불러오지 못했습니다", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button("Try Again") {
+                    Button("다시 시도") {
                         Task {
                             await historyViewModel.loadSessions()
                         }
                     }
+                    .tint(theme.brandPrimary)
                 }
                 .transition(AppMotion.opacityTransition)
             }
         case .empty:
             ContentUnavailableView(
-                "No Translation History",
+                "번역 기록 없음",
                 systemImage: "clock",
-                description: Text("Translations you open later will appear here.")
+                description: Text("번역한 내용이 여기에 쌓입니다.")
             )
+            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .noResults:
             ContentUnavailableView(
-                "No Results",
+                "검색 결과 없음",
                 systemImage: "magnifyingglass",
-                description: Text("Try a different history search.")
+                description: Text("다른 검색어로 다시 시도해 보세요.")
             )
+            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .hidden:
             EmptyView()

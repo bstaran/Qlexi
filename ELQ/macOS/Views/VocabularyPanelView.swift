@@ -97,14 +97,14 @@ struct VocabularyPanelView: View {
 
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text("Vocabulary")
+            Text("단어장")
                 .font(AppTypography.workspaceTitle)
         } trailing: {
-            HStack(spacing: 8) {
-                TextField("Search Vocabulary", text: $vocabularyViewModel.searchText)
+            HStack(spacing: AppSpacing.small) {
+                TextField("단어 검색", text: $vocabularyViewModel.searchText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
-                    .accessibilityLabel("Search Vocabulary")
+                    .accessibilityLabel("단어 검색")
 
                 filterPicker
 
@@ -116,8 +116,8 @@ struct VocabularyPanelView: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(vocabularyViewModel.words.isEmpty)
-                .help("Delete all saved words")
-                .accessibilityLabel("Clear Vocabulary")
+                .help("저장된 단어 모두 삭제")
+                .accessibilityLabel("단어장 비우기")
             }
         }
     }
@@ -125,8 +125,8 @@ struct VocabularyPanelView: View {
     // MARK: - Filter
 
     private var filterPicker: some View {
-        Picker("Filter Vocabulary", selection: $vocabularyViewModel.filterStatus) {
-            Text("All").tag(nil as MemorizationStatus?)
+        Picker("단어 필터", selection: $vocabularyViewModel.filterStatus) {
+            Text("전체").tag(nil as MemorizationStatus?)
 
             ForEach(MemorizationStatus.allCases, id: \.self) { status in
                 Text(status.displayName).tag(status as MemorizationStatus?)
@@ -135,7 +135,7 @@ struct VocabularyPanelView: View {
         .pickerStyle(.menu)
         .labelsHidden()
         .frame(width: 110)
-        .help("Filter words by memorization status")
+        .help("암기 상태로 필터")
     }
 
     // MARK: - Word List
@@ -161,11 +161,12 @@ struct VocabularyPanelView: View {
                         + "Memorized \(vocabularyViewModel.memorizedCount)"
                 )
                 .font(AppTypography.metadata)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.textSecondary)
                 .textCase(nil)
             }
         }
         .listStyle(.inset)
+        .tint(theme.brandPrimary)
     }
 
     // MARK: - Word Row
@@ -175,26 +176,26 @@ struct VocabularyPanelView: View {
         let usage = word.resolvedUsage
         let isExpanded = expandedWordIDs.contains(word.id)
 
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+        return VStack(alignment: .leading, spacing: AppSpacing.small) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
                 Button {
                     toggleExpanded(word.id)
                 } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
                         Image(systemName: "chevron.right")
                             .font(AppTypography.metadata)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(theme.textTertiary)
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .accessibilityHidden(true)
 
                         Text(word.word)
                             .font(AppTypography.sectionTitle)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(theme.textPrimary)
 
                         if !meaning.isEmpty {
                             Text(meaning)
                                 .font(AppTypography.body)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         }
@@ -205,9 +206,9 @@ struct VocabularyPanelView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(word.word)
-                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-                .accessibilityHint("Show or hide sentence and usage")
-                .help(isExpanded ? "Hide details" : "Show details")
+                .accessibilityValue(isExpanded ? "펼침" : "접힘")
+                .accessibilityHint("문장과 용법 보기/숨기기")
+                .help(isExpanded ? "상세 숨기기" : "상세 보기")
 
                 statusMenu(for: word)
             }
@@ -217,7 +218,7 @@ struct VocabularyPanelView: View {
 
                 Text(word.originalSentence)
                     .font(AppTypography.supporting)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                     .lineLimit(2)
                     .italic()
                     .padding(.leading, Self.expandedContentLeading)
@@ -225,7 +226,7 @@ struct VocabularyPanelView: View {
                 if !usage.isEmpty {
                     Text(usage)
                         .font(AppTypography.supporting)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.textPrimary)
                         .lineLimit(3)
                         .padding(.leading, Self.expandedContentLeading)
                 }
@@ -274,15 +275,15 @@ struct VocabularyPanelView: View {
             baseForm: word.baseForm,
             forms: word.forms
         ) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppSpacing.small) {
                 ForEach(segments, id: \.label) { segment in
-                    HStack(spacing: 4) {
+                    HStack(spacing: AppSpacing.xSmall) {
                         Text(segment.label)
                             .font(AppTypography.metadata)
-                            .foregroundStyle(theme.primaryColor)
-                            .padding(.horizontal, 5)
+                            .foregroundStyle(theme.brandPrimary)
+                            .padding(.horizontal, AppSpacing.xSmall)
                             .padding(.vertical, 2)
-                            .background(theme.primaryColor.opacity(0.15))
+                            .background(theme.brandPrimaryMuted)
                             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
 
                         Text(segment.value)
@@ -345,10 +346,10 @@ struct VocabularyPanelView: View {
     private var recoverableErrorBanner: some View {
         if let errorMessage = vocabularyViewModel.errorMessage,
            !vocabularyViewModel.words.isEmpty {
-            HStack(spacing: 8) {
+            HStack(spacing: AppSpacing.small) {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .font(AppTypography.supporting)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.textSecondary)
 
                 Spacer()
 
@@ -359,8 +360,8 @@ struct VocabularyPanelView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .help("Dismiss error")
-                .accessibilityLabel("Dismiss vocabulary error")
+                .help("오류 닫기")
+                .accessibilityLabel("단어장 오류 닫기")
             }
             .padding(.leading, 12)
             .padding(.trailing, 6)
@@ -379,20 +380,22 @@ struct VocabularyPanelView: View {
     private var panelStateOverlay: some View {
         switch panelPhase {
         case .loading:
-            ProgressView("Loading Vocabulary")
+            ProgressView("단어장 불러오는 중")
+                .tint(theme.brandPrimary)
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage = vocabularyViewModel.errorMessage {
                 ContentUnavailableView {
-                    Label("Couldn’t Load Vocabulary", systemImage: "exclamationmark.triangle")
+                    Label("단어장을 불러오지 못했습니다", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button("Try Again") {
+                    Button("다시 시도") {
                         Task {
                             await vocabularyViewModel.loadWords()
                         }
                     }
+                    .tint(theme.brandPrimary)
                 }
                 .transition(AppMotion.opacityTransition)
             }
@@ -405,14 +408,17 @@ struct VocabularyPanelView: View {
                 Button("번역으로 이동") {
                     onGoToTranslate?()
                 }
+                .tint(theme.brandPrimary)
             }
+            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .noResults:
             ContentUnavailableView(
-                "No Results",
+                "검색 결과 없음",
                 systemImage: "magnifyingglass",
-                description: Text("Try a different search or memorization filter.")
+                description: Text("다른 검색어나 암기 필터로 다시 시도해 보세요.")
             )
+            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .hidden:
             EmptyView()
