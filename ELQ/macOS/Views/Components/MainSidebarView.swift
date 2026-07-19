@@ -4,7 +4,6 @@ internal struct MainSidebarView: View {
     @Binding internal var selectedTab: NavigationTab
     internal let topContentPadding: CGFloat
 
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.theme) private var theme
 
     @State private var isSettingsHovered = false
@@ -27,7 +26,7 @@ internal struct MainSidebarView: View {
             Divider()
 
             Button {
-                openSettings()
+                selectedTab = .settings
             } label: {
                 Label("Settings", systemImage: "gearshape")
                     .font(AppTypography.control)
@@ -38,13 +37,16 @@ internal struct MainSidebarView: View {
             }
             .buttonStyle(.plain)
             .background(
-                isSettingsHovered ? theme.hoverOverlay : Color.clear,
+                selectedTab == .settings || isSettingsHovered
+                    ? theme.hoverOverlay
+                    : Color.clear,
                 in: RoundedRectangle(cornerRadius: 6)
             )
             .contentShape(Rectangle())
-            .help("Open Settings")
+            .help("Settings")
             .accessibilityLabel("Settings")
-            .accessibilityHint("Opens ELQ Settings")
+            .accessibilityHint("Shows Settings in the main window")
+            .accessibilityAddTraits(selectedTab == .settings ? .isSelected : [])
             .onHover { isSettingsHovered = $0 }
             .padding(.horizontal, 6)
             .padding(.vertical, 6)

@@ -7,7 +7,6 @@ import SwiftUI
 
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
-    @Environment(\.openSettings) private var openSettings
     @Binding var selectedTab: NavigationTab
 
     @State private var isSettingsHovered = false
@@ -46,23 +45,30 @@ struct IconNavigationBar: View {
     // MARK: - Settings
 
     private var settingsButton: some View {
-        Button {
-            openSettings()
+        let isSelected = selectedTab == .settings
+
+        return Button {
+            selectedTab = .settings
         } label: {
             Image(systemName: "gearshape")
                 .font(.system(size: 18))
-                .foregroundColor(isSettingsHovered ? theme.textPrimary : theme.textTertiary)
+                .foregroundColor(
+                    isSelected
+                        ? theme.primaryColor
+                        : (isSettingsHovered ? theme.textPrimary : theme.textTertiary)
+                )
                 .frame(width: 48, height: 48)
                 .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .background(
-            isSettingsHovered ? theme.hoverOverlay : Color.clear,
+            isSelected || isSettingsHovered ? theme.hoverOverlay : Color.clear,
             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
         )
-        .help("Open Settings")
+        .help("Settings")
         .accessibilityLabel("Settings")
-        .accessibilityHint("Opens ELQ Settings")
+        .accessibilityHint("Shows Settings in the main window")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isSettingsHovered = $0 }
     }
 }

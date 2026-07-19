@@ -40,7 +40,10 @@ final class AppDelegateStatusItemTests: XCTestCase {
         XCTAssertTrue(menu.contains("presentAsRegularApp()"))
         XCTAssertTrue(menu.contains("revertToAccessoryAppIfNeeded()"))
         XCTAssertTrue(hotkey.contains("presentAsRegularApp()"))
-        XCTAssertTrue(menu.contains("openSettings()") && menu.contains("presentAsRegularApp()"))
+        XCTAssertTrue(menu.contains("openSettings()"))
+        XCTAssertTrue(menu.contains("requestSwitchTab(.settings)"))
+        XCTAssertTrue(menu.contains("openMainWindow()"))
+        XCTAssertFalse(menu.contains("showSettingsWindow:"))
     }
 
     func testApplicationDidFinishLaunchingOpensMainWindow() throws {

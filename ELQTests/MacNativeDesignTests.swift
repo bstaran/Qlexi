@@ -6,9 +6,10 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testMainNavigationUsesPrimaryWorkspacesOnly() {
         XCTAssertEqual(
-            NavigationTab.allCases.map(\.rawValue),
+            MainSidebarItem.primaryItems.map(\.tab.rawValue),
             ["translate", "history", "vocabulary"]
         )
+        XCTAssertTrue(NavigationTab.allCases.contains(.settings))
     }
 
     func testSettingsTabsUseSystemOnlySections() {
@@ -20,19 +21,19 @@ final class MacNativeDesignTests: XCTestCase {
 
     // MARK: - Scene Tests
 
-    func testAppDeclaresDedicatedSettingsScene() throws {
+    func testAppDoesNotDeclareDedicatedSettingsScene() throws {
         let source = try sourceContents(at: "ELQ/ELQApp.swift")
 
-        XCTAssertTrue(source.contains("Settings {"))
-        XCTAssertTrue(source.contains("SettingsView()"))
+        XCTAssertFalse(source.contains("Settings {"))
+        XCTAssertFalse(source.contains("SettingsView()"))
     }
 
-    func testMainPopoverDoesNotRenderSettingsContent() throws {
+    func testMainPopoverRendersSettingsContentInWorkspace() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
 
-        XCTAssertFalse(source.contains("case .settings"))
-        XCTAssertFalse(source.contains("settingsContent"))
-        XCTAssertFalse(source.contains("SettingsView.Tabs"))
+        XCTAssertTrue(source.contains("case .settings"))
+        XCTAssertTrue(source.contains("settingsContent"))
+        XCTAssertTrue(source.contains("SettingsView()"))
     }
 
     func testCustomAppearancePanelIsRemoved() {

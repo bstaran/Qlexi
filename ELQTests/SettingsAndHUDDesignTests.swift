@@ -24,7 +24,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("ScrollView {"))
         XCTAssertFalse(source.contains("TabView("))
         XCTAssertTrue(source.contains("NavigationSplitView"))
-        XCTAssertTrue(source.contains(".frame(width: 720, height: 600)"))
+        XCTAssertFalse(source.contains(".frame(width: 720, height: 600)"))
+        XCTAssertTrue(source.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"))
         XCTAssertTrue(source.contains("case general"))
         XCTAssertTrue(source.contains("case shortcuts"))
         XCTAssertTrue(source.contains("case api"))
@@ -376,7 +377,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains(".accessibilityLabel("))
         XCTAssertTrue(source.contains(".accessibilityHint("))
         XCTAssertTrue(source.contains(".onHover"))
-        XCTAssertTrue(source.contains("openSettings()"))
+        XCTAssertTrue(source.contains("selectedTab = .settings"))
+        XCTAssertFalse(source.contains("openSettings()"))
     }
 
     // MARK: - Helpers

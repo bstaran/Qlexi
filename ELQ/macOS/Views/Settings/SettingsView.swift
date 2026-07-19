@@ -61,7 +61,7 @@ struct SettingsView: View {
                     value: selectedCategory
                 )
         }
-        .frame(width: 720, height: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Detail

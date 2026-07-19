@@ -91,9 +91,8 @@ extension AppDelegate {
     }
 
     @objc func openSettings() {
-        presentAsRegularApp()
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        openMainWindow()
+        mainWindowCoordinator.requestSwitchTab(.settings)
     }
 
     @objc func quitApp() {

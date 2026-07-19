@@ -27,11 +27,12 @@ final class IconNavigationBarTests: XCTestCase {
 
     // MARK: - Settings Entry
 
-    func testSettingsEntryUsesOpenSettingsEnvironment() throws {
+    func testSettingsEntrySelectsSettingsWorkspaceTab() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
-        XCTAssertTrue(source.contains("@Environment(\\.openSettings)"))
-        XCTAssertTrue(source.contains("openSettings()"))
+        XCTAssertFalse(source.contains("@Environment(\\.openSettings)"))
+        XCTAssertFalse(source.contains("openSettings()"))
+        XCTAssertTrue(source.contains("selectedTab = .settings"))
         XCTAssertTrue(source.contains("gearshape") || source.contains("\"Settings\""))
         XCTAssertTrue(source.contains(".accessibilityLabel(\"Settings\")"))
     }

@@ -19,6 +19,8 @@ extension MainPopoverView {
             historyContent
         case .vocabulary:
             vocabularyContent
+        case .settings:
+            settingsContent
         }
     }
 
@@ -110,6 +112,14 @@ extension MainPopoverView {
 
     var vocabularyContent: some View {
         VocabularyPanelView(vocabularyViewModel: vocabularyViewModel)
+            .background(theme.windowBackground)
+    }
+
+    // MARK: - Settings Content
+
+    var settingsContent: some View {
+        SettingsView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.windowBackground)
     }
 

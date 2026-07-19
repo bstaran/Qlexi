@@ -66,7 +66,7 @@ final class MainNavigationSelectionTests: XCTestCase {
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
         let settingsButton = try sourceSlice(
             sidebar,
-            from: "Button {\n                openSettings()",
+            from: "Button {\n                selectedTab = .settings",
             to: "        .background(\n            VisualEffectView"
         )
         let hoverIndex = try XCTUnwrap(settingsButton.range(of: ".onHover")?.lowerBound)
@@ -78,7 +78,8 @@ final class MainNavigationSelectionTests: XCTestCase {
         )
 
         XCTAssertTrue(settingsButton.contains(".contentShape(Rectangle())"))
-        XCTAssertTrue(settingsButton.contains("isSettingsHovered ? theme.hoverOverlay"))
+        XCTAssertTrue(settingsButton.contains("theme.hoverOverlay"))
+        XCTAssertTrue(settingsButton.contains("isSettingsHovered"))
         XCTAssertLessThan(hoverIndex, horizontalPaddingIndex)
         XCTAssertLessThan(hoverIndex, verticalPaddingIndex)
     }
