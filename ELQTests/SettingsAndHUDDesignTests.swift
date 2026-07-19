@@ -375,6 +375,37 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("panel.setFrame"))
     }
 
+    func testDirectTranslationHUDUsesSharedDesignTokensAndKoreanChrome() throws {
+        let view = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+        let layout = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationLayout.swift"
+        )
+
+        XCTAssertTrue(view.contains("AppSpacing"))
+        XCTAssertTrue(view.contains("GlassRadius"))
+        XCTAssertTrue(
+            view.contains("theme.primaryColor") || view.contains("theme.brandPrimary"),
+            "HUD chrome should accent with brand primary"
+        )
+        XCTAssertTrue(view.contains("GlassRadius.medium"))
+        XCTAssertTrue(view.contains("GlassRadius.small") || view.contains("AppSpacing"))
+        XCTAssertTrue(layout.contains("AppSpacing.medium") || layout.contains("AppSpacing.small"))
+
+        XCTAssertTrue(view.contains("번역 취소"))
+        XCTAssertTrue(view.contains("번역 읽기"))
+        XCTAssertTrue(view.contains("번역 복사"))
+        XCTAssertTrue(view.contains("메인 창에서 열기"))
+        XCTAssertTrue(view.contains("닫기"))
+        XCTAssertTrue(view.contains("고정 해제") || view.contains("계속 열기"))
+        XCTAssertFalse(view.contains("Cancel translation"))
+        XCTAssertFalse(view.contains("Speak translation"))
+        XCTAssertFalse(view.contains("Copy translation"))
+        XCTAssertFalse(view.contains("Open in main window"))
+
+        // HUD has no word-save action today; do not invent a save UI here.
+        XCTAssertFalse(view.contains("addWordReturningResult"))
+    }
+
     func testDirectTranslationHUDPinButtonTogglesAndReportsState() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
         let pinButton = try sourceSlice(
@@ -387,7 +418,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("var onPinChange: (Bool) -> Void"))
         XCTAssertFalse(source.contains("var onPin: () -> Void"))
         XCTAssertTrue(pinButton.contains("icon: isPinned ? \"pin.fill\" : \"pin\""))
-        XCTAssertTrue(pinButton.contains("help: isPinned ? \"Unpin\" : \"Keep open\""))
+        XCTAssertTrue(pinButton.contains("help: isPinned ? \"고정 해제\" : \"계속 열기\""))
 
         let toggleIndex = try XCTUnwrap(pinButton.range(of: "isPinned.toggle()")?.lowerBound)
         let callbackIndex = try XCTUnwrap(pinButton.range(of: "onPinChange(isPinned)")?.lowerBound)
@@ -484,11 +515,11 @@ extension SettingsAndHUDDesignTests {
             to: "// MARK: - Background"
         )) + "// MARK: - Background"
         let contracts = [
-            (icon: "xmark.circle", help: "Cancel translation", action: "viewModel.cancelRequest()"),
-            (icon: "speaker.wave.2", help: "Speak translation", action: "speakTranslation()"),
-            (icon: "doc.on.doc", help: "Copy translation", action: "viewModel.copyToClipboard()"),
-            (icon: "arrow.up.left.and.arrow.down.right", help: "Open in main window", action: "onExpand()"),
-            (icon: "xmark", help: "Close", action: "onDismiss()")
+            (icon: "xmark.circle", help: "번역 취소", action: "viewModel.cancelRequest()"),
+            (icon: "speaker.wave.2", help: "번역 읽기", action: "speakTranslation()"),
+            (icon: "doc.on.doc", help: "번역 복사", action: "viewModel.copyToClipboard()"),
+            (icon: "arrow.up.left.and.arrow.down.right", help: "메인 창에서 열기", action: "onExpand()"),
+            (icon: "xmark", help: "닫기", action: "onDismiss()")
         ]
 
         XCTAssertEqual(actions.components(separatedBy: "HUDIconButton").count - 1, contracts.count + 1)

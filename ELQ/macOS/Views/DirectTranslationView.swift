@@ -45,9 +45,9 @@ struct DirectTranslationView: View {
             maxHeight: DirectTranslationLayout.maximumHeight
         )
         .background(hudBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
                 .stroke(theme.borderColor, lineWidth: 1)
         )
         .shadow(color: theme.shadowColor, radius: 15, x: 0, y: 10)
@@ -59,10 +59,10 @@ struct DirectTranslationView: View {
     private var contentView: some View {
         switch phase {
         case .loading:
-            HStack(spacing: 8) {
+            HStack(spacing: AppSpacing.small) {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(theme.textSecondary)
+                    .tint(theme.primaryColor)
                 Text("번역 중...")
                     .font(AppTypography.supporting)
                     .foregroundStyle(theme.textSecondary)
@@ -136,9 +136,9 @@ struct DirectTranslationView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: AppSpacing.xSmall) {
             if viewModel.isLoading {
-                HUDIconButton(icon: "xmark.circle", help: "Cancel translation", theme: theme) {
+                HUDIconButton(icon: "xmark.circle", help: "번역 취소", theme: theme) {
                     viewModel.cancelRequest()
                 }
                 .transition(AppMotion.opacityTransition)
@@ -149,7 +149,7 @@ struct DirectTranslationView: View {
             if allowsPin {
                 HUDIconButton(
                     icon: isPinned ? "pin.fill" : "pin",
-                    help: isPinned ? "Unpin" : "Keep open",
+                    help: isPinned ? "고정 해제" : "계속 열기",
                     theme: theme
                 ) {
                     isPinned.toggle()
@@ -159,17 +159,17 @@ struct DirectTranslationView: View {
 
             if showResultActions {
                 Group {
-                    HUDIconButton(icon: "speaker.wave.2", help: "Speak translation", theme: theme) {
+                    HUDIconButton(icon: "speaker.wave.2", help: "번역 읽기", theme: theme) {
                         speakTranslation()
                     }
 
-                    HUDIconButton(icon: "doc.on.doc", help: "Copy translation", theme: theme) {
+                    HUDIconButton(icon: "doc.on.doc", help: "번역 복사", theme: theme) {
                         viewModel.copyToClipboard()
                     }
 
                     HUDIconButton(
                         icon: "arrow.up.left.and.arrow.down.right",
-                        help: "Open in main window",
+                        help: "메인 창에서 열기",
                         theme: theme
                     ) {
                         onExpand()
@@ -178,7 +178,7 @@ struct DirectTranslationView: View {
                 .transition(AppMotion.opacityTransition)
             }
 
-            HUDIconButton(icon: "xmark", help: "Close", theme: theme) {
+            HUDIconButton(icon: "xmark", help: "닫기", theme: theme) {
                 onDismiss()
             }
         }
@@ -235,11 +235,11 @@ private struct HUDIconButton: View {
                     isHovered ? theme.buttonSecondaryHover : theme.buttonSecondaryBackground
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
+                    RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                         .stroke(theme.borderColor, lineWidth: 1)
                 )
-                .cornerRadius(6)
-                .contentShape(Rectangle())
+                .clipShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(help)
