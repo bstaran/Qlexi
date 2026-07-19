@@ -192,11 +192,19 @@ struct OutputPaneView: View {
                 targetLanguage: targetLanguage
             )
 
-            await vocabularyViewModel.addWord(vocabularyWord)
+            let result = await vocabularyViewModel.addWordReturningResult(vocabularyWord)
 
             selectedWordForSave = nil
             selectedWordMeaning = nil
-            addedWordFeedback = "'\(word)' saved"
+
+            switch result {
+            case .saved:
+                addedWordFeedback = "'\(word)' 저장됨"
+            case .alreadySaved:
+                addedWordFeedback = "'\(word)' 이미 저장됨"
+            case .failed(let message):
+                addedWordFeedback = message
+            }
 
             isAddingWord = false
             clearFeedbackAfterDelay()

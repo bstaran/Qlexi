@@ -123,6 +123,7 @@ struct WordMeaningPanelView: View {
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(theme.primaryColor)
             .disabled(isAddingWord)
             .help("Save to vocabulary")
             .accessibilityLabel("Save \(word) to vocabulary")

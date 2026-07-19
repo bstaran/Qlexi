@@ -384,6 +384,31 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("feedbackTask?.cancel()"))
     }
 
+    func testWordSaveFeedbackUsesKoreanAndReturningResult() throws {
+        let output = try sourceContents(
+            at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
+        )
+        let panel = try sourceContents(
+            at: "ELQ/macOS/Views/Components/WordMeaningPanelView.swift"
+        )
+
+        XCTAssertTrue(output.contains("addWordReturningResult"))
+        XCTAssertTrue(output.contains("저장됨"))
+        XCTAssertTrue(output.contains("이미 저장됨"))
+        XCTAssertTrue(output.contains(".failed") || output.contains("case .failed"))
+        XCTAssertFalse(output.contains("' saved"))
+
+        let saveButton = try sourceSlice(
+            panel,
+            from: "Button(action: onSave)",
+            to: ".accessibilityLabel(\"Save"
+        )
+        XCTAssertTrue(
+            saveButton.contains("theme.primaryColor") || saveButton.contains("theme.brandPrimary"),
+            "Save button should use theme.primaryColor or theme.brandPrimary"
+        )
+    }
+
     func testOutputPaneResetsTransientWorkWhenItDisappears() throws {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Components/OutputPaneView.swift"
