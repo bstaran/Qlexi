@@ -137,4 +137,48 @@ final class VocabularyViewModelTests: XCTestCase {
 
         try? FileManager.default.removeItem(at: invalidDirectoryURL)
     }
+
+    func testAddWordReturningResultReportsSaved() async {
+        let word = makeWord(word: "apple", meaning: "사과")
+        let result = await viewModel.addWordReturningResult(word)
+
+        XCTAssertEqual(result, .saved)
+        XCTAssertEqual(viewModel.words.count, 1)
+        XCTAssertEqual(viewModel.words.first?.word, "apple")
+    }
+
+    func testAddWordReturningResultReportsAlreadySavedForDuplicate() async {
+        let word = makeWord(word: "apple", meaning: "사과")
+        let first = await viewModel.addWordReturningResult(word)
+        XCTAssertEqual(first, .saved)
+
+        let second = await viewModel.addWordReturningResult(makeWord(word: "Apple", meaning: "사과2"))
+        XCTAssertEqual(second, .alreadySaved)
+        XCTAssertEqual(viewModel.words.count, 1)
+    }
+
+    func testAddWordReturningResultReportsFailedWhenServiceBroken() async throws {
+        let invalidDirectoryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vocabulary_vm_broken_add_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: invalidDirectoryURL,
+            withIntermediateDirectories: true
+        )
+
+        let brokenService = try VocabularyService(customURL: invalidDirectoryURL)
+        let brokenViewModel = VocabularyViewModel(vocabularyService: brokenService)
+
+        let result = await brokenViewModel.addWordReturningResult(
+            makeWord(word: "fail", meaning: "실패")
+        )
+
+        guard case .failed(let message) = result else {
+            return XCTFail("expected .failed, got \(result)")
+        }
+        XCTAssertFalse(message.isEmpty)
+        XCTAssertTrue(brokenViewModel.words.isEmpty)
+        XCTAssertNotNil(brokenViewModel.errorMessage)
+
+        try? FileManager.default.removeItem(at: invalidDirectoryURL)
+    }
 }

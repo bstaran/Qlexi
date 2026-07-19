@@ -5,6 +5,12 @@
 
 import Foundation
 
+enum VocabularySaveResult: Equatable {
+    case saved
+    case alreadySaved
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class VocabularyViewModel {
@@ -96,11 +102,25 @@ final class VocabularyViewModel {
     /// 새 단어를 추가합니다.
     /// - Parameter word: 추가할 단어
     func addWord(_ word: VocabularyWord) async {
+        _ = await addWordReturningResult(word)
+    }
+
+    /// 새 단어를 추가하고 저장 결과(성공/중복/실패)를 반환합니다.
+    /// - Parameter word: 추가할 단어
+    /// - Returns: 저장 결과
+    func addWordReturningResult(_ word: VocabularyWord) async -> VocabularySaveResult {
+        if savedWordTexts.contains(word.word.lowercased()) {
+            return .alreadySaved
+        }
+
         do {
             try await vocabularyService.addWord(word)
             self.words.insert(word, at: 0)
+            return .saved
         } catch {
-            self.errorMessage = error.localizedDescription
+            let message = error.localizedDescription
+            self.errorMessage = message
+            return .failed(message)
         }
     }
 
