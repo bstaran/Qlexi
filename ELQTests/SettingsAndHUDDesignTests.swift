@@ -70,16 +70,35 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
     func testSettingsDetailTransitionRespectsReduceMotion() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsView.swift")
-        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
-        XCTAssertTrue(source.contains("AppMotion"))
+        let normalized = source.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(source.contains("@Environment(\\.accessibilityReduceMotion)"))
+        XCTAssertTrue(
+            normalized.contains(
+                ".animation(AppMotion.sidebarAnimation(" +
+                    "reduceMotion:accessibilityReduceMotion)," +
+                    "value:selectedCategory)"
+            )
+        )
     }
 
     func testShortcutRecorderShowsImmediateRecordingFeedback() throws {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift"
         )
-        XCTAssertTrue(source.contains("Press shortcut"))
-        XCTAssertTrue(source.contains(".accessibilityValue("))
+        let activeFeedback = try sourceSlice(
+            source,
+            from: "if isActive {",
+            to: "} else if displayText.isEmpty {"
+        )
+        let accessibilityValue = try sourceSlice(
+            source,
+            from: ".accessibilityValue(",
+            to: ".accessibilityHint("
+        )
+
+        XCTAssertTrue(activeFeedback.contains("Press shortcut"))
+        XCTAssertTrue(accessibilityValue.contains("isActive ? \"Recording\""))
         XCTAssertTrue(source.contains("toggleRecording"))
     }
 
