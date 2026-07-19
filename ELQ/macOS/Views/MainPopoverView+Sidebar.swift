@@ -12,20 +12,16 @@ extension MainPopoverView {
 
     @ViewBuilder
     var sidebarColumn: some View {
+        @Bindable var coordinator = coordinator
+
         switch coordinator.sidebarPresentation {
         case .expanded:
-            mainSidebar
+            MainSidebarView(
+                selectedTab: $coordinator.selectedTab,
+                topContentPadding: Layout.sidebarContentTopPadding
+            )
         case .iconOnly:
-            IconNavigationBar(selectedTab: $selectedTab)
+            IconNavigationBar(selectedTab: $coordinator.selectedTab)
         }
-    }
-
-    // MARK: - Main Sidebar
-
-    var mainSidebar: some View {
-        MainSidebarView(
-            selectedTab: $selectedTab,
-            topContentPadding: Layout.sidebarContentTopPadding
-        )
     }
 }

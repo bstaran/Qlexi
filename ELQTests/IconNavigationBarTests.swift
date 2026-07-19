@@ -27,13 +27,19 @@ final class IconNavigationBarTests: XCTestCase {
 
     // MARK: - Settings Entry
 
-    func testSettingsEntryUsesOpenSettingsEnvironment() throws {
+    func testSettingsEntrySelectsSettingsWorkspaceTab() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
-        XCTAssertTrue(source.contains("@Environment(\\.openSettings)"))
-        XCTAssertTrue(source.contains("openSettings()"))
-        XCTAssertTrue(source.contains("gearshape") || source.contains("\"Settings\""))
-        XCTAssertTrue(source.contains(".accessibilityLabel(\"Settings\")"))
+        XCTAssertFalse(source.contains("@Environment(\\.openSettings)"))
+        XCTAssertFalse(source.contains("openSettings()"))
+        XCTAssertTrue(source.contains("MainNavigation.settingsTab"))
+        XCTAssertTrue(source.contains("selectedTab = tab"))
+        XCTAssertEqual(MainNavigation.settingsTab.icon, "gearshape")
+        XCTAssertEqual(MainNavigation.settingsTab.label, "Settings")
+        XCTAssertTrue(
+            source.contains(".accessibilityLabel(tab.label)")
+                || source.contains("accessibilityLabel(tab.label)")
+        )
     }
 
     // MARK: - Navigation Tabs
@@ -41,9 +47,8 @@ final class IconNavigationBarTests: XCTestCase {
     func testAllPrimaryNavigationTabsAppear() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
-        XCTAssertTrue(source.contains("NavigationTab.translate"))
-        XCTAssertTrue(source.contains(".history"))
-        XCTAssertTrue(source.contains(".vocabulary"))
+        XCTAssertTrue(source.contains("MainNavigation.primaryTabs"))
+        XCTAssertEqual(MainNavigation.primaryTabs, [.translate, .history, .vocabulary])
     }
 
     func testTabAccessibilityLabelsUseTabLabel() throws {

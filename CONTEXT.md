@@ -27,3 +27,15 @@ _Avoid_: screen scrape, vision job
 **Translation Preferences**:
 번역 언어 쌍, 스트리밍 on/off, Direct 주/보조 언어, 선택 AI Provider 같은 사용자 번역 설정.
 _Avoid_: app settings blob, UserDefaults keys
+
+**Main Window Shell**:
+사이드바와 content slot만 소유하는 메인 창 골격. Translation Session / Settings workspace를 slot에 끼운다.
+_Avoid_: MainPopover chrome bag, omnibus root view
+
+**Main Window Coordinator**:
+메인 창의 selectedTab, sidebar presentation, translate-entry mailbox를 소유하는 navigation seam.
+_Avoid_: pending-action mailbox-only coordinator
+
+**Settings Workspace**:
+메인 창 content slot 안의 설정 화면(General / Shortcuts / API). 별도 Settings scene이 아니다.
+_Avoid_: settings mini-app, dedicated settings window

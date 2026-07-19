@@ -15,7 +15,7 @@ extension AppDelegate {
 
         menu?.addItem(NSMenuItem.separator())
 
-        // 설정
+        // 설정 (메인 창 Settings workspace)
         let settingsItem = NSMenuItem(title: "설정...", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu?.addItem(settingsItem)
@@ -50,21 +50,7 @@ extension AppDelegate {
     // MARK: - Menu Actions
 
     @objc func openMainWindow() {
-        if mainWindow == nil {
-            mainWindow = makeMainWindow()
-        }
-
-        // 최소화 상태면 복원
-        if mainWindow?.isMiniaturized == true {
-            mainWindow?.deminiaturize(nil)
-        }
-
-        presentAsRegularApp()
-
-        // 최상위 레벨 설정 및 표시
-        mainWindow?.level = .floating
-        mainWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        _ = mainWindowHost.show()
     }
 
     func toggleMainWindow() {
@@ -79,10 +65,7 @@ extension AppDelegate {
         }
 
         if !NSApp.isActive || !window.isKeyWindow {
-            presentAsRegularApp()
-            window.level = .floating
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            _ = mainWindowHost.show()
             return
         }
 
@@ -91,9 +74,7 @@ extension AppDelegate {
     }
 
     @objc func openSettings() {
-        presentAsRegularApp()
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        mainWindowHost.showSettings()
     }
 
     @objc func quitApp() {

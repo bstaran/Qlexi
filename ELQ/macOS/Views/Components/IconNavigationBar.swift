@@ -7,15 +7,12 @@ import SwiftUI
 
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
-    @Environment(\.openSettings) private var openSettings
     @Binding var selectedTab: NavigationTab
-
-    @State private var isSettingsHovered = false
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                ForEach([NavigationTab.translate, .history, .vocabulary], id: \.self) { tab in
+                ForEach(MainNavigation.primaryTabs, id: \.self) { tab in
                     iconButton(for: tab)
                 }
             }
@@ -23,7 +20,8 @@ struct IconNavigationBar: View {
 
             Spacer()
 
-            settingsButton
+            iconButton(for: MainNavigation.settingsTab)
+                .accessibilityHint("Shows Settings in the main window")
                 .padding(.bottom, 12)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
@@ -41,29 +39,6 @@ struct IconNavigationBar: View {
             isSelected: selectedTab == tab,
             action: { selectedTab = tab }
         )
-    }
-
-    // MARK: - Settings
-
-    private var settingsButton: some View {
-        Button {
-            openSettings()
-        } label: {
-            Image(systemName: "gearshape")
-                .font(.system(size: 18))
-                .foregroundColor(isSettingsHovered ? theme.textPrimary : theme.textTertiary)
-                .frame(width: 48, height: 48)
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .background(
-            isSettingsHovered ? theme.hoverOverlay : Color.clear,
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
-        .help("Open Settings")
-        .accessibilityLabel("Settings")
-        .accessibilityHint("Opens ELQ Settings")
-        .onHover { isSettingsHovered = $0 }
     }
 }
 
@@ -90,7 +65,9 @@ private struct IconNavButton: View {
             isSelected || isHovered ? theme.hoverOverlay : Color.clear,
             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
         )
+        .help(tab.label)
         .accessibilityLabel(tab.label)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isHovered = $0 }
         .padding(.vertical, 4)
     }

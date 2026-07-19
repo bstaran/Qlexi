@@ -42,14 +42,6 @@ struct GeneralSettingsView: View {
         HotkeyService.shared.displayString(for: .activateApp)
     }
 
-    private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-    }
-
-    private var buildNumber: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-    }
-
     private var isFloatingHUDMode: Bool {
         DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) != .mainWindow
     }
@@ -186,13 +178,6 @@ struct GeneralSettingsView: View {
                         Text(option.label).tag(option.id)
                     }
                 }
-            }
-
-            Section {
-                Text("ELQ v\(appVersion) (\(buildNumber))")
-                    .font(AppTypography.metadata)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
             }
         }
         .formStyle(.grouped)

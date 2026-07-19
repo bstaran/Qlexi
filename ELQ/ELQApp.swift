@@ -13,17 +13,12 @@ struct ELQApp: App {
 
     var body: some Scene {
         // 메뉴바 전용 앱이므로 Scene을 최소화
-        // 설정 창은 AppDelegate에서 직접 관리
+        // 설정은 별도 Settings scene 없이 메인 창 SettingsWorkspace로 표시한다
         WindowGroup {
             EmptyView()
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 0, height: 0)
         .windowStyle(.hiddenTitleBar)
-
-        Settings {
-            SettingsView()
-                .withTheme()
-        }
     }
 }

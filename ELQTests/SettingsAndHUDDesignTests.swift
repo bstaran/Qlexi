@@ -18,17 +18,32 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
     func testSettingsContainerLetsEachFormOwnScrolling() throws {
         let source = try sourceContents(
-            at: "ELQ/macOS/Views/Settings/SettingsView.swift"
+            at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift"
         )
 
         XCTAssertFalse(source.contains("ScrollView {"))
-        XCTAssertTrue(source.contains(".frame(width: 620, height: 600)"))
+        XCTAssertFalse(source.contains("TabView("))
+        XCTAssertFalse(source.contains("NavigationSplitView"))
+        XCTAssertTrue(source.contains("WorkspaceHeader"))
+        XCTAssertTrue(source.contains(".pickerStyle(.segmented)"))
+        XCTAssertFalse(source.contains(".frame(width: 720, height: 600)"))
+        XCTAssertTrue(source.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"))
         XCTAssertTrue(source.contains("case general"))
         XCTAssertTrue(source.contains("case shortcuts"))
         XCTAssertTrue(source.contains("case api"))
         XCTAssertTrue(source.contains("GeneralSettingsView"))
         XCTAssertTrue(source.contains("ShortcutsSettingsView"))
         XCTAssertTrue(source.contains("APISettingsView"))
+    }
+
+    func testSettingsWorkspaceShowsAppVersionInsteadOfGeneralFooter() throws {
+        let settings = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
+        let general = try sourceContents(at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift")
+
+        XCTAssertTrue(settings.contains("CFBundleShortVersionString") || settings.contains("appVersion"))
+        XCTAssertTrue(settings.contains("CFBundleVersion") || settings.contains("buildNumber"))
+        XCTAssertTrue(settings.contains("App version") || settings.contains("accessibilityLabel(\"App version\")"))
+        XCTAssertFalse(general.contains("ELQ v\\("))
     }
 
     func testSettingsComponentsUseSemanticRowLabelsInsteadOfCustomCards() throws {
@@ -55,6 +70,40 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains(".accessibilityHint("))
         XCTAssertTrue(source.contains(".onDisappear"))
         XCTAssertFalse(source.contains(".onTapGesture"))
+    }
+
+    func testSettingsDetailTransitionRespectsReduceMotion() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
+        let normalized = source.filter { !$0.isWhitespace }
+
+        XCTAssertTrue(source.contains("@Environment(\\.accessibilityReduceMotion)"))
+        XCTAssertTrue(
+            normalized.contains(
+                ".animation(AppMotion.sidebarAnimation(" +
+                    "reduceMotion:accessibilityReduceMotion)," +
+                    "value:selectedCategory)"
+            )
+        )
+    }
+
+    func testShortcutRecorderShowsImmediateRecordingFeedback() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift"
+        )
+        let activeFeedback = try sourceSlice(
+            source,
+            from: "if isActive {",
+            to: "} else if displayText.isEmpty {"
+        )
+        let accessibilityValue = try sourceSlice(
+            source,
+            from: ".accessibilityValue(",
+            to: ".accessibilityHint("
+        )
+
+        XCTAssertTrue(activeFeedback.contains("Press shortcut"))
+        XCTAssertTrue(accessibilityValue.contains("isActive ? \"Recording\""))
+        XCTAssertTrue(source.contains("toggleRecording"))
     }
 
     func testProviderSettingsUseNativeFieldsAndProminentSaveAction() throws {
@@ -165,6 +214,25 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("Label"))
         XCTAssertTrue(source.contains("launchAtLoginError = nil"))
         XCTAssertTrue(source.contains("Dismiss launch at login error"))
+    }
+
+    func testAPISettingsExposeStatusStripSyncedWithConnectionBusyState() throws {
+        let apiSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        )
+        let fieldsSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+
+        XCTAssertTrue(apiSource.contains("Status") || apiSource.contains("statusStrip"))
+        XCTAssertTrue(apiSource.contains("Connected") || apiSource.contains("Not connected"))
+        XCTAssertTrue(apiSource.contains("Saving") || apiSource.contains("isBusy"))
+        XCTAssertTrue(
+            fieldsSource.contains("onConnectionStateChanged")
+            || fieldsSource.contains("onBusyChanged")
+            || fieldsSource.contains("onSettingsChanged")
+        )
+        XCTAssertTrue(apiSource.contains("Coming soon") || apiSource.contains("coming soon"))
     }
 
     func testAPISettingsPreserveProviderSelectionAndStorageContracts() throws {
@@ -307,12 +375,12 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains(".listStyle(.sidebar)"))
         XCTAssertTrue(source.contains("AppTypography.control"))
-        XCTAssertTrue(source.contains(".frame(minHeight: 28)"))
-        XCTAssertTrue(source.contains(".contentShape(Rectangle())"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("MainNavigation.settingsItem"))
         XCTAssertTrue(source.contains(".accessibilityHint("))
-        XCTAssertTrue(source.contains(".onHover"))
-        XCTAssertTrue(source.contains("openSettings()"))
+        XCTAssertTrue(source.contains("List(selection: primarySelection)"))
+        XCTAssertTrue(source.contains("settingsFooter"))
+        XCTAssertTrue(source.contains("selectedTab = settings.tab"))
+        XCTAssertFalse(source.contains("openSettings()"))
     }
 
     // MARK: - Helpers
@@ -382,17 +450,15 @@ extension SettingsAndHUDDesignTests {
         )
         let navigation = String(try sourceSlice(
             source,
-            from: "List(selection: $selectedTab) {",
-            to: "Divider()"
-        ))
-        let rows = try sourceSlice(
-            navigation,
-            from: "ForEach(MainSidebarItem.primaryItems) { item in",
+            from: "List(selection: primarySelection) {",
             to: ".listStyle(.sidebar)"
-        )
+        ))
 
-        XCTAssertTrue(navigation.contains("List(selection: $selectedTab)"))
-        XCTAssertTrue(rows.contains(".tag(item.tab)"))
+        XCTAssertTrue(navigation.contains("List(selection: primarySelection)"))
+        XCTAssertTrue(navigation.contains("MainNavigation.primaryItems"))
+        XCTAssertTrue(navigation.contains(".tag(item.tab)"))
+        XCTAssertFalse(navigation.contains("MainNavigation.settingsItem"))
+        XCTAssertTrue(source.contains("settingsFooter"))
         XCTAssertFalse(source.contains("onSelectItem"))
         XCTAssertFalse(source.contains(".onChange(of: selectedTab)"))
     }
