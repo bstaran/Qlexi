@@ -27,6 +27,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         setupHotkey()
         setupSettingsObservers()
         setupWindowCloseObserver()
+
+        // 프로세스 시작 시 메인 창을 한 번 연다
+        openMainWindow()
     }
 
     private func setupWindowCloseObserver() {
