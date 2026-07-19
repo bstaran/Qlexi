@@ -31,19 +31,21 @@ final class AppDelegateStatusItemTests: XCTestCase {
     func testAppStartsAsAccessoryAndPromotesWhenPresentingWindows() throws {
         let appDelegate = try sourceContents(at: "ELQ/AppDelegate.swift")
         let menu = try sourceContents(at: "ELQ/AppDelegate+Menu.swift")
+        let host = try sourceContents(at: "ELQ/macOS/Services/MainWindowHost.swift")
         let hotkey = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
 
         XCTAssertTrue(appDelegate.contains("NSApp.setActivationPolicy(.accessory)"))
         XCTAssertTrue(appDelegate.contains("func presentAsRegularApp()"))
         XCTAssertTrue(appDelegate.contains("func revertToAccessoryAppIfNeeded()"))
         XCTAssertTrue(appDelegate.contains("setActivationPolicy(.regular)"))
-        XCTAssertTrue(menu.contains("presentAsRegularApp()"))
+        XCTAssertTrue(appDelegate.contains("MainWindowHost("))
+        XCTAssertTrue(host.contains("presentAsRegularApp()"))
+        XCTAssertTrue(menu.contains("mainWindowHost.show()"))
+        XCTAssertTrue(menu.contains("mainWindowHost.showSettings()"))
         XCTAssertTrue(menu.contains("revertToAccessoryAppIfNeeded()"))
-        XCTAssertTrue(hotkey.contains("presentAsRegularApp()"))
-        XCTAssertTrue(menu.contains("openSettings()"))
-        XCTAssertTrue(menu.contains("requestSwitchTab(.settings)"))
-        XCTAssertTrue(menu.contains("openMainWindow()"))
+        XCTAssertTrue(hotkey.contains("mainWindowHost.openTranslate"))
         XCTAssertFalse(menu.contains("showSettingsWindow:"))
+        XCTAssertFalse(menu.contains("requestSwitchTab(.settings)"))
     }
 
     func testApplicationDidFinishLaunchingOpensMainWindow() throws {

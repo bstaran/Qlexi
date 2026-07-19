@@ -18,7 +18,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
     func testSettingsContainerLetsEachFormOwnScrolling() throws {
         let source = try sourceContents(
-            at: "ELQ/macOS/Views/Settings/SettingsView.swift"
+            at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift"
         )
 
         XCTAssertFalse(source.contains("ScrollView {"))
@@ -35,7 +35,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
     }
 
     func testSettingsSidebarShowsAppVersionInsteadOfGeneralFooter() throws {
-        let settings = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsView.swift")
+        let settings = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
         let general = try sourceContents(at: "ELQ/macOS/Views/Settings/GeneralSettingsView.swift")
 
         XCTAssertTrue(settings.contains("CFBundleShortVersionString") || settings.contains("appVersion"))
@@ -70,7 +70,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
     }
 
     func testSettingsDetailTransitionRespectsReduceMotion() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsView.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
         let normalized = source.filter { !$0.isWhitespace }
 
         XCTAssertTrue(source.contains("@Environment(\\.accessibilityReduceMotion)"))
@@ -372,13 +372,11 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains(".listStyle(.sidebar)"))
         XCTAssertTrue(source.contains("AppTypography.control"))
-        XCTAssertTrue(source.contains(".frame(minHeight: 28)"))
-        XCTAssertTrue(source.contains(".contentShape(Rectangle())"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("MainNavigation.settingsItem"))
         XCTAssertTrue(source.contains(".accessibilityHint("))
-        XCTAssertTrue(source.contains(".onHover"))
-        XCTAssertTrue(source.contains("selectedTab = .settings"))
+        XCTAssertTrue(source.contains("List(selection: $selectedTab)"))
         XCTAssertFalse(source.contains("openSettings()"))
+        XCTAssertFalse(source.contains("selectedTab = .settings"))
     }
 
     // MARK: - Helpers
@@ -449,16 +447,14 @@ extension SettingsAndHUDDesignTests {
         let navigation = String(try sourceSlice(
             source,
             from: "List(selection: $selectedTab) {",
-            to: "Divider()"
-        ))
-        let rows = try sourceSlice(
-            navigation,
-            from: "ForEach(MainSidebarItem.primaryItems) { item in",
             to: ".listStyle(.sidebar)"
-        )
+        ))
 
         XCTAssertTrue(navigation.contains("List(selection: $selectedTab)"))
-        XCTAssertTrue(rows.contains(".tag(item.tab)"))
+        XCTAssertTrue(navigation.contains("MainNavigation.primaryItems"))
+        XCTAssertTrue(navigation.contains(".tag(item.tab)"))
+        XCTAssertTrue(navigation.contains("MainNavigation.settingsItem"))
+        XCTAssertTrue(navigation.contains(".tag(settings.tab)"))
         XCTAssertFalse(source.contains("onSelectItem"))
         XCTAssertFalse(source.contains(".onChange(of: selectedTab)"))
     }
