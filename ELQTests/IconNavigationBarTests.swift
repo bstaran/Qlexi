@@ -12,17 +12,27 @@ final class IconNavigationBarTests: XCTestCase {
         XCTAssertFalse(source.contains("glow"))
     }
 
-    func testSelectedStateUsesCalmHoverOverlayOrDotWithoutShadow() throws {
+    func testSelectedStateUsesBrandPrimaryMutedWithoutShadow() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
-        let usesHoverOverlay = source.contains("theme.hoverOverlay")
-        let usesDot = source.contains("frame(width: 6, height: 6)")
-            || source.contains(".frame(width: 6)")
         XCTAssertTrue(
-            usesHoverOverlay || usesDot,
-            "Selected state should use theme.hoverOverlay or a 6pt indicator without shadow"
+            source.contains("theme.brandPrimaryMuted"),
+            "Selected state should use theme.brandPrimaryMuted"
+        )
+        XCTAssertTrue(
+            source.contains("theme.hoverOverlay"),
+            "Non-selected hover should still use theme.hoverOverlay"
         )
         XCTAssertFalse(source.contains(".shadow("))
+
+        let settingsRail = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift")
+        XCTAssertTrue(settingsRail.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(settingsRail.contains("theme.hoverOverlay"))
+
+        let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
+        XCTAssertTrue(sidebar.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(sidebar.contains(".tint(theme.brandPrimary)"))
+        XCTAssertTrue(sidebar.contains("GlassRadius.small"))
     }
 
     // MARK: - Icon-only Settings Rail

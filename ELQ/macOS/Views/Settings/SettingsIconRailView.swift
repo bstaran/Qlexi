@@ -73,7 +73,7 @@ private struct SettingsIconRailButton: View {
         }
         .buttonStyle(.plain)
         .background(
-            isSelected || isHovered ? theme.hoverOverlay : Color.clear,
+            selectionBackground,
             in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
         )
         .help(label)
@@ -83,9 +83,19 @@ private struct SettingsIconRailButton: View {
         .padding(.vertical, AppSpacing.xSmall)
     }
 
+    private var selectionBackground: Color {
+        if isSelected {
+            return theme.brandPrimaryMuted
+        }
+        if isHovered {
+            return theme.hoverOverlay
+        }
+        return .clear
+    }
+
     private var iconColor: Color {
         if isSelected {
-            return theme.primaryColor
+            return theme.brandPrimary
         }
         return isHovered ? theme.textPrimary : theme.textTertiary
     }

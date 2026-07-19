@@ -21,6 +21,7 @@ internal struct MainSidebarView: View {
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
+            .tint(theme.brandPrimary)
             .padding(.top, topContentPadding)
 
             Divider()
@@ -66,9 +67,10 @@ internal struct MainSidebarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .foregroundStyle(isSelected ? theme.brandPrimary : theme.textPrimary)
         .background(
-            isSelected || isSettingsHovered ? theme.hoverOverlay : Color.clear,
-            in: RoundedRectangle(cornerRadius: 6)
+            settingsFooterBackground(isSelected: isSelected),
+            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
         .contentShape(Rectangle())
         .help(settings.title)
@@ -76,7 +78,17 @@ internal struct MainSidebarView: View {
         .accessibilityHint("Shows Settings in the main window")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isSettingsHovered = $0 }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 6)
+        .padding(.horizontal, AppSpacing.xSmall + 2)
+        .padding(.vertical, AppSpacing.xSmall + 2)
+    }
+
+    private func settingsFooterBackground(isSelected: Bool) -> Color {
+        if isSelected {
+            return theme.brandPrimaryMuted
+        }
+        if isSettingsHovered {
+            return theme.hoverOverlay
+        }
+        return .clear
     }
 }
