@@ -91,17 +91,14 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(iconRail.contains("material: .sidebar"))
     }
 
-    func testWorkspaceHeaderUsesThinMaterialNotSidebar() throws {
+    func testWorkspaceHeaderUsesSolidStageBackgroundNotSidebarGlass() throws {
         let header = try sourceContents(at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift")
 
         XCTAssertFalse(header.contains("material: .sidebar"))
-        let usesThinHeaderMaterial =
-            header.contains("material: .headerView")
-            || header.contains("material: .titlebar")
-            || header.contains("material: .contentBackground")
+        XCTAssertFalse(header.contains("VisualEffectView"))
         XCTAssertTrue(
-            usesThinHeaderMaterial,
-            "Workspace header should use thin toolbar/header/contentBackground material"
+            header.contains("theme.stageBackground"),
+            "Workspace header should share ContentStage solid fill"
         )
     }
 
@@ -111,6 +108,7 @@ final class MacNativeDesignTests: XCTestCase {
         )
         let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let stage = try sourceContents(at: "ELQ/macOS/Views/Components/ContentStage.swift")
         let translation = try sourceSlice(
             workspace,
             from: "private var translationCanvas",
@@ -119,16 +117,13 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertFalse(translation.contains("material: .sidebar"))
         XCTAssertFalse(translation.contains("material: .headerView"))
-        XCTAssertTrue(
-            translation.contains("theme.windowBackground"),
-            "Translation canvas should use solid theme.windowBackground"
-        )
         XCTAssertTrue(main.contains("theme.windowBackground"))
+        XCTAssertTrue(content.contains("ContentStage"))
+        XCTAssertTrue(stage.contains("theme.stageBackground"))
         XCTAssertFalse(
-            content.contains("material: .contentBackground"),
-            "History/Vocabulary canvases should stay solid under WorkspaceHeader, not glass-on-glass"
+            content.contains(".background(theme.windowBackground)"),
+            "Workspaces should rely on ContentStage fill, not per-panel windowBackground"
         )
-        XCTAssertTrue(content.contains(".background(theme.windowBackground)"))
     }
 
     // MARK: - Surface Style Tests

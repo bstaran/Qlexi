@@ -1,6 +1,7 @@
 import SwiftUI
 
 internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
+    @Environment(\.theme) private var theme
     private let height: CGFloat
     private let leading: Leading
     private let trailing: Trailing
@@ -26,9 +27,8 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
         .padding(.trailing, AppSpacing.large)
         .frame(height: height)
         .frame(maxWidth: .infinity)
-        .background(
-            VisualEffectView(material: .headerView, blendingMode: .behindWindow)
-        )
+        // Solid fill so header reads as one piece with ContentStage (no glass-on-solid).
+        .background(theme.stageBackground)
         .overlay(alignment: .bottom) {
             Divider()
         }

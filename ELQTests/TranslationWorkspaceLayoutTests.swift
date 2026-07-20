@@ -7,10 +7,10 @@ final class TranslationWorkspaceLayoutTests: XCTestCase {
             MainPopoverView.Layout.sidebarWidth,
             SidebarPresentation.expanded.width
         )
-        XCTAssertEqual(MainPopoverView.Layout.workspaceHeaderHeight, 52)
-        XCTAssertEqual(MainPopoverView.Layout.inputPaneMinWidth, 230)
-        XCTAssertEqual(MainPopoverView.Layout.outputPaneMinWidth, 260)
-        XCTAssertEqual(MainPopoverView.Layout.translationWorkspaceMinWidth, 500)
+        XCTAssertEqual(MainPopoverView.Layout.workspaceHeaderHeight, 48)
+        XCTAssertEqual(MainPopoverView.Layout.inputPaneMinWidth, 220)
+        XCTAssertEqual(MainPopoverView.Layout.outputPaneMinWidth, 240)
+        XCTAssertEqual(MainPopoverView.Layout.translationWorkspaceMinWidth, 480)
         XCTAssertEqual(MainPopoverView.Layout.splitDividerWidth, 1)
         XCTAssertEqual(MainPopoverView.Layout.nativeSplitDividerAllowance, 10)
         XCTAssertEqual(MainPopoverView.Layout.insightsPaneMinWidth, 240)

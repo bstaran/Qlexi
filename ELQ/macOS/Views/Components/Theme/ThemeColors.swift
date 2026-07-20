@@ -17,6 +17,7 @@ protocol ThemeColors {
     var outerBackground: Color { get }
     var glassPanelBackground: Color { get }
     var cardBackground: Color { get }
+    var stageBackground: Color { get }
     var inputBackground: Color { get }
     var footerBackground: Color { get }
     var outputBackground: Color { get }
@@ -96,6 +97,7 @@ struct SystemThemeColors: ThemeColors {
     let outerBackground = Color(nsColor: .underPageBackgroundColor)
     let glassPanelBackground = Color(nsColor: .controlBackgroundColor)
     let cardBackground = Color(nsColor: .controlBackgroundColor)
+    let stageBackground = Color(nsColor: .controlBackgroundColor)
     let inputBackground = Color(nsColor: .textBackgroundColor)
     let footerBackground = Color(nsColor: .windowBackgroundColor)
     let outputBackground = Color(nsColor: .controlBackgroundColor)

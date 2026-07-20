@@ -8,6 +8,7 @@ struct AnyThemeColors: ThemeColors {
     private let _outerBackground: Color
     private let _glassPanelBackground: Color
     private let _cardBackground: Color
+    private let _stageBackground: Color
     private let _inputBackground: Color
     private let _footerBackground: Color
     private let _outputBackground: Color
@@ -41,6 +42,7 @@ struct AnyThemeColors: ThemeColors {
         _outerBackground = base.outerBackground
         _glassPanelBackground = base.glassPanelBackground
         _cardBackground = base.cardBackground
+        _stageBackground = base.stageBackground
         _inputBackground = base.inputBackground
         _footerBackground = base.footerBackground
         _outputBackground = base.outputBackground
@@ -74,6 +76,7 @@ struct AnyThemeColors: ThemeColors {
     var outerBackground: Color { _outerBackground }
     var glassPanelBackground: Color { _glassPanelBackground }
     var cardBackground: Color { _cardBackground }
+    var stageBackground: Color { _stageBackground }
     var inputBackground: Color { _inputBackground }
     var footerBackground: Color { _footerBackground }
     var outputBackground: Color { _outputBackground }

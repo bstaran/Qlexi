@@ -98,8 +98,8 @@ struct TranslationWorkspaceView: View {
                     workspace.viewModel.cancelRequest()
                 }
             }
-            .background(theme.windowBackground)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Helpers

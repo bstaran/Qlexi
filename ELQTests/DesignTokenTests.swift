@@ -19,6 +19,7 @@ final class DesignTokenTests: XCTestCase {
         XCTAssertTrue(source.contains("brandPrimary"))
         XCTAssertTrue(source.contains("brandPrimaryMuted"))
         XCTAssertTrue(source.contains("brandTintSurface"))
+        XCTAssertTrue(source.contains("stageBackground"))
         XCTAssertFalse(source.contains("var glowBlue"))
         XCTAssertFalse(source.contains("var glowPurple"))
     }
@@ -32,6 +33,7 @@ final class DesignTokenTests: XCTestCase {
         XCTAssertTrue(source.contains("brandPrimary"))
         XCTAssertTrue(source.contains("brandPrimaryMuted"))
         XCTAssertTrue(source.contains("brandTintSurface"))
+        XCTAssertTrue(source.contains("stageBackground"))
         XCTAssertFalse(source.contains("glowBlue"))
         XCTAssertFalse(source.contains("glowPurple"))
     }

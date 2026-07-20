@@ -21,10 +21,10 @@ struct MainPopoverView: View {
 
     enum Layout {
         static let sidebarWidth = SidebarPresentation.expanded.width
-        static let workspaceHeaderHeight: CGFloat = 52
-        static let inputPaneMinWidth: CGFloat = 230
-        static let outputPaneMinWidth: CGFloat = 260
-        static let translationWorkspaceMinWidth: CGFloat = 500
+        static let workspaceHeaderHeight: CGFloat = 48
+        static let inputPaneMinWidth: CGFloat = 220
+        static let outputPaneMinWidth: CGFloat = 240
+        static let translationWorkspaceMinWidth: CGFloat = 480
         static let splitDividerWidth: CGFloat = 1
         static let nativeSplitDividerAllowance: CGFloat = 10
         static let insightsPaneMinWidth: CGFloat = 240

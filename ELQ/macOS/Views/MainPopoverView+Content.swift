@@ -12,15 +12,17 @@ extension MainPopoverView {
 
     @ViewBuilder
     var mainContentArea: some View {
-        switch coordinator.selectedTab {
-        case .translate:
-            translationContent
-        case .history:
-            historyContent
-        case .vocabulary:
-            vocabularyContent
-        case .settings:
-            settingsContent
+        ContentStage {
+            switch coordinator.selectedTab {
+            case .translate:
+                translationContent
+            case .history:
+                historyContent
+            case .vocabulary:
+                vocabularyContent
+            case .settings:
+                settingsContent
+            }
         }
     }
 
@@ -44,7 +46,6 @@ extension MainPopoverView {
             historyViewModel: historyViewModel,
             onSelectSession: selectSessionAction
         )
-        .background(theme.windowBackground)
     }
 
     // MARK: - Vocabulary Content
@@ -55,7 +56,6 @@ extension MainPopoverView {
             onGoToTranslate: openTranslateTab,
             onRetranslate: retranslateSentence
         )
-        .background(theme.windowBackground)
     }
 
     // MARK: - Settings Content
@@ -64,7 +64,6 @@ extension MainPopoverView {
         @Bindable var coordinator = coordinator
         return SettingsWorkspace(selectedCategory: $coordinator.selectedSettingsCategory)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(theme.windowBackground)
     }
 
     // MARK: - Border
