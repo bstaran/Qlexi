@@ -3,6 +3,8 @@
 
 # AI tooling / agent local data
 .cursor/
+!.cursor/rules/
+!.cursor/rules/elq-design-system.mdc
 .claude/
 .codex/
 .agents/
@@ -36,3 +38,4 @@ stitch_main_translation.html
 
 # Local planning/docs (not tracked)
 docs/
+!docs/design-system.md
