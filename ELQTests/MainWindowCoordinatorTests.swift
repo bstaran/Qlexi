@@ -19,8 +19,11 @@ final class MainWindowCoordinatorTests: XCTestCase {
         coordinator.openTranslate(text: "  hello  ")
 
         XCTAssertEqual(coordinator.selectedTab, .translate)
-        XCTAssertEqual(coordinator.consumePendingTranslateText(), "hello")
-        XCTAssertNil(coordinator.consumePendingTranslateText())
+        guard case let .request(text) = coordinator.consumePendingTranslationEntry() else {
+            return XCTFail("번역할 원문이 인계되어야 합니다.")
+        }
+        XCTAssertEqual(text, "hello")
+        XCTAssertNil(coordinator.consumePendingTranslationEntry())
     }
 
     func testOpenTranslateIgnoresBlankTextButStillSelectsTranslate() {
@@ -30,7 +33,56 @@ final class MainWindowCoordinatorTests: XCTestCase {
         coordinator.openTranslate(text: "   ")
 
         XCTAssertEqual(coordinator.selectedTab, .translate)
-        XCTAssertNil(coordinator.consumePendingTranslateText())
+        XCTAssertNil(coordinator.consumePendingTranslationEntry())
+    }
+
+    func testOpenCompletedSessionQueuesResultWithoutCreatingTranslationRequest() {
+        let coordinator = MainWindowCoordinator()
+        let session = TranslationSession(
+            messages: [
+                Message(role: .user, content: "hello"),
+                Message(role: .assistant, content: "안녕하세요")
+            ],
+            sourceLanguage: "en",
+            targetLanguage: "ko"
+        )
+
+        coordinator.openCompletedSession(session)
+
+        XCTAssertEqual(coordinator.selectedTab, .translate)
+        guard case let .completed(queuedSession) = coordinator.consumePendingTranslationEntry() else {
+            return XCTFail("완료된 Translation Session이 인계되어야 합니다.")
+        }
+        XCTAssertEqual(queuedSession.id, session.id)
+        XCTAssertEqual(queuedSession.messages.map(\.content), ["hello", "안녕하세요"])
+        XCTAssertNil(coordinator.consumePendingTranslationEntry())
+    }
+
+    func testWorkspaceLoadsCompletedSessionWithoutCallingAIProvider() async {
+        let service = MockAIService()
+        let chatViewModel = ChatViewModel(testService: service)
+        let workspace = TranslationSessionWorkspace(viewModel: chatViewModel)
+        let coordinator = MainWindowCoordinator()
+        let session = TranslationSession(
+            messages: [
+                Message(role: .user, content: "hello"),
+                Message(role: .assistant, content: "안녕하세요")
+            ],
+            sourceLanguage: "en",
+            targetLanguage: "ko"
+        )
+        coordinator.openCompletedSession(session)
+
+        let consumed = workspace.consumePendingTranslate(from: coordinator)
+
+        XCTAssertTrue(consumed)
+        XCTAssertEqual(workspace.inputText, "hello")
+        XCTAssertEqual(workspace.viewModel.lastTranslationText, "안녕하세요")
+        XCTAssertEqual(workspace.viewModel.currentSession?.id, session.id)
+        let translateCallCount = await service.translateCallCount
+        let translateStreamingCallCount = await service.translateStreamingCallCount
+        XCTAssertEqual(translateCallCount, 0)
+        XCTAssertEqual(translateStreamingCallCount, 0)
     }
 
     func testSelectTabUpdatesSelection() {

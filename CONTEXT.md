@@ -16,6 +16,10 @@ _Avoid_: chat thread, conversation
 선택 텍스트·클립보드·OCR에서 진입하는 커서 근처 경량 번역 HUD 흐름.
 _Avoid_: popup translate, quick translate
 
+**Direct Translation Handoff**:
+완료된 Direct Translation을 추가 번역 없이 Main Window Shell의 Translation Session으로 이어가는 흐름.
+_Avoid_: retranslate in main window, expand-and-retry
+
 **Word Meaning**:
 문장 맥락 안에서 단어의 뜻·활용형을 조회한 결과.
 _Avoid_: dictionary lookup, vocab card
