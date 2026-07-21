@@ -160,6 +160,24 @@ final class DirectTranslationViewModelHistoryTests: XCTestCase {
         XCTAssertFalse(session.isFavorite)
     }
 
+    func testCompletedSessionMatchesPersistedHistorySession() async throws {
+        userDefaults.set(false, forKey: StorageKeys.enableStreaming)
+        let mockService = DirectTranslationHistoryTestAIService(
+            translateResult: "handoff output",
+            streamingChunks: []
+        )
+        let viewModel = makeViewModel(with: mockService)
+
+        viewModel.translate(text: "handoff input")
+        await waitForTranslationToComplete(viewModel)
+
+        let completedSession: TranslationSession = try XCTUnwrap(viewModel.completedSession)
+        let savedSessions = try await historyService.loadSessions()
+        let savedSession = try XCTUnwrap(savedSessions.first)
+        XCTAssertEqual(completedSession.id, savedSession.id)
+        XCTAssertEqual(completedSession.messages.map(\.content), ["handoff input", "handoff output"])
+    }
+
     // MARK: - Helpers
 
     private func makeViewModel(with aiService: any AIService) -> DirectTranslationViewModel {

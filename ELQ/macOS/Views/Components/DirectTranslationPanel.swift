@@ -104,7 +104,7 @@ final class DirectTranslationController {
     func show(
         text: String,
         dismissPolicy: DirectTranslationDismissPolicy,
-        expandToMain: (() -> Void)?
+        expandToMain: ((TranslationSession) -> Void)?
     ) {
         dismiss()
         let presentationID = session.begin(policy: dismissPolicy)
@@ -172,7 +172,7 @@ final class DirectTranslationController {
         viewModel: DirectTranslationViewModel,
         dismissPolicy: DirectTranslationDismissPolicy,
         presentationID: Int,
-        expandToMain: (() -> Void)?
+        expandToMain: ((TranslationSession) -> Void)?
     ) -> DirectTranslationPanel {
         let panel = DirectTranslationPanel(
             contentRect: NSRect(
@@ -209,9 +209,10 @@ final class DirectTranslationController {
             },
             onExpand: { [weak self] in
                 guard let self,
-                      self.session.isActive(presentationID) else { return }
+                      self.session.isActive(presentationID),
+                      let completedSession = viewModel.completedSession else { return }
                 self.dismiss()
-                expandToMain?()
+                expandToMain?(completedSession)
             },
             onContentSizeChange: { [weak self, weak panel] size in
                 guard let self,

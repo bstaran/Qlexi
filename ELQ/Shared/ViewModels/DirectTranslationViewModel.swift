@@ -14,6 +14,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     var isStreaming: Bool = false
     var errorMessage: String?
     var sourceText: String = ""
+    private(set) var completedSession: TranslationSession?
     private(set) var lastResolvedSourceLanguage: String = "auto"
     private(set) var lastResolvedTargetLanguage: String = "en"
 
@@ -57,6 +58,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         translatedText = ""
         streamingText = ""
         errorMessage = nil
+        completedSession = nil
 
         let detectedCode = detectLanguage(for: text)
         let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
@@ -204,6 +206,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             targetLanguage: targetLanguage,
             isFavorite: false
         )
+        completedSession = session
 
         do {
             try await historyService.addSession(session)

@@ -79,7 +79,7 @@ struct MainPopoverView: View {
                 refreshHistoryAfterDelay()
             }
         }
-        .onChange(of: coordinator.pendingTranslateText) { _, _ in
+        .onChange(of: coordinator.pendingTranslationRevision) { _, _ in
             if translationWorkspace.consumePendingTranslate(from: coordinator) {
                 refreshHistoryAfterDelay()
             }

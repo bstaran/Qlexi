@@ -6,7 +6,7 @@ import SwiftUI
 final class TranslationSessionWorkspace {
     // MARK: - Properties
 
-    var viewModel = ChatViewModel()
+    var viewModel: ChatViewModel
     var inputText = ""
     var isAddingWord = false
     var addedWordFeedback: String?
@@ -17,7 +17,13 @@ final class TranslationSessionWorkspace {
 
     // MARK: - Initialization
 
-    nonisolated init() {}
+    init() {
+        self.viewModel = ChatViewModel()
+    }
+
+    init(viewModel: ChatViewModel) {
+        self.viewModel = viewModel
+    }
 
     // MARK: - Actions
 
@@ -43,12 +49,18 @@ final class TranslationSessionWorkspace {
         inputText = ""
     }
 
-    /// Apply a pending translate request from the main-window coordinator seam.
+    /// Apply a pending request or completed Translation Session from the main-window coordinator seam.
     @discardableResult
     func consumePendingTranslate(from coordinator: MainWindowCoordinator) -> Bool {
-        guard let text = coordinator.consumePendingTranslateText() else { return false }
-        inputText = text
-        translate()
+        guard let entry = coordinator.consumePendingTranslationEntry() else { return false }
+
+        switch entry {
+        case let .request(text):
+            inputText = text
+            translate()
+        case let .completed(session):
+            loadSession(session)
+        }
         return true
     }
 }

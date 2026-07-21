@@ -48,6 +48,11 @@ final class MainWindowHost {
         coordinator.openTranslate(text: text)
     }
 
+    func openCompletedSession(_ session: TranslationSession) {
+        show()
+        coordinator.openCompletedSession(session)
+    }
+
     func toggleSidebar() {
         coordinator.toggleSidebar()
     }

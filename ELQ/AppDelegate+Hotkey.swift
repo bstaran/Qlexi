@@ -135,12 +135,16 @@ extension AppDelegate {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
         }
-        directTranslationController?.show(text: text, dismissPolicy: dismissPolicy) { [weak self] in
-            self?.openMainWindowWithText(text)
+        directTranslationController?.show(text: text, dismissPolicy: dismissPolicy) { [weak self] session in
+            self?.openMainWindowWithSession(session)
         }
     }
 
     func openMainWindowWithText(_ text: String) {
         mainWindowHost.openTranslate(text: text)
+    }
+
+    func openMainWindowWithSession(_ session: TranslationSession) {
+        mainWindowHost.openCompletedSession(session)
     }
 }
