@@ -1,6 +1,11 @@
 import Foundation
 import SwiftUI
 
+enum TranslationEntry: Sendable {
+    case request(text: String)
+    case completed(session: TranslationSession)
+}
+
 /// Main window navigation and translate-entry seam for AppKit and the SwiftUI shell.
 @MainActor
 @Observable
@@ -11,8 +16,9 @@ final class MainWindowCoordinator {
     internal var sidebarPresentation: SidebarPresentation = .expanded
     internal var selectedSettingsCategory: SettingsWorkspace.Category = .general
 
-    /// Text waiting to open a Translation Session. Consumed by the translation workspace.
-    private(set) var pendingTranslateText: String?
+    /// Main window에 전달될 번역 요청 또는 완료된 Translation Session.
+    private var pendingTranslationEntry: TranslationEntry?
+    private(set) var pendingTranslationRevision = 0
 
     // MARK: - Initialization
 
@@ -42,12 +48,23 @@ final class MainWindowCoordinator {
     internal func openTranslate(text: String) {
         selectedTab = .translate
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        pendingTranslateText = trimmed.isEmpty ? nil : trimmed
+        guard !trimmed.isEmpty else {
+            pendingTranslationEntry = nil
+            return
+        }
+        pendingTranslationEntry = .request(text: trimmed)
+        pendingTranslationRevision &+= 1
     }
 
-    internal func consumePendingTranslateText() -> String? {
-        let text = pendingTranslateText
-        pendingTranslateText = nil
-        return text
+    internal func openCompletedSession(_ session: TranslationSession) {
+        selectedTab = .translate
+        pendingTranslationEntry = .completed(session: session)
+        pendingTranslationRevision &+= 1
+    }
+
+    internal func consumePendingTranslationEntry() -> TranslationEntry? {
+        let entry = pendingTranslationEntry
+        pendingTranslationEntry = nil
+        return entry
     }
 }
