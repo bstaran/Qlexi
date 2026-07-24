@@ -1,5 +1,4 @@
 import AppKit
-import NaturalLanguage
 
 /// 직접 번역 HUD 전용 경량 ViewModel
 /// ChatViewModel에서 번역/스트리밍 핵심 로직만 추출
@@ -60,7 +59,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         errorMessage = nil
         completedSession = nil
 
-        let detectedCode = detectLanguage(for: text)
+        let detectedCode = LanguageDetector.detect(for: text)
         let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
         let sourceLanguage = languages.source
         let targetLanguage = languages.target
@@ -108,31 +107,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         isStreaming = false
     }
 
-    // MARK: - Language Detection
-
-    private func detectLanguage(for text: String) -> String? {
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        guard let language = recognizer.dominantLanguage,
-              let hypotheses = recognizer.languageHypotheses(withMaximum: 1).first,
-              hypotheses.value >= 0.5 else {
-            return nil
-        }
-        return mapNLLanguageToCode(language)
-    }
-
-    private func mapNLLanguageToCode(_ language: NLLanguage) -> String? {
-        switch language {
-        case .korean: return "ko"
-        case .english: return "en"
-        case .japanese: return "ja"
-        case .simplifiedChinese: return "zh-Hans"
-        case .spanish: return "es"
-        case .french: return "fr"
-        case .german: return "de"
-        default: return nil
-        }
-    }
+    // MARK: - Language Resolution
 
     private func resolveDirectTranslationLanguages(detectedCode: String?) -> (source: String, target: String) {
         let primary = preferences.directPrimaryLanguage
