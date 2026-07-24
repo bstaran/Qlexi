@@ -65,6 +65,7 @@ final class ChatViewModel: TranslationTaskHost {
     /// 히스토리 서비스 (세션 저장 및 로드)
     internal let historyService: HistoryService
     private let preferences: TranslationPreferences
+    private let languageDetector: (String) -> String?
 
     // MARK: - Constants
 
@@ -85,10 +86,12 @@ final class ChatViewModel: TranslationTaskHost {
 
     init(
         historyService: HistoryService = .shared,
-        preferences: TranslationPreferences = TranslationPreferences()
+        preferences: TranslationPreferences = TranslationPreferences(),
+        languageDetector: @escaping (String) -> String? = LanguageDetector.detect(for:)
     ) {
         self.historyService = historyService
         self.preferences = preferences
+        self.languageDetector = languageDetector
         refreshAIService()
     }
 
@@ -97,10 +100,12 @@ final class ChatViewModel: TranslationTaskHost {
     init(
         testService: any AIService,
         historyService: HistoryService = .shared,
-        preferences: TranslationPreferences = TranslationPreferences()
+        preferences: TranslationPreferences = TranslationPreferences(),
+        languageDetector: @escaping (String) -> String? = LanguageDetector.detect(for:)
     ) {
         self.historyService = historyService
         self.preferences = preferences
+        self.languageDetector = languageDetector
         self.aiService = testService
         self._isTestMode = true
         self._testEnableStreaming = false
@@ -127,8 +132,16 @@ final class ChatViewModel: TranslationTaskHost {
         lastTranslationText = nil
         resetFollowUpState()
 
-        let sourceLanguage = preferences.sourceLanguage
-        let targetLanguage = preferences.targetLanguage
+        let detected = languageDetector(textToTranslate)
+        let resolved = TranslationLanguageResolver.resolve(
+            source: preferences.sourceLanguage,
+            target: preferences.targetLanguage,
+            primary: preferences.directPrimaryLanguage,
+            secondary: preferences.directSecondaryLanguage,
+            detected: detected
+        )
+        let sourceLanguage = resolved.source
+        let targetLanguage = resolved.target
 
         // 새 세션 생성 또는 기존 세션에 메시지 추가
         if currentSession == nil {

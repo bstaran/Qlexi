@@ -345,6 +345,94 @@ final class ChatViewModelDITests: XCTestCase {
         XCTAssertNotNil(viewModel.currentSession)
     }
 
+    // MARK: - Language Resolve Tests
+
+    func testTranslateFlipsTargetWhenDetectedEqualsTargetInPair() async throws {
+        let suiteName = "ChatViewModelDITests.flip.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.sourceLanguage = "auto"
+        preferences.targetLanguage = "en"
+        preferences.directPrimaryLanguage = "ko"
+        preferences.directSecondaryLanguage = "en"
+
+        await mockService.setTranslateResult("결과")
+        viewModel = ChatViewModel(
+            testService: mockService,
+            preferences: preferences,
+            languageDetector: { _ in "en" }
+        )
+
+        viewModel.translate(text: "Hello World")
+        await waitForAsyncTask()
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "en")
+        XCTAssertEqual(target, "ko")
+        XCTAssertEqual(viewModel.currentSession?.sourceLanguage, "en")
+        XCTAssertEqual(viewModel.currentSession?.targetLanguage, "ko")
+    }
+
+    func testTranslateKeepsTargetWhenDetectionFails() async throws {
+        let suiteName = "ChatViewModelDITests.detectNil.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.sourceLanguage = "auto"
+        preferences.targetLanguage = "en"
+        preferences.directPrimaryLanguage = "ko"
+        preferences.directSecondaryLanguage = "en"
+
+        await mockService.setTranslateResult("결과")
+        viewModel = ChatViewModel(
+            testService: mockService,
+            preferences: preferences,
+            languageDetector: { _ in nil }
+        )
+
+        viewModel.translate(text: "Hello World")
+        await waitForAsyncTask()
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "auto")
+        XCTAssertEqual(target, "en")
+    }
+
+    func testTranslateKeepsTargetWhenDetectedEqualsTargetOutsidePair() async throws {
+        let suiteName = "ChatViewModelDITests.outsidePair.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.sourceLanguage = "auto"
+        preferences.targetLanguage = "ja"
+        preferences.directPrimaryLanguage = "ko"
+        preferences.directSecondaryLanguage = "en"
+
+        await mockService.setTranslateResult("결과")
+        viewModel = ChatViewModel(
+            testService: mockService,
+            preferences: preferences,
+            languageDetector: { _ in "ja" }
+        )
+
+        viewModel.translate(text: "こんにちは")
+        await waitForAsyncTask()
+
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(target, "ja")
+        let source = await mockService.lastTranslateSourceLanguage
+        XCTAssertEqual(source, "auto")
+    }
+
     // MARK: - Chat Tests
 
     func testChatSuccess() async throws {
