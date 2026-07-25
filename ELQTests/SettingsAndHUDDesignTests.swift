@@ -217,7 +217,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
             "directTranslationAutoDismissEnabled",
             "directTranslationAutoDismissDelay",
             "directPrimaryLanguage",
-            "directSecondaryLanguage"
+            "directSecondaryLanguage",
+            "ocrRecognitionPreset",
+            "ocrTranslationTargetLanguage"
         ] {
             XCTAssertTrue(source.contains("@AppStorage(\"\(key)\")"), key)
         }
@@ -236,6 +238,16 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("title: \"Secondary\""))
         XCTAssertTrue(source.contains("SettingsControlRow("))
         XCTAssertTrue(source.contains(".pickerStyle(.menu)"))
+
+        // OCR Translation mirrors Primary/Secondary SettingsControlRow + menu picker pattern
+        XCTAssertTrue(source.contains("Section(\"OCR Translation\")"))
+        XCTAssertFalse(source.contains("Picker(\"Recognition Language\""))
+        XCTAssertFalse(source.contains("Picker(\"Translation Target\""))
+        XCTAssertTrue(source.contains("title: \"Recognition Language\""))
+        XCTAssertTrue(source.contains("title: \"Translation Target\""))
+        XCTAssertTrue(source.contains("OCRRecognitionPreset.allCases"))
+        XCTAssertTrue(source.contains("LanguageConstants.targetOptions"))
+        XCTAssertTrue(source.contains("OCRRecognitionPreset.default.rawValue"))
     }
 
     func testLaunchAtLoginFailureRollsBackAndShowsDismissibleError() throws {

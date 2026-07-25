@@ -32,6 +32,8 @@ struct GeneralSettingsView: View {
     @AppStorage("directTranslationAutoDismissDelay") private var directTranslationAutoDismissDelay = 10.0
     @AppStorage("directPrimaryLanguage") private var directPrimaryLanguage = "ko"
     @AppStorage("directSecondaryLanguage") private var directSecondaryLanguage = "en"
+    @AppStorage("ocrRecognitionPreset") private var ocrRecognitionPreset = OCRRecognitionPreset.default.rawValue
+    @AppStorage("ocrTranslationTargetLanguage") private var ocrTranslationTargetLanguage = "ko"
 
     @State private var launchAtLoginError: String?
     @State private var isRevertingLaunchAtLogin = false
@@ -203,6 +205,36 @@ struct GeneralSettingsView: View {
                 ) {
                     Picker("", selection: $directSecondaryLanguage) {
                         ForEach(LanguageConstants.directTranslationOptions) { option in
+                            Text(option.label).tag(option.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+            }
+
+            Section("OCR Translation") {
+                SettingsControlRow(
+                    title: "Recognition Language",
+                    description: "Languages used to read screen text"
+                ) {
+                    Picker("", selection: $ocrRecognitionPreset) {
+                        ForEach(OCRRecognitionPreset.allCases) { preset in
+                            Text(preset.displayName).tag(preset.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+
+                SettingsControlRow(
+                    title: "Translation Target",
+                    description: "Language for OCR translation results"
+                ) {
+                    Picker("", selection: $ocrTranslationTargetLanguage) {
+                        ForEach(LanguageConstants.targetOptions) { option in
                             Text(option.label).tag(option.id)
                         }
                     }
