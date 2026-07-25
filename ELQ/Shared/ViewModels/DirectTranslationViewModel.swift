@@ -52,17 +52,32 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     // MARK: - Public Methods
 
     /// 텍스트를 번역합니다.
-    func translate(text: String) {
+    /// - Parameters:
+    ///   - text: 번역할 원문
+    ///   - explicitSource: OCR 등에서 넘긴 명시적 원문 언어. `explicitTarget`과 함께 있을 때만 적용됩니다.
+    ///   - explicitTarget: OCR 등에서 넘긴 명시적 목표 언어. `explicitSource`와 함께 있을 때만 적용됩니다.
+    func translate(
+        text: String,
+        sourceLanguage explicitSource: String? = nil,
+        targetLanguage explicitTarget: String? = nil
+    ) {
         sourceText = text
         translatedText = ""
         streamingText = ""
         errorMessage = nil
         completedSession = nil
 
-        let detectedCode = LanguageDetector.detect(for: text)
-        let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
-        let sourceLanguage = languages.source
-        let targetLanguage = languages.target
+        let sourceLanguage: String
+        let targetLanguage: String
+        if let explicitSource, let explicitTarget {
+            sourceLanguage = explicitSource
+            targetLanguage = explicitTarget
+        } else {
+            let detectedCode = LanguageDetector.detect(for: text)
+            let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
+            sourceLanguage = languages.source
+            targetLanguage = languages.target
+        }
         lastResolvedSourceLanguage = sourceLanguage
         lastResolvedTargetLanguage = targetLanguage
 

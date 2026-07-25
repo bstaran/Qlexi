@@ -116,26 +116,55 @@ extension AppDelegate {
 
     // MARK: - Direct Translation HUD
 
-    func showDirectTranslation(text: String) {
-        showDirectTranslation(text: text, dismissPolicy: .settings(DirectTranslationQuickAccessSettings()))
+    func showDirectTranslation(
+        text: String,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
+        showDirectTranslation(
+            text: text,
+            dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        )
     }
 
-    func showDirectTranslation(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
+    func showDirectTranslation(
+        text: String,
+        dismissPolicy: DirectTranslationDismissPolicy,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
         let settings = DirectTranslationQuickAccessSettings()
 
         switch settings.displayMode {
         case .floatingHUD:
-            showDirectTranslationHUD(text: text, dismissPolicy: dismissPolicy)
+            showDirectTranslationHUD(
+                text: text,
+                dismissPolicy: dismissPolicy,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            )
         case .mainWindow:
             openMainWindowWithText(text)
         }
     }
 
-    private func showDirectTranslationHUD(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
+    private func showDirectTranslationHUD(
+        text: String,
+        dismissPolicy: DirectTranslationDismissPolicy,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
         }
-        directTranslationController?.show(text: text, dismissPolicy: dismissPolicy) { [weak self] session in
+        directTranslationController?.show(
+            text: text,
+            dismissPolicy: dismissPolicy,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        ) { [weak self] session in
             self?.openMainWindowWithSession(session)
         }
     }

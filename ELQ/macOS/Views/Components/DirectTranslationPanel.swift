@@ -104,6 +104,8 @@ final class DirectTranslationController {
     func show(
         text: String,
         dismissPolicy: DirectTranslationDismissPolicy,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil,
         expandToMain: ((TranslationSession) -> Void)?
     ) {
         dismiss()
@@ -132,7 +134,11 @@ final class DirectTranslationController {
 
         setupDismissMonitors(presentationID: presentationID)
 
-        vm.translate(text: text)
+        vm.translate(
+            text: text,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        )
         startAutoDismissTimer(presentationID: presentationID)
     }
 
