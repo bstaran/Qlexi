@@ -33,6 +33,32 @@ final class TranslationPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.directSecondaryLanguage, "en")
         XCTAssertEqual(preferences.apiProviderSelection, .builtIn(.claude))
         XCTAssertEqual(preferences.apiProvider, .claude)
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .koreanEnglish)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "ko")
+    }
+
+    func testOCRPreferencesDefaultValues() {
+        let preferences = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .koreanEnglish)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "ko")
+    }
+
+    func testOCRPreferencesRoundTrip() {
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.ocrRecognitionPreset = .japanese
+        preferences.ocrTranslationTargetLanguage = "en"
+
+        let reread = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(reread.ocrRecognitionPreset, .japanese)
+        XCTAssertEqual(reread.ocrTranslationTargetLanguage, "en")
+    }
+
+    func testOCRPreferencesInvalidValuesFallBack() {
+        defaults.set("bogus", forKey: TranslationPreferences.Keys.ocrRecognitionPreset)
+        defaults.set("   ", forKey: TranslationPreferences.Keys.ocrTranslationTargetLanguage)
+        let preferences = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .koreanEnglish)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "ko")
     }
 
     func testSwapDirectLanguages() {
