@@ -312,7 +312,11 @@ internal actor OCRService {
 extension OCRService {
 
     /// 빠른 텍스트 인식 (결과 문자열만 반환)
-    internal func quickRecognize(from cgImage: CGImage) async throws -> String {
+    internal func quickRecognize(
+        from cgImage: CGImage,
+        languages: [OCRLanguage] = [.korean, .english]
+    ) async throws -> String {
+        setLanguages(languages)
         let result = try await recognizeText(from: cgImage)
         return result.fullText
     }

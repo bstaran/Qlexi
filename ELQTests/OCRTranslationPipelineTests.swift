@@ -80,6 +80,26 @@ final class OCRTranslationPipelineTests: XCTestCase {
         XCTAssertEqual(outcome, .invalidRect)
     }
 
+    func testRecognizeRegionAppliesRecognitionLanguages() async {
+        let capture = MockScreenRegionCapture(
+            hasPermission: true,
+            image: Self.makeTestImage(),
+            captureError: nil
+        )
+        let ocr = MockImageTextRecognizer(result: .success("こんにちは"))
+        let pipeline = OCRTranslationPipeline(capture: capture, ocr: ocr)
+
+        let outcome = await pipeline.recognizeRegion(
+            rect: CGRect(x: 0, y: 0, width: 10, height: 10),
+            displayID: 1,
+            languages: [.japanese, .english]
+        )
+
+        XCTAssertEqual(outcome, .recognized("こんにちは"))
+        let used = await ocr.lastLanguages
+        XCTAssertEqual(used, [.japanese, .english])
+    }
+
     private static func makeTestImage() -> CGImage {
         let context = CGContext(
             data: nil,
@@ -138,12 +158,14 @@ private actor MockScreenRegionCapture: ScreenRegionCapturing {
 
 private actor MockImageTextRecognizer: ImageTextRecognizing {
     private let result: Result<String, Error>
+    private(set) var lastLanguages: [OCRLanguage]?
 
     init(result: Result<String, Error>) {
         self.result = result
     }
 
-    func quickRecognize(from cgImage: CGImage) async throws -> String {
-        try result.get()
+    func quickRecognize(from cgImage: CGImage, languages: [OCRLanguage]) async throws -> String {
+        lastLanguages = languages
+        return try result.get()
     }
 }
