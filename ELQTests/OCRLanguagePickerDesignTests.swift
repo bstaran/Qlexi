@@ -12,12 +12,12 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
         let preferences = TranslationPreferences(defaults: defaults)
         preferences.ocrRecognitionPreset = .japanese
-        preferences.ocrTranslationTargetLanguage = "en"
+        preferences.ocrTranslationTargetLanguage = "ko"
 
         let session = OCRTranslationSessionLanguages.fromPreferences(preferences)
 
         XCTAssertEqual(session.recognitionPreset, .japanese)
-        XCTAssertEqual(session.targetLanguage, "en")
+        XCTAssertEqual(session.targetLanguage, "ko")
         XCTAssertEqual(session.visionLanguages, [.japanese, .english])
         XCTAssertEqual(session.sourceLanguage, "ja")
     }
@@ -68,21 +68,23 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     func testOCRResultForcesHUDWhenLanguagesAreExplicit() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        let successPath = try ocrRecognizedSuccessPath(in: source)
 
         // OCR must not silently drop languages via main-window mode.
-        // Either force HUD for OCR outcomes, or call HUD when languages are provided.
-        let forcesHUDForOCR =
-            source.contains("showDirectTranslationHUD")
-            || source.contains("floatingHUD")
-            || source.contains("forceHUD")
-            || (
-                source.contains("sourceLanguage: session.sourceLanguage")
-                && source.contains("targetLanguage: session.targetLanguage")
-            )
-
+        // Require BOTH a forced-HUD call and explicit session languages on the OCR success path.
         XCTAssertTrue(
-            forcesHUDForOCR,
-            "OCR success path must apply session languages (prefer HUD over main window drop)"
+            successPath.contains("showDirectTranslationHUD"),
+            "OCR success path must call showDirectTranslationHUD (force HUD)"
+        )
+        XCTAssertTrue(
+            successPath.contains("sourceLanguage: session.sourceLanguage")
+                || successPath.contains("sourceLanguage:session.sourceLanguage"),
+            "OCR success path must pass explicit sourceLanguage near the HUD call"
+        )
+        XCTAssertTrue(
+            successPath.contains("targetLanguage: session.targetLanguage")
+                || successPath.contains("targetLanguage:session.targetLanguage"),
+            "OCR success path must pass explicit targetLanguage near the HUD call"
         )
     }
 
@@ -167,5 +169,21 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
     private func sourceContents(at path: String) throws -> String {
         let url = projectRootURL.appending(path: path)
         return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// OCR `.recognized` arm only — avoids matching HUD/language tokens elsewhere in the file.
+    private func ocrRecognizedSuccessPath(in source: String) throws -> String {
+        guard let start = source.range(of: "case .recognized") else {
+            struct MissingPath: Error {}
+            XCTFail("OCR success path (case .recognized) missing in AppDelegate+Hotkey.swift")
+            throw MissingPath()
+        }
+        let searchStart = start.upperBound
+        guard let end = source.range(of: "case .", range: searchStart..<source.endIndex) else {
+            struct MissingPath: Error {}
+            XCTFail("Could not isolate OCR .recognized success path")
+            throw MissingPath()
+        }
+        return String(source[start.lowerBound..<end.lowerBound])
     }
 }

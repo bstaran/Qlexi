@@ -117,8 +117,8 @@ extension AppDelegate {
         )
         switch outcome {
         case .recognized(let text):
-            // OCR 세션 언어는 메인 창 경로에서 유실되므로 HUD로 강제한다.
-            // 선택 텍스트 Direct translation은 showDirectTranslation의 displayMode를 그대로 따른다.
+            // OCR은 세션 source/target을 반드시 전달해야 하므로 HUD로 강제한다.
+            // (메인 창 경로는 언어 인자를 유실한다. 선택 텍스트는 showDirectTranslation의 displayMode를 따른다.)
             showDirectTranslationHUD(
                 text: text,
                 dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
