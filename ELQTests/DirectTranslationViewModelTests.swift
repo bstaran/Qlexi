@@ -137,6 +137,23 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.translatedText, "")
     }
 
+    func testTranslateUsesExplicitLanguagesOverDirectPreferences() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.directPrimaryLanguage)
+        UserDefaults.standard.set("en", forKey: StorageKeys.directSecondaryLanguage)
+        await mockService.setTranslateResult("번역결과")
+
+        viewModel.translate(text: "Hello", sourceLanguage: "ja", targetLanguage: "ko")
+        await waitForTranslationToComplete(viewModel)
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "ja")
+        XCTAssertEqual(target, "ko")
+        XCTAssertEqual(viewModel.lastResolvedSourceLanguage, "ja")
+        XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
+    }
+
     // MARK: - Helpers
 
     private func waitForTranslationToComplete(_ viewModel: DirectTranslationViewModel, timeout: TimeInterval = 3.0) async {

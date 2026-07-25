@@ -25,7 +25,7 @@ protocol ScreenRegionCapturing: Actor {
 }
 
 protocol ImageTextRecognizing: Actor {
-    func quickRecognize(from cgImage: CGImage) async throws -> String
+    func quickRecognize(from cgImage: CGImage, languages: [OCRLanguage]) async throws -> String
 }
 
 // MARK: - Pipeline
@@ -45,7 +45,11 @@ actor OCRTranslationPipeline {
         self.ocr = ocr
     }
 
-    func recognizeRegion(rect: CGRect, displayID: CGDirectDisplayID) async -> OCRCaptureOutcome {
+    func recognizeRegion(
+        rect: CGRect,
+        displayID: CGDirectDisplayID,
+        languages: [OCRLanguage] = [.korean, .english]
+    ) async -> OCRCaptureOutcome {
         do {
             let hasPermission = await capture.checkPermission()
             if !hasPermission {
@@ -53,7 +57,7 @@ actor OCRTranslationPipeline {
             }
 
             let cgImage = try await capture.captureRegion(rect, displayID: displayID)
-            let recognizedText = try await ocr.quickRecognize(from: cgImage)
+            let recognizedText = try await ocr.quickRecognize(from: cgImage, languages: languages)
             let trimmed = recognizedText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
                 return .ignoredEmptyOrNoText

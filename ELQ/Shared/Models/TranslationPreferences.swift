@@ -14,6 +14,8 @@ struct TranslationPreferences {
         static let directPrimaryLanguage = "directPrimaryLanguage"
         static let directSecondaryLanguage = "directSecondaryLanguage"
         static let apiProvider = "apiProvider"
+        static let ocrRecognitionPreset = "ocrRecognitionPreset"
+        static let ocrTranslationTargetLanguage = "ocrTranslationTargetLanguage"
     }
 
     private let defaults: UserDefaults
@@ -65,6 +67,16 @@ struct TranslationPreferences {
             return .claude
         }
         nonmutating set { apiProviderSelection = .builtIn(newValue) }
+    }
+
+    var ocrRecognitionPreset: OCRRecognitionPreset {
+        get { OCRRecognitionPreset.parse(defaults.string(forKey: Keys.ocrRecognitionPreset)) }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Keys.ocrRecognitionPreset) }
+    }
+
+    var ocrTranslationTargetLanguage: String {
+        get { nonEmptyString(for: Keys.ocrTranslationTargetLanguage) ?? "ko" }
+        nonmutating set { defaults.set(newValue, forKey: Keys.ocrTranslationTargetLanguage) }
     }
 
     func swapDirectLanguages() {

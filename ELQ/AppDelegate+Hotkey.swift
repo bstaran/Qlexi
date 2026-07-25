@@ -66,7 +66,21 @@ extension AppDelegate {
     }
 
     func captureScreenForOCR() {
-        // 메인 윈도우 열지 않고 바로 캡처 시작
+        if ocrLanguagePickerController == nil {
+            ocrLanguagePickerController = OCRLanguagePickerController()
+        }
+
+        let initial = OCRTranslationSessionLanguages.fromPreferences()
+        ocrLanguagePickerController?.present(
+            initial: initial,
+            onContinue: { [weak self] session in
+                self?.startScreenCaptureForOCR(session: session)
+            },
+            onCancel: nil
+        )
+    }
+
+    private func startScreenCaptureForOCR(session: OCRTranslationSessionLanguages) {
         let controller = ScreenCaptureController()
         captureController = controller
 
@@ -81,17 +95,36 @@ extension AppDelegate {
 
             // OCR 처리
             Task { @MainActor in
-                await self.performOCRAndShowResult(rect: result.rect, displayID: result.displayID)
+                await self.performOCRAndShowResult(
+                    rect: result.rect,
+                    displayID: result.displayID,
+                    session: session
+                )
             }
         }
     }
 
     @MainActor
-    func performOCRAndShowResult(rect: CGRect, displayID: CGDirectDisplayID) async {
-        let outcome = await OCRTranslationPipeline.shared.recognizeRegion(rect: rect, displayID: displayID)
+    func performOCRAndShowResult(
+        rect: CGRect,
+        displayID: CGDirectDisplayID,
+        session: OCRTranslationSessionLanguages
+    ) async {
+        let outcome = await OCRTranslationPipeline.shared.recognizeRegion(
+            rect: rect,
+            displayID: displayID,
+            languages: session.visionLanguages
+        )
         switch outcome {
         case .recognized(let text):
-            showDirectTranslation(text: text)
+            // OCR은 세션 source/target을 반드시 전달해야 하므로 HUD로 강제한다.
+            // (메인 창 경로는 언어 인자를 유실한다. 선택 텍스트는 showDirectTranslation의 displayMode를 따른다.)
+            showDirectTranslationHUD(
+                text: text,
+                dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
+                sourceLanguage: session.sourceLanguage,
+                targetLanguage: session.targetLanguage
+            )
         case .ignoredEmptyOrNoText:
             return
         case .permissionDenied:
@@ -116,26 +149,55 @@ extension AppDelegate {
 
     // MARK: - Direct Translation HUD
 
-    func showDirectTranslation(text: String) {
-        showDirectTranslation(text: text, dismissPolicy: .settings(DirectTranslationQuickAccessSettings()))
+    func showDirectTranslation(
+        text: String,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
+        showDirectTranslation(
+            text: text,
+            dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        )
     }
 
-    func showDirectTranslation(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
+    func showDirectTranslation(
+        text: String,
+        dismissPolicy: DirectTranslationDismissPolicy,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
         let settings = DirectTranslationQuickAccessSettings()
 
         switch settings.displayMode {
         case .floatingHUD:
-            showDirectTranslationHUD(text: text, dismissPolicy: dismissPolicy)
+            showDirectTranslationHUD(
+                text: text,
+                dismissPolicy: dismissPolicy,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            )
         case .mainWindow:
             openMainWindowWithText(text)
         }
     }
 
-    private func showDirectTranslationHUD(text: String, dismissPolicy: DirectTranslationDismissPolicy) {
+    func showDirectTranslationHUD(
+        text: String,
+        dismissPolicy: DirectTranslationDismissPolicy,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil
+    ) {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
         }
-        directTranslationController?.show(text: text, dismissPolicy: dismissPolicy) { [weak self] session in
+        directTranslationController?.show(
+            text: text,
+            dismissPolicy: dismissPolicy,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        ) { [weak self] session in
             self?.openMainWindowWithSession(session)
         }
     }

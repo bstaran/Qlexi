@@ -15,6 +15,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var mainWindow: NSWindow? { mainWindowHost.window }
     var captureController: ScreenCaptureController?
     var directTranslationController: DirectTranslationController?
+    var ocrLanguagePickerController: OCRLanguagePickerController?
     private var sidebarToggleButton: NSButton?
     private var settingsObservers: [NSObjectProtocol] = []
     private var isHandlingSettingsChange = false

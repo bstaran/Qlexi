@@ -27,7 +27,7 @@ final class MainNavigationSelectionTests: XCTestCase {
         let onAppear = try sourceSlice(
             parent,
             from: ".onAppear {",
-            to: ".onChange(of: coordinator.pendingTranslateText)"
+            to: ".onChange(of: coordinator.pendingTranslationRevision)"
         )
         let vocabularyBody = try sourceSlice(
             vocabulary,
