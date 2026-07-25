@@ -20,7 +20,10 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
         )
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(configuration.apiKey)", forHTTPHeaderField: "Authorization")
+        let trimmedKey = configuration.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedKey.isEmpty == false {
+            request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
+        }
 
         let chatMessages = messages.map { message in
             ["role": message.role.rawValue, "content": message.content]

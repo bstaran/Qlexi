@@ -52,12 +52,19 @@ struct TranslationPreferences {
         nonmutating set { defaults.set(newValue, forKey: Keys.directSecondaryLanguage) }
     }
 
+    var apiProviderSelection: AIProviderSelection {
+        get { AIProviderSelection.parse(defaults.string(forKey: Keys.apiProvider)) }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Keys.apiProvider) }
+    }
+
     var apiProvider: AIProvider {
         get {
-            let raw = defaults.string(forKey: Keys.apiProvider) ?? AIProvider.claude.rawValue
-            return AIProvider(rawValue: raw) ?? .claude
+            if case .builtIn(let provider) = apiProviderSelection {
+                return provider
+            }
+            return .claude
         }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: Keys.apiProvider) }
+        nonmutating set { apiProviderSelection = .builtIn(newValue) }
     }
 
     func swapDirectLanguages() {

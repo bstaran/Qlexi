@@ -45,6 +45,24 @@ final class AIProviderConnectionCheckerTests: XCTestCase {
         }
     }
 
+    func testConnectAllowsEmptyAPIKeyForOpenAIWhenCustomBaseURLProvided() async throws {
+        let fetcher = MockProviderModelFetcher(result: .success(["gpt-4o"]))
+        let checker = AIProviderConnectionChecker(modelFetcher: fetcher)
+
+        let result = try await checker.connect(
+            provider: .openai,
+            apiKey: "   ",
+            customBaseURL: URL(string: "https://example.com/v1")
+        )
+
+        XCTAssertEqual(result.provider, .openai)
+        XCTAssertEqual(result.modelCount, 1)
+        let invocation = await fetcher.firstInvocation()
+        XCTAssertEqual(invocation?.provider, .openai)
+        XCTAssertEqual(invocation?.apiKey, "")
+        XCTAssertEqual(invocation?.customBaseURL, URL(string: "https://example.com/v1"))
+    }
+
     func testConnectAllowsOllamaWithoutAPIKey() async throws {
         let fetcher = MockProviderModelFetcher(result: .success(["llama3.2"]))
         let checker = AIProviderConnectionChecker(modelFetcher: fetcher)

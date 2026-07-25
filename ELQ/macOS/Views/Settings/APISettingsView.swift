@@ -18,20 +18,39 @@ internal struct APISettingsView: View {
     @State private var settingsRefreshToken = 0
     @State private var connectionState = ProviderConnectionViewState.idle
     @State private var connectionMessage: String?
+    @State private var connectionTask: Task<Void, Never>?
+    @State private var connectingCustomProviderID: UUID?
+    @State private var customProviders: [CustomOpenAIProvider] = []
+    @State private var isPresentingAddCustomProvider = false
 
     // MARK: - Computed Properties
 
-    private var currentProvider: AIProvider {
-        let provider = AIProvider(rawValue: apiProviderRaw) ?? .claude
-        guard AIProvider.settingsSelectableProviders.contains(provider) else {
-            return .claude
+    private var currentSelection: AIProviderSelection {
+        AIProviderSelection(rawValue: apiProviderRaw) ?? .builtIn(.claude)
+    }
+
+    private var currentProvider: AIProvider? {
+        guard case .builtIn(let provider) = currentSelection else {
+            return nil
         }
         return provider
     }
 
+    private var currentCustomProvider: CustomOpenAIProvider? {
+        guard case .custom(let id) = currentSelection else {
+            return nil
+        }
+        return customProviders.first { $0.id == id }
+    }
+
     private var isConnected: Bool {
         _ = settingsRefreshToken
-        return ProviderSettingsStore.isConnected(for: currentProvider)
+        switch currentSelection {
+        case .builtIn(let provider):
+            return ProviderSettingsStore.isConnected(for: provider)
+        case .custom(let id):
+            return CustomOpenAIProviderStore.isConnected(id: id)
+        }
     }
 
     private var statusTitle: String {
@@ -101,25 +120,62 @@ internal struct APISettingsView: View {
                         ForEach(AIProvider.settingsSelectableProviders) { provider in
                             Text(provider.displayName).tag(provider.rawValue)
                         }
+
+                        if customProviders.isEmpty == false {
+                            Divider()
+
+                            ForEach(customProviders) { provider in
+                                Text(provider.name)
+                                    .tag(AIProviderSelection.custom(provider.id).rawValue)
+                            }
+                        }
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .fixedSize()
                 }
+
+                Button("Add Custom Provider") {
+                    isPresentingAddCustomProvider = true
+                }
             }
 
-            Section("\(currentProvider.displayName) Configuration") {
-                ProviderSettingsFields(
-                    provider: currentProvider,
-                    isActive: true,
-                    onSettingsChanged: {
-                        settingsRefreshToken += 1
-                    },
-                    onConnectionStateChanged: { state, message in
-                        connectionState = state
-                        connectionMessage = message
-                    }
-                )
+            Section("\(currentSelection.displayName()) Configuration") {
+                if let provider = currentProvider {
+                    ProviderSettingsFields(
+                        provider: provider,
+                        isActive: true,
+                        onSettingsChanged: {
+                            settingsRefreshToken += 1
+                        },
+                        onConnectionStateChanged: { state, message in
+                            connectionState = state
+                            connectionMessage = message
+                        }
+                    )
+                } else if let provider = currentCustomProvider {
+                    CustomProviderSettingsFields(
+                        provider: provider,
+                        onSettingsChanged: {
+                            reloadCustoms()
+                            settingsRefreshToken += 1
+                        },
+                        onConnectionStateChanged: { state, message in
+                            connectionState = state
+                            connectionMessage = message
+                        },
+                        onProviderDeletionStarted: { id in
+                            cancelConnection(for: id)
+                        },
+                        onProviderDeleted: { id in
+                            if apiProviderRaw == AIProviderSelection.custom(id).rawValue {
+                                apiProviderRaw = AIProvider.claude.rawValue
+                            }
+                            reloadCustoms()
+                            settingsRefreshToken += 1
+                        }
+                    )
+                }
             }
 
             Section("Sync") {
@@ -144,25 +200,40 @@ internal struct APISettingsView: View {
             value: apiProviderRaw
         )
         .onAppear {
+            reloadCustoms()
             ensureSelectableProvider()
         }
         .onChange(of: apiProviderRaw) { _, _ in
+            cancelConnection()
             ensureSelectableProvider()
             connectionState = .idle
             connectionMessage = nil
+        }
+        .onDisappear {
+            cancelConnection()
+        }
+        .sheet(isPresented: $isPresentingAddCustomProvider) {
+            AddCustomProviderSheet(
+                selectedProviderRaw: $apiProviderRaw,
+                onProviderAdded: { provider, apiKey in
+                    reloadCustoms()
+                    settingsRefreshToken += 1
+                    connectCustomProvider(provider, apiKey: apiKey)
+                }
+            )
         }
     }
 
     private var statusStrip: some View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {
-            Image(systemName: providerIcon(for: currentProvider))
+            Image(systemName: providerIcon(for: currentSelection))
                 .font(.title2)
                 .foregroundStyle(theme.brandPrimary)
                 .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: AppSpacing.small) {
-                    Text(currentProvider.displayName)
+                    Text(currentSelection.displayName())
                         .font(AppTypography.control)
 
                     statusBadge
@@ -205,21 +276,100 @@ internal struct APISettingsView: View {
 
     // MARK: - Private Methods
 
-    private func providerIcon(for provider: AIProvider) -> String {
-        [
-            .claude: "brain.head.profile",
-            .openai: "cpu",
-            .gemini: "sparkles",
-            .ollama: "server.rack"
-        ][provider] ?? "gearshape"
+    private func providerIcon(for selection: AIProviderSelection) -> String {
+        switch selection {
+        case .builtIn(let provider):
+            return [
+                .claude: "brain.head.profile",
+                .openai: "cpu",
+                .gemini: "sparkles",
+                .ollama: "server.rack"
+            ][provider] ?? "gearshape"
+        case .custom:
+            return "server.rack"
+        }
     }
 
     private func ensureSelectableProvider() {
-        guard let provider = AIProvider(rawValue: apiProviderRaw),
-              AIProvider.settingsSelectableProviders.contains(provider) else {
+        switch AIProviderSelection(rawValue: apiProviderRaw) {
+        case .builtIn(let provider)
+            where AIProvider.settingsSelectableProviders.contains(provider):
+            return
+        case .custom(let id)
+            where CustomOpenAIProviderStore.provider(id: id) != nil:
+            return
+        default:
             apiProviderRaw = AIProvider.claude.rawValue
+        }
+    }
+
+    private func reloadCustoms() {
+        customProviders = CustomOpenAIProviderStore.all()
+    }
+
+    private func connectCustomProvider(_ provider: CustomOpenAIProvider, apiKey: String) {
+        guard let parsedBaseURL = CustomOpenAIProviderStore.validateBaseURL(provider.baseURL) else {
             return
         }
+
+        cancelConnection()
+
+        let providerID = provider.id
+        let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        connectingCustomProviderID = providerID
+
+        connectionTask = Task {
+            await Task.yield()
+            guard Task.isCancelled == false,
+                  CustomOpenAIProviderStore.provider(id: providerID) != nil,
+                  apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                return
+            }
+
+            connectionState = .checking
+            connectionMessage = "Saving settings and checking connection..."
+
+            let checker = AIProviderConnectionChecker()
+
+            do {
+                let result = try await checker.connect(
+                    provider: .openai,
+                    apiKey: trimmedAPIKey,
+                    customBaseURL: parsedBaseURL
+                )
+                guard Task.isCancelled == false else { return }
+                guard CustomOpenAIProviderStore.provider(id: providerID) != nil,
+                      apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                    return
+                }
+
+                CustomOpenAIProviderStore.setConnected(true, id: providerID)
+                connectionState = .connected
+                connectionMessage = result.message
+                settingsRefreshToken += 1
+            } catch {
+                guard Task.isCancelled == false else { return }
+                guard CustomOpenAIProviderStore.provider(id: providerID) != nil,
+                      apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                    return
+                }
+
+                CustomOpenAIProviderStore.setConnected(false, id: providerID)
+                connectionState = .failed
+                connectionMessage = error.localizedDescription
+                settingsRefreshToken += 1
+            }
+        }
+    }
+
+    private func cancelConnection(for providerID: UUID? = nil) {
+        guard providerID == nil || connectingCustomProviderID == providerID else {
+            return
+        }
+
+        connectionTask?.cancel()
+        connectionTask = nil
+        connectingCustomProviderID = nil
     }
 }
 

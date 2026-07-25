@@ -151,6 +151,46 @@ final class ModelListServiceTests: XCTestCase {
         )
     }
 
+    func testFetchModelsOpenAIUsesCustomBaseURLAndAllowsEmptyAPIKey() async throws {
+        let session = makeSession()
+        let service = ModelListService(urlSession: session)
+        let base = URL(string: "https://openrouter.ai/api/v1")!
+
+        HTTPTestURLProtocol.registerHandler { request in
+            XCTAssertEqual(request.url, base.appendingPathComponent("models"))
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+            let body = Data(#"{"data":[{"id":"openai/gpt-4o"}]}"#.utf8)
+            return (self.makeResponse(url: request.url!, statusCode: 200), body)
+        }
+
+        let models = try await service.fetchModels(
+            provider: .openai,
+            apiKey: "",
+            customBaseURL: base
+        )
+        XCTAssertEqual(models, ["openai/gpt-4o"])
+    }
+
+    func testFetchModelsOpenAIOfficialURLStillRequiresAPIKey() async {
+        let service = ModelListService()
+
+        do {
+            _ = try await service.fetchModels(
+                provider: .openai,
+                apiKey: "",
+                customBaseURL: nil
+            )
+            XCTFail("missingAPIKey 에러가 발생해야 합니다.")
+        } catch let error as ModelListServiceError {
+            guard case .missingAPIKey(let provider) = error else {
+                return XCTFail("예상하지 못한 에러: \(error)")
+            }
+            XCTAssertEqual(provider, .openai)
+        } catch {
+            XCTFail("예상하지 못한 에러 타입: \(error)")
+        }
+    }
+
     func testFetchModelsCloudProviderMissingAPIKeyThrows() async {
         let service = ModelListService()
 

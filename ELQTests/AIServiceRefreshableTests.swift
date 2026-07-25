@@ -6,8 +6,10 @@ final class AIServiceRefreshableTests: XCTestCase {
     private var providerKey: String!
     private var defaultsBackup: [String: Any?] = [:]
     private var keychainBackup: [String: String?] = [:]
+    private var customKeychainKeysToCleanup: [String] = []
 
     private let providers: [AIProvider] = [.claude, .openai, .gemini, .ollama]
+    private let customProvidersKey = "customOpenAIProviders.v1"
 
     override func setUp() {
         super.setUp()
@@ -21,9 +23,11 @@ final class AIServiceRefreshableTests: XCTestCase {
         restoreDefaults()
         restoreKeychain()
 
+        cleanupCustomKeychain()
         providerKey = nil
         defaultsBackup.removeAll()
         keychainBackup.removeAll()
+        customKeychainKeysToCleanup.removeAll()
 
         super.tearDown()
     }
@@ -71,6 +75,69 @@ final class AIServiceRefreshableTests: XCTestCase {
         XCTAssertEqual(provider, .openai)
     }
 
+    func testCreateAIServiceReturnsNilWhenCustomProviderNotFound() {
+        let id = UUID()
+        UserDefaults.standard.set("custom:\(id.uuidString.lowercased())", forKey: providerKey)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNil(service)
+    }
+
+    func testCreateAIServiceReturnsNilWhenCustomProviderBaseURLInvalid() throws {
+        let id = UUID()
+        let provider = CustomOpenAIProvider(
+            id: id,
+            name: "Bad Provider",
+            baseURL: "notaurl",
+            modelName: "gpt-4o-mini",
+            createdAt: Date(timeIntervalSince1970: 0),
+            updatedAt: Date(timeIntervalSince1970: 0)
+        )
+        let data = try JSONEncoder().encode([provider])
+        UserDefaults.standard.set(data, forKey: customProvidersKey)
+        UserDefaults.standard.set("custom:\(id.uuidString.lowercased())", forKey: providerKey)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNil(service)
+    }
+
+    func testCreateAIServiceAllowsEmptyAPIKeyForCustomProvider() async throws {
+        let id = UUID()
+        let provider = CustomOpenAIProvider(
+            id: id,
+            name: "Test Provider",
+            baseURL: "https://example.com/v1",
+            modelName: "gpt-4o-mini",
+            createdAt: Date(),
+            updatedAt: Date()
+        )
+        try CustomOpenAIProviderStore.upsert(provider, defaults: .standard)
+        _ = CustomOpenAIProviderStore.setApiKey("", for: id, keychain: KeychainManager.shared)
+        customKeychainKeysToCleanup.append("apiKey.custom.\(id.uuidString)")
+
+        UserDefaults.standard.set("custom:\(id.uuidString.lowercased())", forKey: providerKey)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNotNil(service)
+        let serviceProvider = await service?.provider
+        XCTAssertEqual(serviceProvider, .openai)
+    }
+
+    func testCreateAIServiceAllowsEmptyAPIKeyForOpenAIWhenCustomBaseURLSet() async {
+        UserDefaults.standard.set(AIProvider.openai.rawValue, forKey: providerKey)
+        ProviderSettingsStore.setApiKey("", for: .openai, defaults: .standard)
+        ProviderSettingsStore.setCustomBaseURL("https://example.com/v1", for: .openai, defaults: .standard)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNotNil(service)
+        let provider = await service?.provider
+        XCTAssertEqual(provider, .openai)
+    }
+
     // MARK: - State Backup Helpers
 
     private func backupCurrentState() {
@@ -79,6 +146,7 @@ final class AIServiceRefreshableTests: XCTestCase {
             "apiKey",
             "modelName",
             "customBaseURL",
+            customProvidersKey,
             "providerSettingsMigration.v1"
         ]
 
@@ -127,6 +195,12 @@ final class AIServiceRefreshableTests: XCTestCase {
             } else {
                 try? KeychainManager.shared.delete(for: key)
             }
+        }
+    }
+
+    private func cleanupCustomKeychain() {
+        for key in customKeychainKeysToCleanup {
+            try? KeychainManager.shared.delete(for: key)
         }
     }
 }

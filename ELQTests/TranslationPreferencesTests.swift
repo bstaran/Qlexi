@@ -31,6 +31,7 @@ final class TranslationPreferencesTests: XCTestCase {
         XCTAssertTrue(preferences.enableStreaming)
         XCTAssertEqual(preferences.directPrimaryLanguage, "ko")
         XCTAssertEqual(preferences.directSecondaryLanguage, "en")
+        XCTAssertEqual(preferences.apiProviderSelection, .builtIn(.claude))
         XCTAssertEqual(preferences.apiProvider, .claude)
     }
 
@@ -50,5 +51,28 @@ final class TranslationPreferencesTests: XCTestCase {
         let preferences = TranslationPreferences(defaults: defaults)
 
         XCTAssertEqual(preferences.sourceLanguage, "auto")
+    }
+
+    func testApiProviderSelectionPersistsCustomID() {
+        let id = UUID()
+        let preferences = TranslationPreferences(defaults: defaults)
+
+        preferences.apiProviderSelection = .custom(id)
+
+        XCTAssertEqual(
+            defaults.string(forKey: TranslationPreferences.Keys.apiProvider),
+            "custom:\(id.uuidString.lowercased())"
+        )
+        let reread = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(reread.apiProviderSelection, .custom(id))
+    }
+
+    func testApiProviderSetterStoresBuiltInSelection() {
+        let preferences = TranslationPreferences(defaults: defaults)
+
+        preferences.apiProvider = .openai
+
+        XCTAssertEqual(preferences.apiProviderSelection, .builtIn(.openai))
+        XCTAssertEqual(defaults.string(forKey: TranslationPreferences.Keys.apiProvider), AIProvider.openai.rawValue)
     }
 }

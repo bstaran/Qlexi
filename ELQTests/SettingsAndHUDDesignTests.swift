@@ -515,6 +515,100 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("openSettings()"))
     }
 
+    func testCustomProviderSettingsAllowNameEditsAndSaveThem() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/CustomProviderSettingsFields.swift"
+        )
+        let loadSettings = try sourceSlice(
+            source,
+            from: "private func loadSettings()",
+            to: "private func saveAndCheckConnection()"
+        )
+        let saveCurrentSettings = try sourceSlice(
+            source,
+            from: "private func saveCurrentSettings()",
+            to: "private func connectCurrentProvider()"
+        )
+
+        XCTAssertTrue(source.contains("@State private var name = \"\""))
+        XCTAssertTrue(source.contains("title: \"Name\""))
+        XCTAssertTrue(source.contains("TextField(\"My Provider\", text: $name)"))
+        XCTAssertTrue(loadSettings.contains("name = provider.name"))
+        XCTAssertTrue(saveCurrentSettings.contains("updatedProvider.name = name"))
+        XCTAssertTrue(saveCurrentSettings.contains("CustomOpenAIProviderStore.upsert(updatedProvider)"))
+    }
+
+    func testCustomProviderSettingsReloadOnlyWhenProviderIdentityChanges() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/CustomProviderSettingsFields.swift"
+        )
+
+        XCTAssertTrue(source.contains(".onChange(of: provider.id)"))
+        XCTAssertFalse(source.contains(".onChange(of: provider)"))
+    }
+
+    func testCustomProviderSettingsChangeReloadsPickerEntries() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        )
+        let settingsChanged = try sourceSlice(
+            source,
+            from: "CustomProviderSettingsFields(",
+            to: "onConnectionStateChanged:"
+        )
+        let providerAdded = try sourceSlice(
+            source,
+            from: "onProviderAdded: { provider, apiKey in",
+            to: "connectCustomProvider(provider, apiKey: apiKey)"
+        )
+        let providerDeleted = try sourceSlice(
+            source,
+            from: "onProviderDeleted: { id in",
+            to: "settingsRefreshToken += 1"
+        )
+
+        XCTAssertTrue(settingsChanged.contains("reloadCustoms()"))
+        XCTAssertTrue(settingsChanged.contains("settingsRefreshToken += 1"))
+        XCTAssertTrue(providerAdded.contains("reloadCustoms()"))
+        XCTAssertTrue(providerDeleted.contains("reloadCustoms()"))
+    }
+
+    func testAddedCustomProviderConnectionIsParentOwnedAndCancelledWhenInvalidated() throws {
+        let settingsSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/APISettingsView.swift"
+        )
+        let addSheetSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/AddCustomProviderSheet.swift"
+        )
+        let selectionChange = try sourceSlice(
+            settingsSource,
+            from: ".onChange(of: apiProviderRaw)",
+            to: ".sheet(isPresented:"
+        )
+        let deletionStarted = try sourceSlice(
+            settingsSource,
+            from: "onProviderDeletionStarted: { id in",
+            to: "}"
+        )
+        let connect = try sourceSlice(
+            settingsSource,
+            from: "private func connectCustomProvider(",
+            to: "private func cancelConnection("
+        )
+
+        XCTAssertTrue(settingsSource.contains("@State private var connectionTask: Task<Void, Never>?"))
+        XCTAssertTrue(selectionChange.contains("cancelConnection()"))
+        XCTAssertTrue(settingsSource.contains("connectionTask?.cancel()"))
+        XCTAssertTrue(settingsSource.contains(".onDisappear {"))
+        XCTAssertTrue(deletionStarted.contains("cancelConnection(for: id)"))
+        XCTAssertTrue(addSheetSource.contains("onProviderAdded: (CustomOpenAIProvider, String) -> Void"))
+        XCTAssertFalse(addSheetSource.contains("Task {"))
+        XCTAssertTrue(connect.contains("await Task.yield()"))
+        XCTAssertTrue(connect.contains("guard Task.isCancelled == false else { return }"))
+        XCTAssertTrue(connect.contains("CustomOpenAIProviderStore.provider(id: providerID) != nil"))
+        XCTAssertTrue(connect.contains("apiProviderRaw == AIProviderSelection.custom(providerID).rawValue"))
+    }
+
     // MARK: - Helpers
 
     private var projectRootURL: URL {

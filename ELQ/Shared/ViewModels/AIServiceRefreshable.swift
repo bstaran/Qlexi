@@ -21,36 +21,65 @@ enum AIServiceHelper {
         preferences: TranslationPreferences = TranslationPreferences(),
         providerKey: String? = nil
     ) -> (any AIService)? {
-        let provider: AIProvider
+        let selection: AIProviderSelection
         if let providerKey {
-            let providerString = UserDefaults.standard.string(forKey: providerKey) ?? AIProvider.claude.rawValue
-            provider = AIProvider(rawValue: providerString) ?? .claude
+            let raw = UserDefaults.standard.string(forKey: providerKey)
+            selection = AIProviderSelection.parse(raw)
         } else {
-            provider = preferences.apiProvider
-        }
-        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
-        let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
-        let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let rawModelName = ProviderSettingsStore.modelName(for: provider)
-        let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
-
-        let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
-        let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
-
-        if provider != .ollama && apiKey.isEmpty {
-            return nil
+            selection = preferences.apiProviderSelection
         }
 
-        let configuration = AIServiceConfiguration(
-            apiKey: apiKey,
-            provider: provider,
-            model: modelName,
-            customBaseURL: customBaseURL
-        )
-        return AIServiceFactory.create(configuration: configuration)
+        switch selection {
+        case .builtIn(let provider):
+            ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
+            let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
+            let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let rawModelName = ProviderSettingsStore.modelName(for: provider)
+            let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
+
+            let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+            let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
+
+            let requiresAPIKey = provider != .ollama
+                && !(provider == .openai && customBaseURL != nil)
+            if requiresAPIKey && apiKey.isEmpty {
+                return nil
+            }
+
+            let configuration = AIServiceConfiguration(
+                apiKey: apiKey,
+                provider: provider,
+                model: modelName,
+                customBaseURL: customBaseURL
+            )
+            return AIServiceFactory.create(configuration: configuration)
+
+        case .custom(let id):
+            guard let custom = CustomOpenAIProviderStore.provider(id: id) else {
+                return nil
+            }
+            guard let baseURL = CustomOpenAIProviderStore.validateBaseURL(custom.baseURL) else {
+                return nil
+            }
+
+            let apiKey = CustomOpenAIProviderStore.apiKey(for: id)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let modelName = custom.modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !modelName.isEmpty else {
+                return nil
+            }
+
+            let configuration = AIServiceConfiguration(
+                apiKey: apiKey,
+                provider: .openai,
+                model: modelName,
+                customBaseURL: baseURL
+            )
+            return AIServiceFactory.create(configuration: configuration)
+        }
     }
 
     // MARK: - Private Methods

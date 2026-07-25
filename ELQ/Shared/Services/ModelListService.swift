@@ -54,7 +54,7 @@ actor ModelListService {
 
         switch provider {
         case .openai:
-            return try await openAIModels(apiKey: trimmedAPIKey)
+            return try await openAIModels(apiKey: trimmedAPIKey, customBaseURL: customBaseURL)
         case .claude:
             return try await anthropicModels(apiKey: trimmedAPIKey)
         case .gemini:
@@ -66,16 +66,31 @@ actor ModelListService {
 
     // MARK: - Provider-Specific Fetchers
 
-    private func openAIModels(apiKey: String) async throws -> [String] {
-        guard !apiKey.isEmpty else {
-            throw ModelListServiceError.missingAPIKey(provider: .openai)
+    private func openAIModels(apiKey: String, customBaseURL: URL?) async throws -> [String] {
+        let baseURL: URL
+        if let customBaseURL {
+            baseURL = customBaseURL
+        } else {
+            guard !apiKey.isEmpty else {
+                throw ModelListServiceError.missingAPIKey(provider: .openai)
+            }
+            guard let url = URL(string: "https://api.openai.com/v1") else {
+                throw ModelListServiceError.invalidBaseURL
+            }
+            baseURL = url
         }
-        guard let url = URL(string: "https://api.openai.com/v1/models") else {
+
+        if let scheme = baseURL.scheme?.lowercased(),
+           ["http", "https"].contains(scheme) == false {
             throw ModelListServiceError.invalidBaseURL
         }
+
+        let url = baseURL.appendingPathComponent("models")
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        if apiKey.isEmpty == false {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
         let data = try await perform(request)
         let response = try JSONDecoder().decode(OpenAIModelListResponse.self, from: data)
         return response.data.map { $0.id }

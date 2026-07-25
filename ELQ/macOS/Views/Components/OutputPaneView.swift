@@ -92,7 +92,7 @@ struct OutputPaneView: View {
     }
 
     private var aiProviderDisplayName: String {
-        TranslationPreferences().apiProvider.displayName
+        TranslationPreferences().apiProviderSelection.displayName()
     }
 
     // MARK: - Actions

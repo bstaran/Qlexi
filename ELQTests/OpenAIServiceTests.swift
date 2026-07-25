@@ -171,6 +171,25 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertEqual(captured?.httpMethod, "POST")
     }
 
+    func testOmitsAuthorizationHeaderWhenAPIKeyEmpty() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "ok")
+        let session = makeCapturingSession()
+
+        let customBaseURL = URL(string: "https://local.test/v1")!
+        let config = AIServiceConfiguration(
+            apiKey: "",
+            provider: .openai,
+            model: "local-model",
+            customBaseURL: customBaseURL
+        )
+        let service = OpenAIService(configuration: config, session: session)
+        _ = try await service.chat(messages: [Message(role: .user, content: "hi")])
+
+        let captured = RequestCapturingProtocol.capturedRequest
+        XCTAssertNotNil(captured)
+        XCTAssertNil(captured?.value(forHTTPHeaderField: "Authorization"))
+    }
+
     func testDecodingError() async throws {
         let invalidJSON = "{\"invalid\": true}".data(using: .utf8)!
         MockURLProtocol.registerSuccess(data: invalidJSON, for: endpointURL)

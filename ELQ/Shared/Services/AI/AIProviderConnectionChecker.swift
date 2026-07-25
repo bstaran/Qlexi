@@ -52,7 +52,8 @@ actor AIProviderConnectionChecker {
 
     func connect(provider: AIProvider, apiKey: String, customBaseURL: URL?) async throws -> AIProviderConnectionResult {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if Self.providersRequiringAPIKey.contains(provider) && trimmedAPIKey.isEmpty {
+        let shouldAllowEmptyKeyForOpenAI = provider == .openai && customBaseURL != nil
+        if Self.providersRequiringAPIKey.contains(provider) && trimmedAPIKey.isEmpty && !shouldAllowEmptyKeyForOpenAI {
             throw AIProviderConnectionError.missingAPIKey(provider: provider)
         }
 
