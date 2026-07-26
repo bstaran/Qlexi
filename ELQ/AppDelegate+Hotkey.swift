@@ -123,7 +123,8 @@ extension AppDelegate {
                 text: text,
                 dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
                 sourceLanguage: session.sourceLanguage,
-                targetLanguage: session.targetLanguage
+                targetLanguage: session.targetLanguage,
+                purpose: .ocrTranslation
             )
         case .ignoredEmptyOrNoText:
             return
@@ -187,7 +188,8 @@ extension AppDelegate {
         text: String,
         dismissPolicy: DirectTranslationDismissPolicy,
         sourceLanguage: String? = nil,
-        targetLanguage: String? = nil
+        targetLanguage: String? = nil,
+        purpose: AIUsagePurpose = .generalTranslation
     ) {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
@@ -196,7 +198,8 @@ extension AppDelegate {
             text: text,
             dismissPolicy: dismissPolicy,
             sourceLanguage: sourceLanguage,
-            targetLanguage: targetLanguage
+            targetLanguage: targetLanguage,
+            purpose: purpose
         ) { [weak self] session in
             self?.openMainWindowWithSession(session)
         }

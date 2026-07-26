@@ -42,6 +42,14 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
     }
 
+    func testDirectTranslationControllerAcceptsAIUsagePurpose() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
+        )
+        XCTAssertTrue(source.contains("purpose: AIUsagePurpose"))
+        XCTAssertTrue(source.contains("DirectTranslationViewModel(purpose: purpose)"))
+    }
+
     func testPerformOCRAndShowResultPassesSessionLanguages() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
 
@@ -85,6 +93,11 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             successPath.contains("targetLanguage: session.targetLanguage")
                 || successPath.contains("targetLanguage:session.targetLanguage"),
             "OCR success path must pass explicit targetLanguage near the HUD call"
+        )
+        XCTAssertTrue(
+            successPath.contains("purpose: .ocrTranslation")
+                || successPath.contains("purpose:.ocrTranslation"),
+            "OCR success path must use OCR translation AI purpose"
         )
     }
 

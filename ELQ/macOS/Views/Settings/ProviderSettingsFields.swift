@@ -16,6 +16,7 @@ internal struct ProviderSettingsFields: View {
     )
 
     internal let provider: AIProvider
+    internal let purpose: AIUsagePurpose
     internal let isActive: Bool
     internal let onSettingsChanged: () -> Void
     internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
@@ -30,11 +31,13 @@ internal struct ProviderSettingsFields: View {
 
     internal init(
         provider: AIProvider,
+        purpose: AIUsagePurpose = .generalTranslation,
         isActive: Bool,
         onSettingsChanged: @escaping () -> Void = {},
         onConnectionStateChanged: @escaping (ProviderConnectionViewState, String?) -> Void = { _, _ in }
     ) {
         self.provider = provider
+        self.purpose = purpose
         self.isActive = isActive
         self.onSettingsChanged = onSettingsChanged
         self.onConnectionStateChanged = onConnectionStateChanged
@@ -58,6 +61,9 @@ internal struct ProviderSettingsFields: View {
             loadSettings()
         }
         .onChange(of: provider) { _, _ in
+            loadSettings()
+        }
+        .onChange(of: purpose) { _, _ in
             loadSettings()
         }
         .onDisappear {
@@ -161,7 +167,7 @@ internal struct ProviderSettingsFields: View {
         showAPIKey = false
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
         apiKey = ProviderSettingsStore.apiKey(for: provider)
-        modelName = ProviderSettingsStore.modelName(for: provider) ?? ""
+        modelName = ProviderSettingsStore.modelName(for: provider, purpose: purpose) ?? ""
         customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
         connectionState = .idle
         connectionMessage = nil
@@ -182,7 +188,7 @@ internal struct ProviderSettingsFields: View {
     private func saveCurrentSettings() -> Bool {
         switch ProviderSettingsStore.setApiKey(apiKey, for: provider) {
         case .success:
-            ProviderSettingsStore.setModelName(modelName, for: provider)
+            ProviderSettingsStore.setModelName(modelName, for: provider, purpose: purpose)
 
             if provider == .ollama {
                 ProviderSettingsStore.setCustomBaseURL(customBaseURL, for: provider)

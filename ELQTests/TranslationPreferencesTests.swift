@@ -101,4 +101,29 @@ final class TranslationPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.apiProviderSelection, .builtIn(.openai))
         XCTAssertEqual(defaults.string(forKey: TranslationPreferences.Keys.apiProvider), AIProvider.openai.rawValue)
     }
+
+    func testOCRApiProviderFallsBackToGeneralWhenUnset() {
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.apiProviderSelection = .builtIn(.gemini)
+
+        XCTAssertNil(defaults.string(forKey: TranslationPreferences.Keys.ocrApiProvider))
+        XCTAssertEqual(
+            preferences.apiProviderSelection(for: .ocrTranslation),
+            .builtIn(.gemini)
+        )
+    }
+
+    func testOCRApiProviderRoundTripIsIndependentOfGeneral() {
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.setApiProviderSelection(.builtIn(.claude), for: .generalTranslation)
+        preferences.setApiProviderSelection(.builtIn(.openai), for: .ocrTranslation)
+
+        let reread = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(reread.apiProviderSelection(for: .generalTranslation), .builtIn(.claude))
+        XCTAssertEqual(reread.apiProviderSelection(for: .ocrTranslation), .builtIn(.openai))
+        XCTAssertEqual(
+            defaults.string(forKey: TranslationPreferences.Keys.ocrApiProvider),
+            AIProvider.openai.rawValue
+        )
+    }
 }

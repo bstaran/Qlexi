@@ -138,6 +138,28 @@ final class AIServiceRefreshableTests: XCTestCase {
         XCTAssertEqual(provider, .openai)
     }
 
+    func testCreateAIServiceUsesPurposeSpecificProviderSelection() async {
+        let preferences = TranslationPreferences(defaults: .standard)
+        preferences.setApiProviderSelection(.builtIn(.claude), for: .generalTranslation)
+        preferences.setApiProviderSelection(.builtIn(.gemini), for: .ocrTranslation)
+        ProviderSettingsStore.setApiKey("claude-test-key", for: .claude, defaults: .standard)
+        ProviderSettingsStore.setApiKey("gemini-test-key", for: .gemini, defaults: .standard)
+
+        let generalService = AIServiceHelper.createAIService(
+            preferences: preferences,
+            purpose: .generalTranslation
+        )
+        let ocrService = AIServiceHelper.createAIService(
+            preferences: preferences,
+            purpose: .ocrTranslation
+        )
+
+        let generalProvider = await generalService?.provider
+        let ocrProvider = await ocrService?.provider
+        XCTAssertEqual(generalProvider, .claude)
+        XCTAssertEqual(ocrProvider, .gemini)
+    }
+
     // MARK: - State Backup Helpers
 
     private func backupCurrentState() {
@@ -147,12 +169,15 @@ final class AIServiceRefreshableTests: XCTestCase {
             "modelName",
             "customBaseURL",
             customProvidersKey,
-            "providerSettingsMigration.v1"
+            "providerSettingsMigration.v1",
+            TranslationPreferences.Keys.apiProvider,
+            TranslationPreferences.Keys.ocrApiProvider
         ]
 
         for provider in providers {
             keys.append("apiKey.\(provider.rawValue)")
             keys.append("modelName.\(provider.rawValue)")
+            keys.append("ocrModelName.\(provider.rawValue)")
             keys.append("customBaseURL.\(provider.rawValue)")
             keys.append("providerSettingsMigration.keychain.v1.\(provider.rawValue)")
         }

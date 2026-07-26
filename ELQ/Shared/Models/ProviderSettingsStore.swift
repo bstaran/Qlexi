@@ -54,12 +54,42 @@ struct ProviderSettingsStore {
 
     // MARK: - Model Name (UserDefaults)
 
-    static func modelName(for provider: AIProvider, defaults: UserDefaults = .standard) -> String? {
-        value(for: key("modelName", provider: provider), legacyKey: LegacyKeys.modelName, defaults: defaults)
+    static func modelName(
+        for provider: AIProvider,
+        purpose: AIUsagePurpose = .generalTranslation,
+        defaults: UserDefaults = .standard
+    ) -> String? {
+        switch purpose {
+        case .generalTranslation:
+            return value(
+                for: key("modelName", provider: provider),
+                legacyKey: LegacyKeys.modelName,
+                defaults: defaults
+            )
+        case .ocrTranslation:
+            if let ocrModel = defaults.string(forKey: key("ocrModelName", provider: provider)) {
+                return ocrModel
+            }
+            return value(
+                for: key("modelName", provider: provider),
+                legacyKey: LegacyKeys.modelName,
+                defaults: defaults
+            )
+        }
     }
 
-    static func setModelName(_ value: String, for provider: AIProvider, defaults: UserDefaults = .standard) {
-        defaults.set(value, forKey: key("modelName", provider: provider))
+    static func setModelName(
+        _ value: String,
+        for provider: AIProvider,
+        purpose: AIUsagePurpose = .generalTranslation,
+        defaults: UserDefaults = .standard
+    ) {
+        switch purpose {
+        case .generalTranslation:
+            defaults.set(value, forKey: key("modelName", provider: provider))
+        case .ocrTranslation:
+            defaults.set(value, forKey: key("ocrModelName", provider: provider))
+        }
     }
 
     // MARK: - Custom Base URL (UserDefaults)

@@ -106,13 +106,14 @@ final class DirectTranslationController {
         dismissPolicy: DirectTranslationDismissPolicy,
         sourceLanguage: String? = nil,
         targetLanguage: String? = nil,
+        purpose: AIUsagePurpose = .generalTranslation,
         expandToMain: ((TranslationSession) -> Void)?
     ) {
         dismiss()
         let presentationID = session.begin(policy: dismissPolicy)
         panelAnchorLocation = NSEvent.mouseLocation
 
-        let vm = DirectTranslationViewModel()
+        let vm = DirectTranslationViewModel(purpose: purpose)
         viewModel = vm
 
         let panel = createPanel(

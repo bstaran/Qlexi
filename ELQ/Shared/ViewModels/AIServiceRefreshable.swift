@@ -15,10 +15,12 @@ enum AIServiceHelper {
     /// UserDefaults에서 설정을 읽어 AI 서비스 인스턴스를 생성합니다.
     /// - Parameters:
     ///   - preferences: 프로바이더 선택을 읽을 preferences (기본값: standard)
+    ///   - purpose: 일반 번역 / OCR 번역 등 사용 용도
     ///   - providerKey: preferences 대신 직접 키를 쓸 때 (레거시/테스트용)
     /// - Returns: 생성된 AI 서비스 인스턴스 또는 nil (API 키 미설정 시)
     static func createAIService(
         preferences: TranslationPreferences = TranslationPreferences(),
+        purpose: AIUsagePurpose = .generalTranslation,
         providerKey: String? = nil
     ) -> (any AIService)? {
         let selection: AIProviderSelection
@@ -26,7 +28,7 @@ enum AIServiceHelper {
             let raw = UserDefaults.standard.string(forKey: providerKey)
             selection = AIProviderSelection.parse(raw)
         } else {
-            selection = preferences.apiProviderSelection
+            selection = preferences.apiProviderSelection(for: purpose)
         }
 
         switch selection {
@@ -35,7 +37,7 @@ enum AIServiceHelper {
             let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
             let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let rawModelName = ProviderSettingsStore.modelName(for: provider)
+            let rawModelName = ProviderSettingsStore.modelName(for: provider, purpose: purpose)
             let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
             let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
 

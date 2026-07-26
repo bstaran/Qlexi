@@ -14,6 +14,7 @@ struct TranslationPreferences {
         static let directPrimaryLanguage = "directPrimaryLanguage"
         static let directSecondaryLanguage = "directSecondaryLanguage"
         static let apiProvider = "apiProvider"
+        static let ocrApiProvider = "ocrApiProvider"
         static let ocrRecognitionPreset = "ocrRecognitionPreset"
         static let ocrTranslationTargetLanguage = "ocrTranslationTargetLanguage"
     }
@@ -55,8 +56,8 @@ struct TranslationPreferences {
     }
 
     var apiProviderSelection: AIProviderSelection {
-        get { AIProviderSelection.parse(defaults.string(forKey: Keys.apiProvider)) }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: Keys.apiProvider) }
+        get { apiProviderSelection(for: .generalTranslation) }
+        nonmutating set { setApiProviderSelection(newValue, for: .generalTranslation) }
     }
 
     var apiProvider: AIProvider {
@@ -67,6 +68,31 @@ struct TranslationPreferences {
             return .claude
         }
         nonmutating set { apiProviderSelection = .builtIn(newValue) }
+    }
+
+    func apiProviderSelection(for purpose: AIUsagePurpose) -> AIProviderSelection {
+        switch purpose {
+        case .generalTranslation:
+            return AIProviderSelection.parse(defaults.string(forKey: Keys.apiProvider))
+        case .ocrTranslation:
+            if let raw = defaults.string(forKey: Keys.ocrApiProvider) {
+                return AIProviderSelection.parse(raw)
+            }
+            return AIProviderSelection.parse(defaults.string(forKey: Keys.apiProvider))
+        }
+    }
+
+    func setApiProviderSelection(_ selection: AIProviderSelection, for purpose: AIUsagePurpose) {
+        defaults.set(selection.rawValue, forKey: providerSelectionKey(for: purpose))
+    }
+
+    private func providerSelectionKey(for purpose: AIUsagePurpose) -> String {
+        switch purpose {
+        case .generalTranslation:
+            return Keys.apiProvider
+        case .ocrTranslation:
+            return Keys.ocrApiProvider
+        }
     }
 
     var ocrRecognitionPreset: OCRRecognitionPreset {

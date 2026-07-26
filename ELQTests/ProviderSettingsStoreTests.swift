@@ -122,6 +122,46 @@ final class ProviderSettingsStoreTests: XCTestCase {
         XCTAssertNil(loaded)
     }
 
+    func testOCRModelNameFallsBackToGeneralModelWhenUnset() {
+        ProviderSettingsStore.setModelName(
+            "claude-sonnet",
+            for: .claude,
+            purpose: .generalTranslation,
+            defaults: testDefaults
+        )
+
+        let loaded = ProviderSettingsStore.modelName(
+            for: .claude,
+            purpose: .ocrTranslation,
+            defaults: testDefaults
+        )
+        XCTAssertEqual(loaded, "claude-sonnet")
+    }
+
+    func testOCRModelNameIsIndependentOfGeneralModel() {
+        ProviderSettingsStore.setModelName(
+            "general-model",
+            for: .claude,
+            purpose: .generalTranslation,
+            defaults: testDefaults
+        )
+        ProviderSettingsStore.setModelName(
+            "ocr-model",
+            for: .claude,
+            purpose: .ocrTranslation,
+            defaults: testDefaults
+        )
+
+        XCTAssertEqual(
+            ProviderSettingsStore.modelName(for: .claude, purpose: .generalTranslation, defaults: testDefaults),
+            "general-model"
+        )
+        XCTAssertEqual(
+            ProviderSettingsStore.modelName(for: .claude, purpose: .ocrTranslation, defaults: testDefaults),
+            "ocr-model"
+        )
+    }
+
     // MARK: - Custom Base URL Tests
 
     func testSetAndGetCustomBaseURL() {

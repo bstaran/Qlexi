@@ -14,7 +14,9 @@ internal struct APISettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
+    @AppStorage("ocrApiProvider") private var ocrApiProviderRaw = AIProvider.claude.rawValue
     @AppStorage("enableiCloudSync") private var enableiCloudSync = false
+    @State private var editingPurpose: AIUsagePurpose = .generalTranslation
     @State private var settingsRefreshToken = 0
     @State private var connectionState = ProviderConnectionViewState.idle
     @State private var connectionMessage: String?
@@ -25,8 +27,38 @@ internal struct APISettingsView: View {
 
     // MARK: - Computed Properties
 
+    private var selectedProviderRaw: Binding<String> {
+        Binding(
+            get: {
+                switch editingPurpose {
+                case .generalTranslation:
+                    return apiProviderRaw
+                case .ocrTranslation:
+                    return ocrApiProviderRaw
+                }
+            },
+            set: { newValue in
+                switch editingPurpose {
+                case .generalTranslation:
+                    apiProviderRaw = newValue
+                case .ocrTranslation:
+                    ocrApiProviderRaw = newValue
+                }
+            }
+        )
+    }
+
     private var currentSelection: AIProviderSelection {
-        AIProviderSelection(rawValue: apiProviderRaw) ?? .builtIn(.claude)
+        AIProviderSelection(rawValue: selectedProviderRaw.wrappedValue) ?? .builtIn(.claude)
+    }
+
+    private var providerDescription: String {
+        switch editingPurpose {
+        case .generalTranslation:
+            return "Choose the AI service used for general translations"
+        case .ocrTranslation:
+            return "Choose the AI service used for OCR translations"
+        }
     }
 
     private var currentProvider: AIProvider? {
@@ -113,10 +145,24 @@ internal struct APISettingsView: View {
 
             Section("AI Provider") {
                 SettingsControlRow(
-                    title: "Provider",
-                    description: "Choose the AI service used for translations"
+                    title: "Usage",
+                    description: "Choose which translation path you are configuring"
                 ) {
-                    Picker("", selection: $apiProviderRaw) {
+                    Picker("", selection: $editingPurpose) {
+                        ForEach(AIUsagePurpose.allCases) { purpose in
+                            Text(purpose.displayName).tag(purpose)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+
+                SettingsControlRow(
+                    title: "Provider",
+                    description: providerDescription
+                ) {
+                    Picker("", selection: selectedProviderRaw) {
                         ForEach(AIProvider.settingsSelectableProviders) { provider in
                             Text(provider.displayName).tag(provider.rawValue)
                         }
@@ -144,6 +190,7 @@ internal struct APISettingsView: View {
                 if let provider = currentProvider {
                     ProviderSettingsFields(
                         provider: provider,
+                        purpose: editingPurpose,
                         isActive: true,
                         onSettingsChanged: {
                             settingsRefreshToken += 1
@@ -153,6 +200,7 @@ internal struct APISettingsView: View {
                             connectionMessage = message
                         }
                     )
+                    .id("\(editingPurpose.rawValue)-\(provider.rawValue)")
                 } else if let provider = currentCustomProvider {
                     CustomProviderSettingsFields(
                         provider: provider,
@@ -168,13 +216,12 @@ internal struct APISettingsView: View {
                             cancelConnection(for: id)
                         },
                         onProviderDeleted: { id in
-                            if apiProviderRaw == AIProviderSelection.custom(id).rawValue {
-                                apiProviderRaw = AIProvider.claude.rawValue
-                            }
+                            resetDeletedCustomProvider(id)
                             reloadCustoms()
                             settingsRefreshToken += 1
                         }
                     )
+                    .id("\(editingPurpose.rawValue)-custom-\(provider.id.uuidString)")
                 }
             }
 
@@ -197,13 +244,24 @@ internal struct APISettingsView: View {
         )
         .animation(
             accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
-            value: apiProviderRaw
+            value: selectedProviderRaw.wrappedValue
+        )
+        .animation(
+            accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
+            value: editingPurpose
         )
         .onAppear {
+            seedOCRProviderIfNeeded()
             reloadCustoms()
             ensureSelectableProvider()
         }
         .onChange(of: apiProviderRaw) { _, _ in
+            handleProviderSelectionChange()
+        }
+        .onChange(of: ocrApiProviderRaw) { _, _ in
+            handleProviderSelectionChange()
+        }
+        .onChange(of: editingPurpose) { _, _ in
             cancelConnection()
             ensureSelectableProvider()
             connectionState = .idle
@@ -214,7 +272,7 @@ internal struct APISettingsView: View {
         }
         .sheet(isPresented: $isPresentingAddCustomProvider) {
             AddCustomProviderSheet(
-                selectedProviderRaw: $apiProviderRaw,
+                selectedProviderRaw: selectedProviderRaw,
                 onProviderAdded: { provider, apiKey in
                     reloadCustoms()
                     settingsRefreshToken += 1
@@ -290,8 +348,21 @@ internal struct APISettingsView: View {
         }
     }
 
+    private func seedOCRProviderIfNeeded() {
+        if UserDefaults.standard.object(forKey: TranslationPreferences.Keys.ocrApiProvider) == nil {
+            ocrApiProviderRaw = apiProviderRaw
+        }
+    }
+
+    private func handleProviderSelectionChange() {
+        cancelConnection()
+        ensureSelectableProvider()
+        connectionState = .idle
+        connectionMessage = nil
+    }
+
     private func ensureSelectableProvider() {
-        switch AIProviderSelection(rawValue: apiProviderRaw) {
+        switch AIProviderSelection(rawValue: selectedProviderRaw.wrappedValue) {
         case .builtIn(let provider)
             where AIProvider.settingsSelectableProviders.contains(provider):
             return
@@ -299,7 +370,17 @@ internal struct APISettingsView: View {
             where CustomOpenAIProviderStore.provider(id: id) != nil:
             return
         default:
+            selectedProviderRaw.wrappedValue = AIProvider.claude.rawValue
+        }
+    }
+
+    private func resetDeletedCustomProvider(_ id: UUID) {
+        let customRaw = AIProviderSelection.custom(id).rawValue
+        if apiProviderRaw == customRaw {
             apiProviderRaw = AIProvider.claude.rawValue
+        }
+        if ocrApiProviderRaw == customRaw {
+            ocrApiProviderRaw = AIProvider.claude.rawValue
         }
     }
 
@@ -315,6 +396,7 @@ internal struct APISettingsView: View {
         cancelConnection()
 
         let providerID = provider.id
+        let expectedSelection = AIProviderSelection.custom(providerID).rawValue
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         connectingCustomProviderID = providerID
 
@@ -322,7 +404,7 @@ internal struct APISettingsView: View {
             await Task.yield()
             guard Task.isCancelled == false,
                   CustomOpenAIProviderStore.provider(id: providerID) != nil,
-                  apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                  selectedProviderRaw.wrappedValue == expectedSelection else {
                 return
             }
 
@@ -339,7 +421,7 @@ internal struct APISettingsView: View {
                 )
                 guard Task.isCancelled == false else { return }
                 guard CustomOpenAIProviderStore.provider(id: providerID) != nil,
-                      apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                      selectedProviderRaw.wrappedValue == expectedSelection else {
                     return
                 }
 
@@ -350,7 +432,7 @@ internal struct APISettingsView: View {
             } catch {
                 guard Task.isCancelled == false else { return }
                 guard CustomOpenAIProviderStore.provider(id: providerID) != nil,
-                      apiProviderRaw == AIProviderSelection.custom(providerID).rawValue else {
+                      selectedProviderRaw.wrappedValue == expectedSelection else {
                     return
                 }
 

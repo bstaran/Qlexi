@@ -357,9 +357,16 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(apiSource.contains("@AppStorage(\"apiProvider\")"))
+        XCTAssertTrue(apiSource.contains("@AppStorage(\"ocrApiProvider\")"))
+        XCTAssertTrue(apiSource.contains("editingPurpose"))
+        XCTAssertTrue(apiSource.contains("AIUsagePurpose.allCases"))
         XCTAssertTrue(apiSource.contains("AIProvider.settingsSelectableProviders"))
         XCTAssertTrue(apiSource.contains("ProviderSettingsStore.isConnected"))
         XCTAssertTrue(apiSource.contains("ensureSelectableProvider()"))
+        XCTAssertTrue(apiSource.contains("purpose: editingPurpose"))
+        XCTAssertTrue(apiSource.contains("resetDeletedCustomProvider"))
+        XCTAssertTrue(fieldsSource.contains("purpose: AIUsagePurpose"))
+        XCTAssertTrue(fieldsSource.contains("purpose: purpose"))
 
         for apiName in [
             "ProviderSettingsStore.migrateLegacySettingsIfNeeded",
@@ -594,8 +601,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
         let selectionChange = try sourceSlice(
             settingsSource,
-            from: ".onChange(of: apiProviderRaw)",
-            to: ".sheet(isPresented:"
+            from: "private func handleProviderSelectionChange()",
+            to: "private func ensureSelectableProvider()"
         )
         let deletionStarted = try sourceSlice(
             settingsSource,
@@ -618,7 +625,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(connect.contains("await Task.yield()"))
         XCTAssertTrue(connect.contains("guard Task.isCancelled == false else { return }"))
         XCTAssertTrue(connect.contains("CustomOpenAIProviderStore.provider(id: providerID) != nil"))
-        XCTAssertTrue(connect.contains("apiProviderRaw == AIProviderSelection.custom(providerID).rawValue"))
+        XCTAssertTrue(connect.contains("selectedProviderRaw.wrappedValue == expectedSelection"))
     }
 
     // MARK: - Helpers

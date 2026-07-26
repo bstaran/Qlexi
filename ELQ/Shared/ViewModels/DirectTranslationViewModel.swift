@@ -38,13 +38,14 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     init(
         historyService: HistoryService = .shared,
         userDefaults: UserDefaults = .standard,
+        purpose: AIUsagePurpose = .generalTranslation,
         aiServiceFactory: (() -> (any AIService)?)? = nil
     ) {
         self.historyService = historyService
         let preferences = TranslationPreferences(defaults: userDefaults)
         self.preferences = preferences
         self.aiServiceFactory = aiServiceFactory ?? {
-            AIServiceHelper.createAIService(preferences: preferences)
+            AIServiceHelper.createAIService(preferences: preferences, purpose: purpose)
         }
         refreshAIService()
     }
