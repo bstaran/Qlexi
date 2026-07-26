@@ -13,7 +13,36 @@ final class SettingsAndHUDDesignTests: XCTestCase {
             XCTAssertTrue(source.contains("Form {"), path)
             XCTAssertTrue(source.contains("Section"), path)
             XCTAssertFalse(source.contains("SettingsCard"), path)
+            XCTAssertTrue(
+                source.contains("elqSettingsFormStyle(") || source.contains(".elqSettingsFormStyle()"),
+                "\(path) should use shared flat settings form chrome"
+            )
+            XCTAssertFalse(
+                source.contains(".formStyle(.grouped)"),
+                "\(path) should apply grouped style only through elqSettingsFormStyle()"
+            )
         }
+    }
+
+    func testSettingsFormStyleHidesScrollChromeAndKeepsGroupedForm() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsComponents.swift"
+        )
+
+        XCTAssertTrue(source.contains("elqSettingsFormStyle"))
+        XCTAssertTrue(source.contains(".formStyle(.grouped)"))
+        XCTAssertTrue(source.contains(".scrollContentBackground(.hidden)"))
+        XCTAssertTrue(source.contains("theme.stageBackground"))
+        XCTAssertTrue(source.contains("listRowBackground"))
+    }
+
+    func testSettingsWorkspaceFillsWithStageBackgroundNotWindowCard() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift"
+        )
+
+        XCTAssertTrue(source.contains("theme.stageBackground"))
+        XCTAssertFalse(source.contains("theme.windowBackground"))
     }
 
     func testSettingsContainerLetsEachFormOwnScrolling() throws {

@@ -87,6 +87,7 @@ struct GeneralSettingsView: View {
                     }
                     .font(AppTypography.supporting)
                     .foregroundStyle(Color.red)
+                    .listRowBackground(Color.clear)
                 }
 
                 SettingsControlRow(
@@ -244,7 +245,7 @@ struct GeneralSettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .elqSettingsFormStyle()
     }
 
     // MARK: - Private Methods

@@ -157,6 +157,7 @@ internal struct ProviderSettingsFields: View {
             .disabled(connectionState.isBusy)
             .buttonStyle(.borderedProminent)
         }
+        .listRowBackground(Color.clear)
     }
 
     // MARK: - Private Methods

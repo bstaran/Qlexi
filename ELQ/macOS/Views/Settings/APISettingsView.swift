@@ -141,6 +141,7 @@ internal struct APISettingsView: View {
         Form {
             Section {
                 statusStrip
+                    .listRowBackground(Color.clear)
             }
 
             Section("AI Provider") {
@@ -184,6 +185,7 @@ internal struct APISettingsView: View {
                 Button("Add Custom Provider") {
                     isPresentingAddCustomProvider = true
                 }
+                .listRowBackground(Color.clear)
             }
 
             Section("\(currentSelection.displayName()) Configuration") {
@@ -237,7 +239,7 @@ internal struct APISettingsView: View {
                 // TODO: Implement actual iCloud sync logic
             }
         }
-        .formStyle(.grouped)
+        .elqSettingsFormStyle()
         .animation(
             accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
             value: connectionState

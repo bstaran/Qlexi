@@ -64,7 +64,7 @@ struct SettingsWorkspace: View {
                 .accessibilityValue("\(appVersion) (\(buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.windowBackground)
+        .background(theme.stageBackground)
     }
 
     // MARK: - Detail

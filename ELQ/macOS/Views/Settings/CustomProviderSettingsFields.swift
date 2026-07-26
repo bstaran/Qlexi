@@ -150,6 +150,7 @@ internal struct CustomProviderSettingsFields: View {
             .disabled(connectionState.isBusy)
             .buttonStyle(.borderedProminent)
         }
+        .listRowBackground(Color.clear)
     }
 
     private var deleteButton: some View {
@@ -161,6 +162,7 @@ internal struct CustomProviderSettingsFields: View {
             }
             .disabled(connectionState.isBusy)
         }
+        .listRowBackground(Color.clear)
     }
 
     // MARK: - Private Methods

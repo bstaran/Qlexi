@@ -56,6 +56,27 @@ struct SettingsControlRow<Control: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
         .accessibilityHint(description)
+        .listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Settings Form Style
+
+extension View {
+    /// Grouped Form layout without inset section-card chrome.
+    func elqSettingsFormStyle() -> some View {
+        modifier(ELQSettingsFormStyleModifier())
+    }
+}
+
+private struct ELQSettingsFormStyleModifier: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(theme.stageBackground)
     }
 }
 

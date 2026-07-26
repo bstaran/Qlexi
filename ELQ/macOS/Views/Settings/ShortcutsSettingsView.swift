@@ -41,6 +41,7 @@ struct ShortcutsSettingsView: View {
                     .buttonStyle(.bordered)
                     Spacer()
                 }
+                .listRowBackground(Color.clear)
             } footer: {
                 Label(
                     "Select a shortcut, then press a new key combination.",
@@ -50,7 +51,7 @@ struct ShortcutsSettingsView: View {
                 .foregroundStyle(theme.textSecondary)
             }
         }
-        .formStyle(.grouped)
+        .elqSettingsFormStyle()
     }
 
     // MARK: - Private Methods
