@@ -152,6 +152,33 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
     }
 
+    // MARK: - HUD Language Controls Contracts
+
+    func testDirectTranslationViewExposesRecognitionPresetControls() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+
+        XCTAssertTrue(
+            source.contains("updateOCRRecognitionPreset"),
+            "HUD should wire recognition changes through updateOCRRecognitionPreset"
+        )
+        XCTAssertTrue(
+            source.contains("OCRRecognitionPreset"),
+            "HUD should use OCRRecognitionPreset for recognition selection"
+        )
+        XCTAssertTrue(
+            source.contains("Recognition Language") || source.contains("Recognition"),
+            "HUD should expose recognition language control"
+        )
+        XCTAssertTrue(
+            source.contains("Translation Target") || source.contains("Target"),
+            "HUD should keep translation target control"
+        )
+        XCTAssertTrue(
+            source.contains("updateOCRTargetLanguage"),
+            "HUD should keep updateOCRTargetLanguage for target changes"
+        )
+    }
+
     // MARK: - Picker UI Contracts
 
     func testPickerViewContainsRecognitionTargetAndContinue() throws {

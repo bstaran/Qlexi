@@ -38,7 +38,7 @@ struct DirectTranslationView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
                     if viewModel.showsOCRLanguageControls {
-                        ocrTargetLanguageControls
+                        ocrLanguageControls
                     }
 
                     contentView
@@ -69,29 +69,61 @@ struct DirectTranslationView: View {
 
     // MARK: - Content Views
 
-    private var ocrTargetLanguageControls: some View {
+    private var ocrLanguageControls: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            ocrLanguagePickerRow(title: "Recognition Language") {
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: {
+                            viewModel.captureContext?.recognitionPreset
+                                ?? OCRRecognitionPreset.default
+                        },
+                        set: { viewModel.updateOCRRecognitionPreset($0) }
+                    )
+                ) {
+                    ForEach(OCRRecognitionPreset.allCases) { preset in
+                        Text(preset.displayName).tag(preset)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityLabel("Recognition Language")
+            }
+
+            ocrLanguagePickerRow(title: "Translation Target") {
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: { viewModel.lastResolvedTargetLanguage },
+                        set: { viewModel.updateOCRTargetLanguage($0) }
+                    )
+                ) {
+                    ForEach(LanguageConstants.targetOptions) { option in
+                        Text(option.label).tag(option.id)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityLabel("Translation Target")
+            }
+        }
+    }
+
+    private func ocrLanguagePickerRow<Content: View>(
+        title: String,
+        @ViewBuilder control: () -> Content
+    ) -> some View {
         HStack(alignment: .center, spacing: AppSpacing.small) {
-            Text("Target")
+            Text(title)
                 .font(AppTypography.supporting)
                 .foregroundStyle(theme.textSecondary)
 
             Spacer(minLength: 0)
 
-            Picker(
-                "",
-                selection: Binding(
-                    get: { viewModel.lastResolvedTargetLanguage },
-                    set: { viewModel.updateOCRTargetLanguage($0) }
-                )
-            ) {
-                ForEach(LanguageConstants.targetOptions) { option in
-                    Text(option.label).tag(option.id)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-            .accessibilityLabel("번역 대상 언어")
+            control()
         }
     }
 
