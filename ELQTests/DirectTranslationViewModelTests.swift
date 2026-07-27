@@ -263,17 +263,31 @@ final class DirectTranslationViewModelTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func waitForTranslationToComplete(_ viewModel: DirectTranslationViewModel, timeout: TimeInterval = 3.0) async {
-        await waitUntil(timeout: timeout) {
+    private func waitForTranslationToComplete(
+        _ viewModel: DirectTranslationViewModel,
+        timeout: TimeInterval = 3.0,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async {
+        await waitUntil(timeout: timeout, file: file, line: line) {
             !viewModel.isLoading && !viewModel.isStreaming
         }
     }
 
-    private func waitUntil(timeout: TimeInterval, condition: @escaping () -> Bool) async {
+    private func waitUntil(
+        timeout: TimeInterval,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        condition: @escaping () -> Bool
+    ) async {
         let deadline = Date().addingTimeInterval(timeout)
 
         while !condition() && Date() < deadline {
             try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+
+        if !condition() {
+            XCTFail("Condition not met within \(timeout)s", file: file, line: line)
         }
     }
 

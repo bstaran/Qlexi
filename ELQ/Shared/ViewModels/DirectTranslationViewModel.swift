@@ -132,9 +132,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     /// OCR 결과 HUD에서 Target 언어를 바꾸고, 필요하면 같은 원문으로 재번역합니다.
     func updateOCRTargetLanguage(_ language: String) {
         guard purpose == .ocrTranslation else { return }
-        guard language != lastResolvedTargetLanguage
-            || preferences.ocrTranslationTargetLanguage != language else {
-            preferences.ocrTranslationTargetLanguage = language
+        if language == lastResolvedTargetLanguage,
+           preferences.ocrTranslationTargetLanguage == language {
             return
         }
         preferences.ocrTranslationTargetLanguage = language
@@ -215,6 +214,9 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             return
         }
 
+        // 재번역으로 새 작업이 시작되면 이전 작업의 히스토리/completedSession을 쓰지 않는다.
+        let expectedTaskID = activeTaskID
+
         let session = TranslationSession(
             messages: [
                 Message(role: .user, content: original),
@@ -224,6 +226,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             targetLanguage: targetLanguage,
             isFavorite: false
         )
+
+        guard activeTaskID == expectedTaskID else { return }
         completedSession = session
 
         do {
