@@ -26,7 +26,7 @@ extension AppDelegate {
 
         // 화면 캡처 + OCR (Option 변형: 언어 픽커)
         hotkeyService.onCaptureScreenWithLanguagePicker = { [weak self] in
-            self?.captureScreenForOCR()
+            self?.captureScreenForOCRWithLanguagePicker()
         }
 
         // 히스토리 패널 토글
@@ -71,14 +71,19 @@ extension AppDelegate {
     }
 
     func captureScreenForOCR() {
+        let session = OCRTranslationSessionLanguages.fromPreferences()
+        startScreenCaptureForOCR(session: session)
+    }
+
+    func captureScreenForOCRWithLanguagePicker() {
         if ocrLanguagePickerController == nil {
             ocrLanguagePickerController = OCRLanguagePickerController()
         }
-
         let initial = OCRTranslationSessionLanguages.fromPreferences()
         ocrLanguagePickerController?.present(
             initial: initial,
             onContinue: { [weak self] session in
+                session.persist(to: TranslationPreferences())
                 self?.startScreenCaptureForOCR(session: session)
             },
             onCancel: nil

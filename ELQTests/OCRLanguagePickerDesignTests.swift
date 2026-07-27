@@ -43,21 +43,53 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     // MARK: - Capture Flow Contracts
 
-    func testCaptureScreenForOCRPresentsLanguagePickerBeforeCapture() throws {
+    func testCaptureScreenForOCRStartsCaptureWithoutPicker() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
-
-        XCTAssertTrue(
-            source.contains("OCRLanguagePickerController")
-                || source.contains("ocrLanguagePickerController"),
-            "captureScreenForOCR should present OCRLanguagePickerController before capture"
-        )
-        XCTAssertTrue(source.contains("captureScreenForOCR"))
-        XCTAssertTrue(source.contains("present(") || source.contains(".present("))
+        XCTAssertTrue(source.contains("func captureScreenForOCR"))
+        XCTAssertTrue(source.contains("startScreenCaptureForOCR"))
         XCTAssertTrue(source.contains("OCRTranslationSessionLanguages.fromPreferences"))
-        XCTAssertTrue(source.contains("ScreenCaptureController"))
+
+        let defaultCaptureBody = try functionBody(named: "captureScreenForOCR", in: source)
         XCTAssertTrue(
-            source.contains("onContinue") || source.contains("Continue"),
-            "Continue callback should start capture"
+            defaultCaptureBody.contains("startScreenCaptureForOCR"),
+            "captureScreenForOCR should call startScreenCaptureForOCR directly"
+        )
+        XCTAssertFalse(
+            defaultCaptureBody.contains(".present(") || defaultCaptureBody.contains("present("),
+            "default captureScreenForOCR must not present the language picker"
+        )
+        XCTAssertFalse(
+            defaultCaptureBody.contains("OCRLanguagePickerController"),
+            "default captureScreenForOCR must not touch OCRLanguagePickerController"
+        )
+    }
+
+    func testLanguagePickerPathPersistsThenCaptures() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        XCTAssertTrue(
+            source.contains("onCaptureScreenWithLanguagePicker")
+                || source.contains("captureScreenForOCRWithLanguagePicker")
+        )
+        XCTAssertTrue(source.contains("persist(to:") || source.contains(".persist("))
+        XCTAssertTrue(source.contains("OCRLanguagePickerController"))
+
+        let pickerBody = try functionBody(named: "captureScreenForOCRWithLanguagePicker", in: source)
+        XCTAssertTrue(
+            pickerBody.contains(".present(") || pickerBody.contains("present("),
+            "language picker path should present OCRLanguagePickerController"
+        )
+        XCTAssertTrue(
+            pickerBody.contains("OCRLanguagePickerController")
+                || pickerBody.contains("ocrLanguagePickerController"),
+            "language picker path should use OCRLanguagePickerController"
+        )
+        XCTAssertTrue(
+            pickerBody.contains("persist(to:") || pickerBody.contains(".persist("),
+            "Continue should persist session languages before capture"
+        )
+        XCTAssertTrue(
+            pickerBody.contains("startScreenCaptureForOCR"),
+            "Continue should start capture after persist"
         )
     }
 
@@ -211,10 +243,19 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     func testAppDelegateWiresLanguagePickerHotkeyCallback() throws {
         let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        let setupHotkeyBody = try functionBody(named: "setupHotkey", in: source)
 
         XCTAssertTrue(
-            source.contains("onCaptureScreenWithLanguagePicker"),
+            setupHotkeyBody.contains("onCaptureScreenWithLanguagePicker"),
             "setupHotkey should wire onCaptureScreenWithLanguagePicker"
+        )
+        XCTAssertTrue(
+            setupHotkeyBody.contains("captureScreenForOCRWithLanguagePicker"),
+            "Option alternate should call captureScreenForOCRWithLanguagePicker"
+        )
+        XCTAssertTrue(
+            setupHotkeyBody.contains("onCaptureScreen"),
+            "setupHotkey should wire onCaptureScreen"
         )
     }
 
@@ -245,5 +286,38 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             throw MissingPath()
         }
         return String(source[start.lowerBound..<end.lowerBound])
+    }
+
+    /// Extracts the body of `func <name>(...)` by brace matching from the first `{`.
+    private func functionBody(named name: String, in source: String) throws -> String {
+        struct MissingFunction: Error {}
+        let pattern = "func \(name)"
+        guard let nameRange = source.range(of: pattern) else {
+            XCTFail("Function \(name) missing in source")
+            throw MissingFunction()
+        }
+        guard let openBrace = source[nameRange.upperBound...].firstIndex(of: "{") else {
+            XCTFail("Opening brace missing for function \(name)")
+            throw MissingFunction()
+        }
+
+        var depth = 0
+        var index = openBrace
+        while index < source.endIndex {
+            let character = source[index]
+            if character == "{" {
+                depth += 1
+            } else if character == "}" {
+                depth -= 1
+                if depth == 0 {
+                    let bodyStart = source.index(after: openBrace)
+                    return String(source[bodyStart..<index])
+                }
+            }
+            index = source.index(after: index)
+        }
+
+        XCTFail("Could not find closing brace for function \(name)")
+        throw MissingFunction()
     }
 }
