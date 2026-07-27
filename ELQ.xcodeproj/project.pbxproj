@@ -19,6 +19,7 @@
 /* Begin PBXFileReference section */
 		153D5B8D2F1CCCEE0009ABD6 /* ELQ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ELQ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		15AABB002F1DDDEE00000001 /* ELQTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ELQTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -55,10 +56,19 @@
 		153D5B842F1CCCEE0009ABD6 = {
 			isa = PBXGroup;
 			children = (
+				15CFG0022F1CCCEE0009ABD6 /* Config */,
 				153D5B8F2F1CCCEE0009ABD6 /* ELQ */,
 				15AABB032F1DDDEE00000001 /* ELQTests */,
 				153D5B8E2F1CCCEE0009ABD6 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		15CFG0022F1CCCEE0009ABD6 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		153D5B8E2F1CCCEE0009ABD6 /* Products */ = {
@@ -202,6 +212,7 @@
 /* Begin XCBuildConfiguration section */
 		153D5B962F1CCCEF0009ABD6 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -263,6 +274,7 @@
 		};
 		153D5B972F1CCCEF0009ABD6 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

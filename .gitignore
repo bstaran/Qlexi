@@ -22,6 +22,9 @@ DerivedData/
 *.xcworkspacedata
 xcuserdata/
 
+# Local signing (Team ID) — keep off GitHub
+Config/Local.xcconfig
+
 # Build artifacts
 build/
 *.ipa

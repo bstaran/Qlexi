@@ -1,0 +1,2 @@
+// Shared build settings. Local team ID is optional and never committed.
+#include? "Local.xcconfig"
