@@ -73,6 +73,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         sourceLanguage explicitSource: String? = nil,
         targetLanguage explicitTarget: String? = nil
     ) {
+        cancelRecognitionTask()
         sourceText = text
         translatedText = ""
         streamingText = ""
@@ -131,9 +132,9 @@ final class DirectTranslationViewModel: TranslationTaskHost {
 
     /// 현재 진행 중인 요청을 취소합니다.
     func cancelRequest() {
-        recognitionTask?.cancel()
-        recognitionTask = nil
+        cancelRecognitionTask()
         cancelTranslationTask()
+        activeTaskID = nil
         isLoading = false
         isStreaming = false
     }
@@ -145,6 +146,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
            preferences.ocrTranslationTargetLanguage == language {
             return
         }
+        cancelRecognitionTask()
         preferences.ocrTranslationTargetLanguage = language
         let text = sourceText
         guard !text.isEmpty else {
@@ -169,29 +171,25 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         if context.recognitionPreset == preset {
             return
         }
+        guard let recognizer = ocrRegionRecognizer else { return }
 
         preferences.ocrRecognitionPreset = preset
         context.recognitionPreset = preset
         captureContext = context
 
-        recognitionTask?.cancel()
+        cancelRecognitionTask()
+        // 진행 중 번역을 취소한 뒤 activeTaskID를 비워, 이전 Task defer가 새 로딩을 지우지 않게 한다.
         cancelTranslationTask()
+        activeTaskID = nil
         isLoading = true
         errorMessage = nil
 
-        let recognizer = ocrRegionRecognizer
         let targetLanguage = lastResolvedTargetLanguage.isEmpty
             ? preferences.ocrTranslationTargetLanguage
             : lastResolvedTargetLanguage
 
         recognitionTask = Task { @MainActor [weak self] in
             guard let self else { return }
-
-            guard let recognizer else {
-                self.isLoading = false
-                self.errorMessage = "OCR 재인식을 수행할 수 없습니다."
-                return
-            }
 
             let result = await recognizer(context)
             guard !Task.isCancelled else { return }
@@ -231,6 +229,11 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         } else {
             return (source: "auto", target: primary)
         }
+    }
+
+    private func cancelRecognitionTask() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
     }
 
     // MARK: - TranslationTaskHost
