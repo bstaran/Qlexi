@@ -16,6 +16,11 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private(set) var completedSession: TranslationSession?
     private(set) var lastResolvedSourceLanguage: String = "auto"
     private(set) var lastResolvedTargetLanguage: String = "en"
+    private(set) var purpose: AIUsagePurpose
+
+    var showsOCRLanguageControls: Bool {
+        purpose == .ocrTranslation
+    }
 
     // MARK: - TranslationTaskHost
 
@@ -42,6 +47,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         aiServiceFactory: (() -> (any AIService)?)? = nil
     ) {
         self.historyService = historyService
+        self.purpose = purpose
         let preferences = TranslationPreferences(defaults: userDefaults)
         self.preferences = preferences
         self.aiServiceFactory = aiServiceFactory ?? {
@@ -121,6 +127,27 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         cancelTranslationTask()
         isLoading = false
         isStreaming = false
+    }
+
+    /// OCR 결과 HUD에서 Target 언어를 바꾸고, 필요하면 같은 원문으로 재번역합니다.
+    func updateOCRTargetLanguage(_ language: String) {
+        guard purpose == .ocrTranslation else { return }
+        guard language != lastResolvedTargetLanguage
+            || preferences.ocrTranslationTargetLanguage != language else {
+            preferences.ocrTranslationTargetLanguage = language
+            return
+        }
+        preferences.ocrTranslationTargetLanguage = language
+        let text = sourceText
+        guard !text.isEmpty else {
+            lastResolvedTargetLanguage = language
+            return
+        }
+        translate(
+            text: text,
+            sourceLanguage: lastResolvedSourceLanguage,
+            targetLanguage: language
+        )
     }
 
     // MARK: - Language Resolution

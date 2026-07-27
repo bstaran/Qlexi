@@ -13,11 +13,13 @@ final class DirectTranslationViewModelTests: XCTestCase {
     private var originalEnableStreaming: Any?
     private var originalDirectPrimaryLanguage: Any?
     private var originalDirectSecondaryLanguage: Any?
+    private var originalOCRTranslationTargetLanguage: Any?
 
     private enum StorageKeys {
         static let enableStreaming = "enableStreaming"
         static let directPrimaryLanguage = "directPrimaryLanguage"
         static let directSecondaryLanguage = "directSecondaryLanguage"
+        static let ocrTranslationTargetLanguage = TranslationPreferences.Keys.ocrTranslationTargetLanguage
     }
 
     override func setUp() async throws {
@@ -30,9 +32,13 @@ final class DirectTranslationViewModelTests: XCTestCase {
         originalEnableStreaming = UserDefaults.standard.object(forKey: StorageKeys.enableStreaming)
         originalDirectPrimaryLanguage = UserDefaults.standard.object(forKey: StorageKeys.directPrimaryLanguage)
         originalDirectSecondaryLanguage = UserDefaults.standard.object(forKey: StorageKeys.directSecondaryLanguage)
+        originalOCRTranslationTargetLanguage = UserDefaults.standard.object(
+            forKey: StorageKeys.ocrTranslationTargetLanguage
+        )
 
         UserDefaults.standard.set("en", forKey: StorageKeys.directPrimaryLanguage)
         UserDefaults.standard.set("en", forKey: StorageKeys.directSecondaryLanguage)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
 
         mockService = MockAIService()
         viewModel = DirectTranslationViewModel(
@@ -45,6 +51,10 @@ final class DirectTranslationViewModelTests: XCTestCase {
         restoreUserDefault(StorageKeys.enableStreaming, originalValue: originalEnableStreaming)
         restoreUserDefault(StorageKeys.directPrimaryLanguage, originalValue: originalDirectPrimaryLanguage)
         restoreUserDefault(StorageKeys.directSecondaryLanguage, originalValue: originalDirectSecondaryLanguage)
+        restoreUserDefault(
+            StorageKeys.ocrTranslationTargetLanguage,
+            originalValue: originalOCRTranslationTargetLanguage
+        )
 
         if let tempFileURL, FileManager.default.fileExists(atPath: tempFileURL.path) {
             try? FileManager.default.removeItem(at: tempFileURL)
@@ -152,6 +162,103 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertEqual(target, "ko")
         XCTAssertEqual(viewModel.lastResolvedSourceLanguage, "ja")
         XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
+    }
+
+    // MARK: - OCR Target Language
+
+    func testShowsOCRLanguageControlsOnlyForOCRPurpose() {
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        XCTAssertTrue(ocrViewModel.showsOCRLanguageControls)
+        XCTAssertEqual(ocrViewModel.purpose, .ocrTranslation)
+        XCTAssertFalse(viewModel.showsOCRLanguageControls)
+        XCTAssertEqual(viewModel.purpose, .generalTranslation)
+    }
+
+    func testUpdateOCRTargetLanguagePersistsPreferenceAndRetranslates() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
+
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        await mockService.setTranslateResult("첫번역")
+        ocrViewModel.translate(text: "Hello", sourceLanguage: "en", targetLanguage: "ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        await mockService.setTranslateResult("재번역")
+        ocrViewModel.updateOCRTargetLanguage("ja")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        let preferences = TranslationPreferences(defaults: .standard)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "ja")
+        XCTAssertEqual(ocrViewModel.lastResolvedTargetLanguage, "ja")
+        XCTAssertEqual(ocrViewModel.translatedText, "재번역")
+
+        let callCount = await mockService.translateCallCount
+        let target = await mockService.lastTranslateTargetLanguage
+        let source = await mockService.lastTranslateSourceLanguage
+        let text = await mockService.lastTranslateText
+        XCTAssertEqual(callCount, 2)
+        XCTAssertEqual(target, "ja")
+        XCTAssertEqual(source, "en")
+        XCTAssertEqual(text, "Hello")
+    }
+
+    func testUpdateOCRTargetLanguageSkipsRetranslateWhenSameTargetAndPrefsMatch() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
+
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        await mockService.setTranslateResult("번역")
+        ocrViewModel.translate(text: "Hello", sourceLanguage: "en", targetLanguage: "ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        ocrViewModel.updateOCRTargetLanguage("ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        let callCount = await mockService.translateCallCount
+        XCTAssertEqual(callCount, 1)
+        XCTAssertEqual(
+            TranslationPreferences(defaults: .standard).ocrTranslationTargetLanguage,
+            "ko"
+        )
+    }
+
+    func testUpdateOCRTargetLanguageIsNoOpForGeneralPurpose() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
+
+        await mockService.setTranslateResult("일반번역")
+        viewModel.translate(text: "Hello", sourceLanguage: "en", targetLanguage: "ko")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.updateOCRTargetLanguage("ja")
+        await waitForTranslationToComplete(viewModel)
+
+        let preferences = TranslationPreferences(defaults: .standard)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "ko")
+        XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
+
+        let callCount = await mockService.translateCallCount
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(callCount, 1)
+        XCTAssertEqual(target, "ko")
     }
 
     // MARK: - Helpers
