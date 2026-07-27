@@ -190,6 +190,15 @@ struct HotkeyData: Codable, Equatable {
         UserDefaults.standard.removeObject(forKey: type.userDefaultsKey)
     }
 
+    // MARK: - OCR Language Picker Variant
+
+    /// OCR 언어 픽커용 Option 변형. 이미 Option이 있으면 nil.
+    func languagePickerVariant() -> HotkeyData? {
+        let option = UInt32(optionKey)
+        guard modifiers & option == 0 else { return nil }
+        return HotkeyData(keyCode: keyCode, modifiers: modifiers | option)
+    }
+
     // MARK: - Validation
 
     /// 유효한 단축키인지 확인 (최소 하나의 modifier 필요)
