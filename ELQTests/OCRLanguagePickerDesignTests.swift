@@ -152,6 +152,69 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
     }
 
+    func testOCRSuccessPassesCaptureContextToHUD() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        let successPath = try ocrRecognizedSuccessPath(in: source)
+
+        XCTAssertTrue(
+            successPath.contains("OCRCaptureContext("),
+            "OCR success path must build OCRCaptureContext"
+        )
+        XCTAssertTrue(
+            successPath.contains("rect: rect") || successPath.contains("rect:rect"),
+            "OCRCaptureContext must include capture rect"
+        )
+        XCTAssertTrue(
+            successPath.contains("displayID: displayID") || successPath.contains("displayID:displayID"),
+            "OCRCaptureContext must include displayID"
+        )
+        XCTAssertTrue(
+            successPath.contains("recognitionPreset: session.recognitionPreset")
+                || successPath.contains("recognitionPreset:session.recognitionPreset"),
+            "OCRCaptureContext must include session.recognitionPreset"
+        )
+        XCTAssertTrue(
+            successPath.contains("ocrCaptureContext:") || successPath.contains("ocrCaptureContext :"),
+            "OCR success path must pass ocrCaptureContext into HUD presentation"
+        )
+        XCTAssertTrue(
+            source.contains("ocrCaptureContext: OCRCaptureContext?"),
+            "showDirectTranslationHUD must accept optional OCRCaptureContext"
+        )
+    }
+
+    func testDirectTranslationControllerWiresOCRCaptureContext() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
+        )
+
+        XCTAssertTrue(
+            source.contains("ocrCaptureContext: OCRCaptureContext?"),
+            "DirectTranslationController present/show must accept optional OCRCaptureContext"
+        )
+        XCTAssertTrue(
+            source.contains("attachOCRCaptureContext"),
+            "Controller must attach OCRCaptureContext to the ViewModel"
+        )
+        XCTAssertTrue(
+            source.contains("ocrRegionRecognizer"),
+            "Controller must wire ocrRegionRecognizer for reOCR"
+        )
+        XCTAssertTrue(
+            source.contains("OCRTranslationPipeline.shared.recognizeRegion")
+                || source.contains("recognizeRegion("),
+            "ocrRegionRecognizer must call OCRTranslationPipeline.recognizeRegion"
+        )
+        XCTAssertTrue(
+            source.contains(".recognized") && source.contains(".success"),
+            "recognized outcome must map to Result.success"
+        )
+        XCTAssertTrue(
+            source.contains(".failure"),
+            "empty/no-text and other failures must map to Result.failure"
+        )
+    }
+
     // MARK: - HUD Language Controls Contracts
 
     func testDirectTranslationViewExposesRecognitionPresetControls() throws {
