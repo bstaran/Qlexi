@@ -132,6 +132,7 @@ final class HotkeyService: ObservableObject {
     internal var onActivateApp: (() -> Void)?
     internal var onTranslateSelection: (() -> Void)?
     internal var onCaptureScreen: (() -> Void)?
+    internal var onCaptureScreenWithLanguagePicker: (() -> Void)?
     internal var onShowHistory: (() -> Void)?
     internal var onSwapLanguages: (() -> Void)?
 
@@ -139,6 +140,8 @@ final class HotkeyService: ObservableObject {
 
     private var hotkeyRefs: [HotkeyType: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
+    private let ocrLanguagePickerHotkeyID: UInt32 = 103
+    private var ocrLanguagePickerHotkeyRef: EventHotKeyRef?
 
     private let hotkeySignature: OSType
     private let transientEscapeHotkeyRegistry: TransientEscapeHotkeyRegistry
@@ -159,6 +162,9 @@ final class HotkeyService: ObservableObject {
 
     deinit {
         for ref in hotkeyRefs.values {
+            UnregisterEventHotKey(ref)
+        }
+        if let ref = ocrLanguagePickerHotkeyRef {
             UnregisterEventHotKey(ref)
         }
         if let ref = eventHandlerRef {
@@ -207,6 +213,9 @@ final class HotkeyService: ObservableObject {
         if status == noErr, let ref = hotkeyRef {
             hotkeyRefs[type] = ref
             registeredHotkeys.insert(type)
+            if type == .captureScreen {
+                registerOCRLanguagePickerAlternate(for: hotkey)
+            }
             return true
         }
 
@@ -221,6 +230,10 @@ final class HotkeyService: ObservableObject {
         UnregisterEventHotKey(ref)
         hotkeyRefs.removeValue(forKey: type)
         registeredHotkeys.remove(type)
+
+        if type == .captureScreen {
+            unregisterOCRLanguagePickerAlternate()
+        }
     }
 
     /// 모든 단축키 해제
@@ -325,6 +338,11 @@ final class HotkeyService: ObservableObject {
                 return
             }
 
+            if id == self.ocrLanguagePickerHotkeyID {
+                self.onCaptureScreenWithLanguagePicker?()
+                return
+            }
+
             for type in HotkeyType.allCases where type.hotkeyID == id {
                 switch type {
                 case .activateApp:
@@ -341,6 +359,34 @@ final class HotkeyService: ObservableObject {
                 break
             }
         }
+    }
+
+    // MARK: - OCR Language Picker Alternate
+
+    private func registerOCRLanguagePickerAlternate(for hotkey: HotkeyData) {
+        unregisterOCRLanguagePickerAlternate()
+
+        guard let variant = hotkey.languagePickerVariant() else { return }
+
+        var hotkeyRef: EventHotKeyRef?
+        let hotkeyID = EventHotKeyID(signature: hotkeySignature, id: ocrLanguagePickerHotkeyID)
+        let status = RegisterEventHotKey(
+            variant.keyCode,
+            variant.modifiers,
+            hotkeyID,
+            GetApplicationEventTarget(),
+            0,
+            &hotkeyRef
+        )
+
+        guard status == noErr, let ref = hotkeyRef else { return }
+        ocrLanguagePickerHotkeyRef = ref
+    }
+
+    private func unregisterOCRLanguagePickerAlternate() {
+        guard let ref = ocrLanguagePickerHotkeyRef else { return }
+        UnregisterEventHotKey(ref)
+        ocrLanguagePickerHotkeyRef = nil
     }
 
     private func removeEventHandler() {

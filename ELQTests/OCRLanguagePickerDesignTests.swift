@@ -190,6 +190,34 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
     }
 
+    // MARK: - Hotkey Alternate Contracts
+
+    func testHotkeyServiceRegistersLanguagePickerAlternate() throws {
+        let source = try sourceContents(at: "ELQ/macOS/Services/HotkeyService.swift")
+
+        XCTAssertTrue(
+            source.contains("onCaptureScreenWithLanguagePicker"),
+            "HotkeyService should expose onCaptureScreenWithLanguagePicker callback"
+        )
+        XCTAssertTrue(
+            source.contains("ocrLanguagePickerHotkeyID") || source.contains("103"),
+            "HotkeyService should use dedicated hotkey id 103 for language picker alternate"
+        )
+        XCTAssertTrue(
+            source.contains("languagePickerVariant"),
+            "HotkeyService should register alternate via languagePickerVariant()"
+        )
+    }
+
+    func testAppDelegateWiresLanguagePickerHotkeyCallback() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+
+        XCTAssertTrue(
+            source.contains("onCaptureScreenWithLanguagePicker"),
+            "setupHotkey should wire onCaptureScreenWithLanguagePicker"
+        )
+    }
+
     // MARK: - Helpers
 
     private var projectRootURL: URL {

@@ -24,6 +24,11 @@ extension AppDelegate {
             self?.captureScreenForOCR()
         }
 
+        // 화면 캡처 + OCR (Option 변형: 언어 픽커)
+        hotkeyService.onCaptureScreenWithLanguagePicker = { [weak self] in
+            self?.captureScreenForOCR()
+        }
+
         // 히스토리 패널 토글
         hotkeyService.onShowHistory = { [weak self] in
             guard let self else { return }
