@@ -97,6 +97,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         } else {
             performAsyncTask { [weak self] service in
                 guard let self else { return }
+                let taskID = self.activeTaskID
                 let result = try await service.translate(
                     text: text,
                     from: sourceLanguage,
@@ -108,7 +109,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
                     original: text,
                     translated: result,
                     sourceLanguage: sourceLanguage,
-                    targetLanguage: targetLanguage
+                    targetLanguage: targetLanguage,
+                    taskID: taskID
                 )
             }
         }
@@ -183,6 +185,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private func translateStreaming(text: String, sourceLanguage: String, targetLanguage: String) {
         performStreamingTask { [weak self] service in
             guard let self else { return }
+            let taskID = self.activeTaskID
             let stream = try await service.translateStreaming(
                 text: text,
                 from: sourceLanguage,
@@ -198,7 +201,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
                 original: text,
                 translated: self.streamingText,
                 sourceLanguage: sourceLanguage,
-                targetLanguage: targetLanguage
+                targetLanguage: targetLanguage,
+                taskID: taskID
             )
         }
     }
@@ -207,15 +211,16 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         original: String,
         translated: String,
         sourceLanguage: String,
-        targetLanguage: String
+        targetLanguage: String,
+        taskID: UUID?
     ) async {
         guard !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !translated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
 
-        // 재번역으로 새 작업이 시작되면 이전 작업의 히스토리/completedSession을 쓰지 않는다.
-        let expectedTaskID = activeTaskID
+        // await 이전에 캡처한 taskID와 비교한다. 재번역으로 새 작업이 시작되면 쓰지 않는다.
+        guard let taskID, activeTaskID == taskID else { return }
 
         let session = TranslationSession(
             messages: [
@@ -226,8 +231,6 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             targetLanguage: targetLanguage,
             isFavorite: false
         )
-
-        guard activeTaskID == expectedTaskID else { return }
         completedSession = session
 
         do {

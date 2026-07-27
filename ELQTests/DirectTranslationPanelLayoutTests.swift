@@ -145,6 +145,32 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
         XCTAssertTrue(panelSource.contains("measuredPanelHeight"))
     }
 
+    func testHUDGeometryReportingIncludesOCRTargetRowWithContent() throws {
+        let viewSource = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+        let body = try sourceSlice(
+            viewSource,
+            from: "var body: some View {",
+            to: "// MARK: - Content Views"
+        )
+
+        let ocrControlsIndex = try XCTUnwrap(
+            body.range(of: "ocrTargetLanguageControls")?.lowerBound
+        )
+        let contentViewIndex = try XCTUnwrap(
+            body.range(of: "\n                    contentView")?.lowerBound
+        )
+        let geometryIndex = try XCTUnwrap(
+            body.range(of: ".onGeometryChange")?.lowerBound
+        )
+        let actionButtonsIndex = try XCTUnwrap(
+            body.range(of: "\n            actionButtons")?.lowerBound
+        )
+
+        XCTAssertLessThan(ocrControlsIndex, contentViewIndex)
+        XCTAssertLessThan(contentViewIndex, geometryIndex)
+        XCTAssertLessThan(geometryIndex, actionButtonsIndex)
+    }
+
     func testControllerCapturesCursorAnchorBeforeCreatingHostingContent() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
         let showMethod = try sourceSlice(

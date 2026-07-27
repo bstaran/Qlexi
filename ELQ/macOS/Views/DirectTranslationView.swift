@@ -34,11 +34,21 @@ struct DirectTranslationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
-            if viewModel.showsOCRLanguageControls {
-                ocrTargetLanguageControls
-            }
+            // Target 행 + 본문을 함께 측정한다. 하단 액션 행은 레이아웃 공식의 actionSize로 별도 가산된다.
+            ScrollView {
+                VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
+                    if viewModel.showsOCRLanguageControls {
+                        ocrTargetLanguageControls
+                    }
 
-            contentView
+                    contentView
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    reportContentHeight(height)
+                }
+            }
 
             actionButtons
         }
@@ -98,11 +108,6 @@ struct DirectTranslationView: View {
                     .foregroundStyle(theme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
-            } action: { height in
-                reportContentHeight(height)
-            }
             .transition(AppMotion.opacityTransition)
         case .error:
             if let error = viewModel.errorMessage {
@@ -111,35 +116,19 @@ struct DirectTranslationView: View {
                     .foregroundStyle(theme.statusError)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { height in
-                        reportContentHeight(height)
-                    }
                     .transition(AppMotion.opacityTransition)
             }
         case .result:
-            ScrollView {
-                Text(displayText)
-                    .font(AppTypography.body)
-                    .foregroundStyle(theme.textPrimary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { height in
-                        reportContentHeight(height)
-                    }
-            }
-            .transition(AppMotion.opacityTransition)
+            Text(displayText)
+                .font(AppTypography.body)
+                .foregroundStyle(theme.textPrimary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .transition(AppMotion.opacityTransition)
         case .empty:
             Color.clear
                 .frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { height in
-                    reportContentHeight(height)
-                }
                 .transition(AppMotion.opacityTransition)
         }
     }
