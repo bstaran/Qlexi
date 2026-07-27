@@ -17,6 +17,10 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private(set) var lastResolvedSourceLanguage: String = "auto"
     private(set) var lastResolvedTargetLanguage: String = "en"
     private(set) var purpose: AIUsagePurpose
+    private(set) var captureContext: OCRCaptureContext?
+
+    /// OCR HUD Recognition 변경 시 같은 캡처 영역으로 재인식하기 위한 주입 포인트.
+    var ocrRegionRecognizer: ((OCRCaptureContext) async -> Result<String, Error>)?
 
     var showsOCRLanguageControls: Bool {
         purpose == .ocrTranslation
@@ -33,6 +37,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private let historyService: HistoryService
     private let aiServiceFactory: () -> (any AIService)?
     private let preferences: TranslationPreferences
+    private var recognitionTask: Task<Void, Never>?
 
     private var enableStreaming: Bool {
         preferences.enableStreaming
@@ -126,6 +131,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
 
     /// 현재 진행 중인 요청을 취소합니다.
     func cancelRequest() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
         cancelTranslationTask()
         isLoading = false
         isStreaming = false
@@ -149,6 +156,58 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             sourceLanguage: lastResolvedSourceLanguage,
             targetLanguage: language
         )
+    }
+
+    /// OCR 캡처 컨텍스트를 HUD 세션에 연결합니다.
+    func attachOCRCaptureContext(_ context: OCRCaptureContext) {
+        captureContext = context
+    }
+
+    /// OCR 결과 HUD에서 Recognition을 바꾸고, 같은 영역으로 재OCR 후 재번역합니다.
+    func updateOCRRecognitionPreset(_ preset: OCRRecognitionPreset) {
+        guard purpose == .ocrTranslation, var context = captureContext else { return }
+        if context.recognitionPreset == preset {
+            return
+        }
+
+        preferences.ocrRecognitionPreset = preset
+        context.recognitionPreset = preset
+        captureContext = context
+
+        recognitionTask?.cancel()
+        cancelTranslationTask()
+        isLoading = true
+        errorMessage = nil
+
+        let recognizer = ocrRegionRecognizer
+        let targetLanguage = lastResolvedTargetLanguage.isEmpty
+            ? preferences.ocrTranslationTargetLanguage
+            : lastResolvedTargetLanguage
+
+        recognitionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            guard let recognizer else {
+                self.isLoading = false
+                self.errorMessage = "OCR 재인식을 수행할 수 없습니다."
+                return
+            }
+
+            let result = await recognizer(context)
+            guard !Task.isCancelled else { return }
+
+            switch result {
+            case .success(let recognizedText):
+                self.translate(
+                    text: recognizedText,
+                    sourceLanguage: context.sourceLanguage,
+                    targetLanguage: targetLanguage
+                )
+            case .failure(let error):
+                self.isLoading = false
+                self.errorMessage = error.localizedDescription
+            }
+        }
     }
 
     // MARK: - Language Resolution

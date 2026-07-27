@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 @testable import ELQ
 
@@ -20,6 +21,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
         static let directPrimaryLanguage = "directPrimaryLanguage"
         static let directSecondaryLanguage = "directSecondaryLanguage"
         static let ocrTranslationTargetLanguage = TranslationPreferences.Keys.ocrTranslationTargetLanguage
+        static let ocrRecognitionPreset = TranslationPreferences.Keys.ocrRecognitionPreset
     }
 
     override func setUp() async throws {
@@ -261,6 +263,198 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertEqual(target, "ko")
     }
 
+    // MARK: - OCR Recognition Preset
+
+    func testUpdateOCRRecognitionPresetPersistsReOCRsAndRetranslates() async {
+        let suiteName = "DirectTranslationVM.OCRRecognition.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(false, forKey: StorageKeys.enableStreaming)
+        defaults.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
+        defaults.set(OCRRecognitionPreset.koreanEnglish.rawValue, forKey: StorageKeys.ocrRecognitionPreset)
+
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            userDefaults: defaults,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        let rect = CGRect(x: 10, y: 20, width: 100, height: 50)
+        let captureContext = OCRCaptureContext(
+            rect: rect,
+            displayID: CGDirectDisplayID(7),
+            recognitionPreset: .koreanEnglish
+        )
+        ocrViewModel.attachOCRCaptureContext(captureContext)
+
+        let probe = OCRRegionRecognizerProbe(result: .success("読み取り"))
+        ocrViewModel.ocrRegionRecognizer = { context in
+            await probe.recognize(context)
+        }
+
+        await mockService.setTranslateResult("첫번역")
+        ocrViewModel.translate(text: "Hello", sourceLanguage: "en", targetLanguage: "ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        await mockService.setTranslateResult("재OCR번역")
+        ocrViewModel.updateOCRRecognitionPreset(.japanese)
+        await waitUntil(timeout: 3.0) {
+            !ocrViewModel.isLoading && !ocrViewModel.isStreaming && ocrViewModel.sourceText == "読み取り"
+        }
+        await waitForTranslationToComplete(ocrViewModel)
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .japanese)
+        XCTAssertEqual(ocrViewModel.captureContext?.recognitionPreset, .japanese)
+        XCTAssertEqual(ocrViewModel.captureContext?.rect, rect)
+        XCTAssertEqual(ocrViewModel.captureContext?.displayID, 7)
+        XCTAssertEqual(ocrViewModel.sourceText, "読み取り")
+        XCTAssertEqual(ocrViewModel.translatedText, "재OCR번역")
+        XCTAssertEqual(probe.callCount, 1)
+        XCTAssertEqual(probe.lastContext?.recognitionPreset, .japanese)
+        XCTAssertEqual(probe.lastContext?.rect, rect)
+        XCTAssertEqual(probe.lastContext?.displayID, 7)
+
+        let callCount = await mockService.translateCallCount
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        let text = await mockService.lastTranslateText
+        XCTAssertEqual(callCount, 2)
+        XCTAssertEqual(source, "ja")
+        XCTAssertEqual(target, "ko")
+        XCTAssertEqual(text, "読み取り")
+    }
+
+    func testUpdateOCRRecognitionPresetNoOpsForGeneralPurpose() async {
+        let suiteName = "DirectTranslationVM.OCRRecognition.general.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(false, forKey: StorageKeys.enableStreaming)
+        defaults.set(OCRRecognitionPreset.koreanEnglish.rawValue, forKey: StorageKeys.ocrRecognitionPreset)
+
+        let generalViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            userDefaults: defaults,
+            purpose: .generalTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(generalViewModel)
+
+        let probe = OCRRegionRecognizerProbe(result: .success("ignored"))
+        generalViewModel.ocrRegionRecognizer = { context in
+            await probe.recognize(context)
+        }
+        generalViewModel.attachOCRCaptureContext(
+            OCRCaptureContext(
+                rect: CGRect(x: 0, y: 0, width: 10, height: 10),
+                displayID: 1,
+                recognitionPreset: .koreanEnglish
+            )
+        )
+
+        generalViewModel.updateOCRRecognitionPreset(.japanese)
+        await waitForTranslationToComplete(generalViewModel)
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .koreanEnglish)
+        XCTAssertEqual(probe.callCount, 0)
+        XCTAssertEqual(generalViewModel.captureContext?.recognitionPreset, .koreanEnglish)
+    }
+
+    func testUpdateOCRTargetLanguageDoesNotInvokeReOCR() async {
+        let suiteName = "DirectTranslationVM.OCRRecognition.target.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(false, forKey: StorageKeys.enableStreaming)
+        defaults.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
+        defaults.set(OCRRecognitionPreset.english.rawValue, forKey: StorageKeys.ocrRecognitionPreset)
+
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            userDefaults: defaults,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        ocrViewModel.attachOCRCaptureContext(
+            OCRCaptureContext(
+                rect: CGRect(x: 1, y: 2, width: 30, height: 40),
+                displayID: 3,
+                recognitionPreset: .english
+            )
+        )
+
+        let probe = OCRRegionRecognizerProbe(result: .success("should-not-run"))
+        ocrViewModel.ocrRegionRecognizer = { context in
+            await probe.recognize(context)
+        }
+
+        await mockService.setTranslateResult("첫번역")
+        ocrViewModel.translate(text: "Hello", sourceLanguage: "en", targetLanguage: "ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        await mockService.setTranslateResult("재번역")
+        ocrViewModel.updateOCRTargetLanguage("ja")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        XCTAssertEqual(probe.callCount, 0)
+        XCTAssertEqual(ocrViewModel.translatedText, "재번역")
+
+        let callCount = await mockService.translateCallCount
+        XCTAssertEqual(callCount, 2)
+    }
+
+    func testUpdateOCRRecognitionPresetSkipsWhenSamePreset() async {
+        let suiteName = "DirectTranslationVM.OCRRecognition.same.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(false, forKey: StorageKeys.enableStreaming)
+        defaults.set(OCRRecognitionPreset.japanese.rawValue, forKey: StorageKeys.ocrRecognitionPreset)
+
+        let ocrViewModel = DirectTranslationViewModel(
+            historyService: historyService,
+            userDefaults: defaults,
+            purpose: .ocrTranslation,
+            aiServiceFactory: { [mockService] in mockService }
+        )
+        Self.retainedViewModelsForStability.append(ocrViewModel)
+
+        ocrViewModel.attachOCRCaptureContext(
+            OCRCaptureContext(
+                rect: CGRect(x: 0, y: 0, width: 5, height: 5),
+                displayID: 1,
+                recognitionPreset: .japanese
+            )
+        )
+
+        let probe = OCRRegionRecognizerProbe(result: .success("skip"))
+        ocrViewModel.ocrRegionRecognizer = { context in
+            await probe.recognize(context)
+        }
+
+        await mockService.setTranslateResult("번역")
+        ocrViewModel.translate(text: "こんにちは", sourceLanguage: "ja", targetLanguage: "ko")
+        await waitForTranslationToComplete(ocrViewModel)
+
+        ocrViewModel.updateOCRRecognitionPreset(.japanese)
+        await waitForTranslationToComplete(ocrViewModel)
+
+        XCTAssertEqual(probe.callCount, 0)
+        let callCount = await mockService.translateCallCount
+        XCTAssertEqual(callCount, 1)
+    }
+
     // MARK: - Helpers
 
     private func waitForTranslationToComplete(
@@ -297,6 +491,25 @@ final class DirectTranslationViewModelTests: XCTestCase {
         } else {
             UserDefaults.standard.removeObject(forKey: key)
         }
+    }
+}
+
+// MARK: - OCR Region Recognizer Probe
+
+@MainActor
+private final class OCRRegionRecognizerProbe {
+    var callCount = 0
+    var lastContext: OCRCaptureContext?
+    var result: Result<String, Error>
+
+    init(result: Result<String, Error>) {
+        self.result = result
+    }
+
+    func recognize(_ context: OCRCaptureContext) async -> Result<String, Error> {
+        callCount += 1
+        lastContext = context
+        return result
     }
 }
 
