@@ -22,6 +22,25 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         XCTAssertEqual(session.sourceLanguage, "ja")
     }
 
+    func testPersistWritesRecognitionAndTargetToPreferences() {
+        let suiteName = "OCRSessionPersist.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.ocrRecognitionPreset = .koreanEnglish
+        preferences.ocrTranslationTargetLanguage = "ko"
+
+        let session = OCRTranslationSessionLanguages(
+            recognitionPreset: .japanese,
+            targetLanguage: "en"
+        )
+        session.persist(to: preferences)
+
+        XCTAssertEqual(preferences.ocrRecognitionPreset, .japanese)
+        XCTAssertEqual(preferences.ocrTranslationTargetLanguage, "en")
+    }
+
     // MARK: - Capture Flow Contracts
 
     func testCaptureScreenForOCRPresentsLanguagePickerBeforeCapture() throws {
