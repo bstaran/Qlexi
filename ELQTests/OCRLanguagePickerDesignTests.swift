@@ -289,9 +289,11 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
     }
 
     /// Extracts the body of `func <name>(...)` by brace matching from the first `{`.
+    /// Matches `func <name>(` so shorter names are not prefixes of longer ones
+    /// (e.g. `captureScreenForOCR` vs `captureScreenForOCRWithLanguagePicker`).
     private func functionBody(named name: String, in source: String) throws -> String {
         struct MissingFunction: Error {}
-        let pattern = "func \(name)"
+        let pattern = "func \(name)("
         guard let nameRange = source.range(of: pattern) else {
             XCTFail("Function \(name) missing in source")
             throw MissingFunction()
