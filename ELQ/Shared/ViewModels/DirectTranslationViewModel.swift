@@ -16,6 +16,15 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private(set) var completedSession: TranslationSession?
     private(set) var lastResolvedSourceLanguage: String = "auto"
     private(set) var lastResolvedTargetLanguage: String = "en"
+    private(set) var purpose: AIUsagePurpose
+    private(set) var captureContext: OCRCaptureContext?
+
+    /// OCR HUD Recognition 변경 시 같은 캡처 영역으로 재인식하기 위한 주입 포인트.
+    var ocrRegionRecognizer: ((OCRCaptureContext) async -> Result<String, Error>)?
+
+    var showsOCRLanguageControls: Bool {
+        purpose == .ocrTranslation
+    }
 
     // MARK: - TranslationTaskHost
 
@@ -28,6 +37,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private let historyService: HistoryService
     private let aiServiceFactory: () -> (any AIService)?
     private let preferences: TranslationPreferences
+    private var recognitionTask: Task<Void, Never>?
 
     private var enableStreaming: Bool {
         preferences.enableStreaming
@@ -42,6 +52,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         aiServiceFactory: (() -> (any AIService)?)? = nil
     ) {
         self.historyService = historyService
+        self.purpose = purpose
         let preferences = TranslationPreferences(defaults: userDefaults)
         self.preferences = preferences
         self.aiServiceFactory = aiServiceFactory ?? {
@@ -62,6 +73,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         sourceLanguage explicitSource: String? = nil,
         targetLanguage explicitTarget: String? = nil
     ) {
+        cancelRecognitionTask()
         sourceText = text
         translatedText = ""
         streamingText = ""
@@ -91,6 +103,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         } else {
             performAsyncTask { [weak self] service in
                 guard let self else { return }
+                let taskID = self.activeTaskID
                 let result = try await service.translate(
                     text: text,
                     from: sourceLanguage,
@@ -102,7 +115,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
                     original: text,
                     translated: result,
                     sourceLanguage: sourceLanguage,
-                    targetLanguage: targetLanguage
+                    targetLanguage: targetLanguage,
+                    taskID: taskID
                 )
             }
         }
@@ -118,9 +132,80 @@ final class DirectTranslationViewModel: TranslationTaskHost {
 
     /// 현재 진행 중인 요청을 취소합니다.
     func cancelRequest() {
+        cancelRecognitionTask()
         cancelTranslationTask()
+        activeTaskID = nil
         isLoading = false
         isStreaming = false
+    }
+
+    /// OCR 결과 HUD에서 Target 언어를 바꾸고, 필요하면 같은 원문으로 재번역합니다.
+    func updateOCRTargetLanguage(_ language: String) {
+        guard purpose == .ocrTranslation else { return }
+        if language == lastResolvedTargetLanguage,
+           preferences.ocrTranslationTargetLanguage == language {
+            return
+        }
+        cancelRecognitionTask()
+        preferences.ocrTranslationTargetLanguage = language
+        let text = sourceText
+        guard !text.isEmpty else {
+            lastResolvedTargetLanguage = language
+            return
+        }
+        translate(
+            text: text,
+            sourceLanguage: lastResolvedSourceLanguage,
+            targetLanguage: language
+        )
+    }
+
+    /// OCR 캡처 컨텍스트를 HUD 세션에 연결합니다.
+    func attachOCRCaptureContext(_ context: OCRCaptureContext) {
+        captureContext = context
+    }
+
+    /// OCR 결과 HUD에서 Recognition을 바꾸고, 같은 영역으로 재OCR 후 재번역합니다.
+    func updateOCRRecognitionPreset(_ preset: OCRRecognitionPreset) {
+        guard purpose == .ocrTranslation, var context = captureContext else { return }
+        if context.recognitionPreset == preset {
+            return
+        }
+        guard let recognizer = ocrRegionRecognizer else { return }
+
+        preferences.ocrRecognitionPreset = preset
+        context.recognitionPreset = preset
+        captureContext = context
+
+        cancelRecognitionTask()
+        // 진행 중 번역을 취소한 뒤 activeTaskID를 비워, 이전 Task defer가 새 로딩을 지우지 않게 한다.
+        cancelTranslationTask()
+        activeTaskID = nil
+        isLoading = true
+        errorMessage = nil
+
+        let targetLanguage = lastResolvedTargetLanguage.isEmpty
+            ? preferences.ocrTranslationTargetLanguage
+            : lastResolvedTargetLanguage
+
+        recognitionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            let result = await recognizer(context)
+            guard !Task.isCancelled else { return }
+
+            switch result {
+            case .success(let recognizedText):
+                self.translate(
+                    text: recognizedText,
+                    sourceLanguage: context.sourceLanguage,
+                    targetLanguage: targetLanguage
+                )
+            case .failure(let error):
+                self.isLoading = false
+                self.errorMessage = error.localizedDescription
+            }
+        }
     }
 
     // MARK: - Language Resolution
@@ -146,6 +231,11 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         }
     }
 
+    private func cancelRecognitionTask() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
+    }
+
     // MARK: - TranslationTaskHost
 
     func refreshAIService() {
@@ -157,6 +247,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private func translateStreaming(text: String, sourceLanguage: String, targetLanguage: String) {
         performStreamingTask { [weak self] service in
             guard let self else { return }
+            let taskID = self.activeTaskID
             let stream = try await service.translateStreaming(
                 text: text,
                 from: sourceLanguage,
@@ -172,7 +263,8 @@ final class DirectTranslationViewModel: TranslationTaskHost {
                 original: text,
                 translated: self.streamingText,
                 sourceLanguage: sourceLanguage,
-                targetLanguage: targetLanguage
+                targetLanguage: targetLanguage,
+                taskID: taskID
             )
         }
     }
@@ -181,12 +273,16 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         original: String,
         translated: String,
         sourceLanguage: String,
-        targetLanguage: String
+        targetLanguage: String,
+        taskID: UUID?
     ) async {
         guard !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !translated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
+
+        // await 이전에 캡처한 taskID와 비교한다. 재번역으로 새 작업이 시작되면 쓰지 않는다.
+        guard let taskID, activeTaskID == taskID else { return }
 
         let session = TranslationSession(
             messages: [

@@ -23,7 +23,8 @@ enum HotkeyType: String, CaseIterable, Codable {
         switch self {
         case .activateApp: return "앱을 활성화하고 번역 창을 엽니다"
         case .translateSelection: return "선택한 텍스트를 번역합니다"
-        case .captureScreen: return "화면을 캡처하여 OCR 번역합니다"
+        case .captureScreen:
+            return "화면을 캡처하여 OCR 번역합니다. Option을 함께 누르면 언어를 먼저 고릅니다"
         case .showHistory: return "번역 히스토리 패널을 토글합니다"
         case .swapLanguages: return "소스와 타겟 언어를 교환합니다"
         }
@@ -188,6 +189,15 @@ struct HotkeyData: Codable, Equatable {
     /// 특정 타입의 단축키 리셋
     static func reset(for type: HotkeyType) {
         UserDefaults.standard.removeObject(forKey: type.userDefaultsKey)
+    }
+
+    // MARK: - OCR Language Picker Variant
+
+    /// OCR 언어 픽커용 Option 변형. 이미 Option이 있으면 nil.
+    func languagePickerVariant() -> HotkeyData? {
+        let option = UInt32(optionKey)
+        guard modifiers & option == 0 else { return nil }
+        return HotkeyData(keyCode: keyCode, modifiers: modifiers | option)
     }
 
     // MARK: - Validation

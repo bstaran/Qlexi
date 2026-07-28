@@ -107,6 +107,7 @@ final class DirectTranslationController {
         sourceLanguage: String? = nil,
         targetLanguage: String? = nil,
         purpose: AIUsagePurpose = .generalTranslation,
+        ocrCaptureContext: OCRCaptureContext? = nil,
         expandToMain: ((TranslationSession) -> Void)?
     ) {
         dismiss()
@@ -114,6 +115,49 @@ final class DirectTranslationController {
         panelAnchorLocation = NSEvent.mouseLocation
 
         let vm = DirectTranslationViewModel(purpose: purpose)
+        if let ocrCaptureContext {
+            vm.attachOCRCaptureContext(ocrCaptureContext)
+            vm.ocrRegionRecognizer = { context in
+                let outcome = await OCRTranslationPipeline.shared.recognizeRegion(
+                    rect: context.rect,
+                    displayID: context.displayID,
+                    languages: context.visionLanguages
+                )
+                switch outcome {
+                case .recognized(let recognizedText):
+                    return .success(recognizedText)
+                case .ignoredEmptyOrNoText:
+                    return .failure(OCRError.noTextFound)
+                case .permissionDenied:
+                    return .failure(
+                        NSError(
+                            domain: "ELQ.OCRCapture",
+                            code: 1,
+                            userInfo: [
+                                NSLocalizedDescriptionKey:
+                                    "화면 캡처 권한이 필요합니다. 시스템 환경설정 > 개인 정보 보호 > 화면 기록에서 ELQ를 허용해주세요."
+                            ]
+                        )
+                    )
+                case .invalidRect:
+                    return .failure(
+                        NSError(
+                            domain: "ELQ.OCRCapture",
+                            code: 2,
+                            userInfo: [NSLocalizedDescriptionKey: "캡처 영역이 유효하지 않습니다."]
+                        )
+                    )
+                case .failed(let message):
+                    return .failure(
+                        NSError(
+                            domain: "ELQ.OCRCapture",
+                            code: 3,
+                            userInfo: [NSLocalizedDescriptionKey: message]
+                        )
+                    )
+                }
+            }
+        }
         viewModel = vm
 
         let panel = createPanel(

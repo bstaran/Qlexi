@@ -34,7 +34,21 @@ struct DirectTranslationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
-            contentView
+            // Target 행 + 본문을 함께 측정한다. 하단 액션 행은 레이아웃 공식의 actionSize로 별도 가산된다.
+            ScrollView {
+                VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
+                    if viewModel.showsOCRLanguageControls {
+                        ocrLanguageControls
+                    }
+
+                    contentView
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    reportContentHeight(height)
+                }
+            }
 
             actionButtons
         }
@@ -55,6 +69,64 @@ struct DirectTranslationView: View {
 
     // MARK: - Content Views
 
+    private var ocrLanguageControls: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            ocrLanguagePickerRow(title: "Recognition Language") {
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: {
+                            viewModel.captureContext?.recognitionPreset
+                                ?? OCRRecognitionPreset.default
+                        },
+                        set: { viewModel.updateOCRRecognitionPreset($0) }
+                    )
+                ) {
+                    ForEach(OCRRecognitionPreset.allCases) { preset in
+                        Text(preset.displayName).tag(preset)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityLabel("Recognition Language")
+            }
+
+            ocrLanguagePickerRow(title: "Translation Target") {
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: { viewModel.lastResolvedTargetLanguage },
+                        set: { viewModel.updateOCRTargetLanguage($0) }
+                    )
+                ) {
+                    ForEach(LanguageConstants.targetOptions) { option in
+                        Text(option.label).tag(option.id)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityLabel("Translation Target")
+            }
+        }
+    }
+
+    private func ocrLanguagePickerRow<Content: View>(
+        title: String,
+        @ViewBuilder control: () -> Content
+    ) -> some View {
+        HStack(alignment: .center, spacing: AppSpacing.small) {
+            Text(title)
+                .font(AppTypography.supporting)
+                .foregroundStyle(theme.textSecondary)
+
+            Spacer(minLength: 0)
+
+            control()
+        }
+    }
+
     @ViewBuilder
     private var contentView: some View {
         switch phase {
@@ -68,11 +140,6 @@ struct DirectTranslationView: View {
                     .foregroundStyle(theme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
-            } action: { height in
-                reportContentHeight(height)
-            }
             .transition(AppMotion.opacityTransition)
         case .error:
             if let error = viewModel.errorMessage {
@@ -81,35 +148,19 @@ struct DirectTranslationView: View {
                     .foregroundStyle(theme.statusError)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { height in
-                        reportContentHeight(height)
-                    }
                     .transition(AppMotion.opacityTransition)
             }
         case .result:
-            ScrollView {
-                Text(displayText)
-                    .font(AppTypography.body)
-                    .foregroundStyle(theme.textPrimary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { height in
-                        reportContentHeight(height)
-                    }
-            }
-            .transition(AppMotion.opacityTransition)
+            Text(displayText)
+                .font(AppTypography.body)
+                .foregroundStyle(theme.textPrimary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .transition(AppMotion.opacityTransition)
         case .empty:
             Color.clear
                 .frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { height in
-                    reportContentHeight(height)
-                }
                 .transition(AppMotion.opacityTransition)
         }
     }

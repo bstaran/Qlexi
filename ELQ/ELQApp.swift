@@ -20,5 +20,13 @@ struct ELQApp: App {
         .windowResizability(.contentSize)
         .defaultSize(width: 0, height: 0)
         .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("설정...") {
+                    appDelegate.openSettings()
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }

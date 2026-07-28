@@ -47,6 +47,18 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("SettingsView()"))
     }
 
+    func testAppMenuCommandCommaOpensMainWindowSettings() throws {
+        let source = try sourceContents(at: "ELQ/ELQApp.swift")
+
+        XCTAssertTrue(source.contains("CommandGroup(replacing: .appSettings)"))
+        XCTAssertTrue(source.contains(".keyboardShortcut(\",\", modifiers: .command)"))
+        XCTAssertTrue(
+            source.contains("appDelegate.openSettings()")
+                || source.contains("openSettings()"),
+            "Cmd+, must route to AppDelegate.openSettings for main-window Settings"
+        )
+    }
+
     func testMainPopoverRendersSettingsContentInWorkspace() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
 

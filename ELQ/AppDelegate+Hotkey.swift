@@ -24,6 +24,11 @@ extension AppDelegate {
             self?.captureScreenForOCR()
         }
 
+        // 화면 캡처 + OCR (Option 변형: 언어 픽커)
+        hotkeyService.onCaptureScreenWithLanguagePicker = { [weak self] in
+            self?.captureScreenForOCRWithLanguagePicker()
+        }
+
         // 히스토리 패널 토글
         hotkeyService.onShowHistory = { [weak self] in
             guard let self else { return }
@@ -66,14 +71,19 @@ extension AppDelegate {
     }
 
     func captureScreenForOCR() {
+        let session = OCRTranslationSessionLanguages.fromPreferences()
+        startScreenCaptureForOCR(session: session)
+    }
+
+    func captureScreenForOCRWithLanguagePicker() {
         if ocrLanguagePickerController == nil {
             ocrLanguagePickerController = OCRLanguagePickerController()
         }
-
         let initial = OCRTranslationSessionLanguages.fromPreferences()
         ocrLanguagePickerController?.present(
             initial: initial,
             onContinue: { [weak self] session in
+                session.persist(to: TranslationPreferences())
                 self?.startScreenCaptureForOCR(session: session)
             },
             onCancel: nil
@@ -119,12 +129,18 @@ extension AppDelegate {
         case .recognized(let text):
             // OCR은 세션 source/target을 반드시 전달해야 하므로 HUD로 강제한다.
             // (메인 창 경로는 언어 인자를 유실한다. 선택 텍스트는 showDirectTranslation의 displayMode를 따른다.)
+            let context = OCRCaptureContext(
+                rect: rect,
+                displayID: displayID,
+                recognitionPreset: session.recognitionPreset
+            )
             showDirectTranslationHUD(
                 text: text,
                 dismissPolicy: .settings(DirectTranslationQuickAccessSettings()),
                 sourceLanguage: session.sourceLanguage,
                 targetLanguage: session.targetLanguage,
-                purpose: .ocrTranslation
+                purpose: .ocrTranslation,
+                ocrCaptureContext: context
             )
         case .ignoredEmptyOrNoText:
             return
@@ -189,7 +205,8 @@ extension AppDelegate {
         dismissPolicy: DirectTranslationDismissPolicy,
         sourceLanguage: String? = nil,
         targetLanguage: String? = nil,
-        purpose: AIUsagePurpose = .generalTranslation
+        purpose: AIUsagePurpose = .generalTranslation,
+        ocrCaptureContext: OCRCaptureContext? = nil
     ) {
         if directTranslationController == nil {
             directTranslationController = DirectTranslationController()
@@ -199,7 +216,8 @@ extension AppDelegate {
             dismissPolicy: dismissPolicy,
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
-            purpose: purpose
+            purpose: purpose,
+            ocrCaptureContext: ocrCaptureContext
         ) { [weak self] session in
             self?.openMainWindowWithSession(session)
         }
