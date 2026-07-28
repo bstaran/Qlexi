@@ -22,6 +22,7 @@ final class OCRLanguagePickerController {
 
     func present(
         initial: OCRTranslationSessionLanguages,
+        mode: OCRLanguagePickerMode = .configure,
         onContinue: @escaping (OCRTranslationSessionLanguages) -> Void,
         onCancel: (() -> Void)? = nil
     ) {
@@ -30,7 +31,7 @@ final class OCRLanguagePickerController {
         self.onContinue = onContinue
         self.onCancel = onCancel
 
-        let panel = createPanel(initial: initial)
+        let panel = createPanel(initial: initial, mode: mode)
         self.panel = panel
 
         escapeHotkeyToken = HotkeyService.shared.registerTransientEscape { [weak self] in
@@ -70,7 +71,10 @@ final class OCRLanguagePickerController {
 
     // MARK: - Private Methods
 
-    private func createPanel(initial: OCRTranslationSessionLanguages) -> OCRLanguagePickerPanel {
+    private func createPanel(
+        initial: OCRTranslationSessionLanguages,
+        mode: OCRLanguagePickerMode
+    ) -> OCRLanguagePickerPanel {
         let panel = OCRLanguagePickerPanel(
             contentRect: NSRect(x: 0, y: 0, width: 320, height: 220),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -89,6 +93,7 @@ final class OCRLanguagePickerController {
 
         let contentView = OCRLanguagePickerView(
             initial: initial,
+            mode: mode,
             onContinue: { [weak self] session in
                 self?.handleContinue(session)
             },

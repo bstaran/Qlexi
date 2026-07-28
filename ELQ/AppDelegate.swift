@@ -16,6 +16,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var captureController: ScreenCaptureController?
     var directTranslationController: DirectTranslationController?
     var ocrLanguagePickerController: OCRLanguagePickerController?
+    /// 빈 OCR 재시도용으로 보관하는 마지막 캡처 이미지/영역.
+    var pendingOCRRetryImage: CGImage?
+    var pendingOCRRetryRect: CGRect?
+    var pendingOCRRetryDisplayID: CGDirectDisplayID?
     private var sidebarToggleButton: NSButton?
     private var settingsObservers: [NSObjectProtocol] = []
     private var isHandlingSettingsChange = false

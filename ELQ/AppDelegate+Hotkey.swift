@@ -120,13 +120,29 @@ extension AppDelegate {
         displayID: CGDirectDisplayID,
         session: OCRTranslationSessionLanguages
     ) async {
-        let outcome = await OCRTranslationPipeline.shared.recognizeRegion(
+        let result = await OCRTranslationPipeline.shared.captureAndRecognize(
             rect: rect,
             displayID: displayID,
             languages: session.visionLanguages
         )
-        switch outcome {
+        handleOCRCaptureResult(
+            result,
+            session: session,
+            rect: rect,
+            displayID: displayID
+        )
+    }
+
+    @MainActor
+    private func handleOCRCaptureResult(
+        _ result: OCRCaptureResult,
+        session: OCRTranslationSessionLanguages,
+        rect: CGRect,
+        displayID: CGDirectDisplayID
+    ) {
+        switch result.outcome {
         case .recognized(let text):
+            clearPendingOCRRetry()
             // OCR은 세션 source/target을 반드시 전달해야 하므로 HUD로 강제한다.
             // (메인 창 경로는 언어 인자를 유실한다. 선택 텍스트는 showDirectTranslation의 displayMode를 따른다.)
             let context = OCRCaptureContext(
@@ -143,16 +159,86 @@ extension AppDelegate {
                 ocrCaptureContext: context
             )
         case .ignoredEmptyOrNoText:
-            return
+            guard let image = result.image else {
+                showErrorAlert(
+                    message: "텍스트를 찾을 수 없습니다. 인식 언어가 화면 텍스트와 맞는지 확인해 주세요."
+                )
+                return
+            }
+            presentOCRLanguageRetry(
+                image: image,
+                session: session,
+                rect: rect,
+                displayID: displayID
+            )
         case .permissionDenied:
+            clearPendingOCRRetry()
             showErrorAlert(
                 message: "화면 캡처 권한이 필요합니다. 시스템 환경설정 > 개인 정보 보호 > 화면 기록에서 ELQ를 허용해주세요."
             )
         case .invalidRect:
+            clearPendingOCRRetry()
             showErrorAlert(message: "캡처 영역이 유효하지 않습니다.")
         case .failed(let message):
+            clearPendingOCRRetry()
             showErrorAlert(message: "OCR 처리 중 오류: \(message)")
         }
+    }
+
+    @MainActor
+    private func presentOCRLanguageRetry(
+        image: CGImage,
+        session: OCRTranslationSessionLanguages,
+        rect: CGRect,
+        displayID: CGDirectDisplayID
+    ) {
+        pendingOCRRetryImage = image
+        pendingOCRRetryRect = rect
+        pendingOCRRetryDisplayID = displayID
+
+        if ocrLanguagePickerController == nil {
+            ocrLanguagePickerController = OCRLanguagePickerController()
+        }
+
+        ocrLanguagePickerController?.present(
+            initial: session,
+            mode: .retryEmptyOCR,
+            onContinue: { [weak self] updatedSession in
+                guard let self else { return }
+                updatedSession.persist(to: TranslationPreferences())
+                Task { @MainActor in
+                    await self.retryOCRRecognition(session: updatedSession)
+                }
+            },
+            onCancel: { [weak self] in
+                self?.clearPendingOCRRetry()
+            }
+        )
+    }
+
+    @MainActor
+    private func retryOCRRecognition(session: OCRTranslationSessionLanguages) async {
+        guard let image = pendingOCRRetryImage,
+              let rect = pendingOCRRetryRect,
+              let displayID = pendingOCRRetryDisplayID else { return }
+
+        let outcome = await OCRTranslationPipeline.shared.recognizeImage(
+            image,
+            languages: session.visionLanguages
+        )
+        handleOCRCaptureResult(
+            OCRCaptureResult(outcome: outcome, image: image),
+            session: session,
+            rect: rect,
+            displayID: displayID
+        )
+    }
+
+    @MainActor
+    private func clearPendingOCRRetry() {
+        pendingOCRRetryImage = nil
+        pendingOCRRetryRect = nil
+        pendingOCRRetryDisplayID = nil
     }
 
     func showErrorAlert(message: String) {

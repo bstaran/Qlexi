@@ -1,31 +1,43 @@
 import SwiftUI
 
-/// 캡처 직전 OCR 인식 언어 / 번역 타겟을 확인하는 미니 패널 뷰.
+/// 캡처 직전 또는 빈 OCR 재시도용 인식 언어 / 번역 타겟 미니 패널 뷰.
 struct OCRLanguagePickerView: View {
     @Environment(\.theme) private var theme
 
     @State private var recognitionPreset: OCRRecognitionPreset
     @State private var targetLanguage: String
 
+    private let mode: OCRLanguagePickerMode
     private let onContinue: (OCRTranslationSessionLanguages) -> Void
     private let onCancel: () -> Void
 
     init(
         initial: OCRTranslationSessionLanguages,
+        mode: OCRLanguagePickerMode = .configure,
         onContinue: @escaping (OCRTranslationSessionLanguages) -> Void,
         onCancel: @escaping () -> Void
     ) {
         _recognitionPreset = State(initialValue: initial.recognitionPreset)
         _targetLanguage = State(initialValue: initial.targetLanguage)
+        self.mode = mode
         self.onContinue = onContinue
         self.onCancel = onCancel
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.large) {
-            Text("OCR Translation")
-                .font(AppTypography.sectionTitle)
-                .foregroundStyle(theme.textPrimary)
+            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+                Text(mode.title)
+                    .font(AppTypography.sectionTitle)
+                    .foregroundStyle(theme.textPrimary)
+
+                if let subtitle = mode.subtitle {
+                    Text(subtitle)
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 pickerRow(title: "Recognition Language") {
@@ -63,7 +75,7 @@ struct OCRLanguagePickerView: View {
                 .font(AppTypography.control)
                 .accessibilityLabel("Cancel")
 
-                Button("Continue") {
+                Button(mode.continueTitle) {
                     onContinue(
                         OCRTranslationSessionLanguages(
                             recognitionPreset: recognitionPreset,
@@ -76,7 +88,7 @@ struct OCRLanguagePickerView: View {
                 .tint(theme.brandPrimary)
                 .controlSize(.large)
                 .font(AppTypography.control)
-                .accessibilityLabel("Continue")
+                .accessibilityLabel(mode.continueTitle)
             }
         }
         .padding(AppSpacing.xLarge)
@@ -122,6 +134,17 @@ struct OCRLanguagePickerView: View {
 #Preview("Dark") {
     OCRLanguagePickerView(
         initial: .fromPreferences(),
+        onContinue: { _ in },
+        onCancel: {}
+    )
+    .withTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Retry") {
+    OCRLanguagePickerView(
+        initial: .fromPreferences(),
+        mode: .retryEmptyOCR,
         onContinue: { _ in },
         onCancel: {}
     )

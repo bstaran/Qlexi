@@ -109,6 +109,12 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             "OCR result path should accept session languages"
         )
         XCTAssertTrue(
+            source.contains("captureAndRecognize")
+                || source.contains("recognizeImage")
+                || source.contains("recognizeRegion"),
+            "OCR path must call capture/recognize pipeline"
+        )
+        XCTAssertTrue(
             source.contains("session.visionLanguages")
                 || source.contains("languages: session.visionLanguages"),
             "recognizeRegion must receive session.visionLanguages"
@@ -242,6 +248,33 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
     }
 
+    func testEmptyOCRPresentsRetryPickerInsteadOfDeadEndAlert() throws {
+        let source = try sourceContents(at: "ELQ/AppDelegate+Hotkey.swift")
+        let emptyPath = try ocrOutcomePath(in: source, caseName: "ignoredEmptyOrNoText")
+
+        XCTAssertTrue(
+            emptyPath.contains("presentOCRLanguageRetry")
+                || emptyPath.contains("retryEmptyOCR"),
+            "Empty OCR must open retry language picker"
+        )
+        XCTAssertTrue(
+            source.contains("recognizeImage"),
+            "Retry path must re-run OCR on the same image via recognizeImage"
+        )
+        XCTAssertTrue(
+            source.contains("persist(to:"),
+            "Retry Continue should persist session languages to Preferences"
+        )
+    }
+
+    func testRetryPickerModeCopy() {
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.title, "텍스트를 찾을 수 없습니다")
+        XCTAssertNotNil(OCRLanguagePickerMode.retryEmptyOCR.subtitle)
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.continueTitle, "다시 시도")
+        XCTAssertEqual(OCRLanguagePickerMode.configure.continueTitle, "Continue")
+        XCTAssertNil(OCRLanguagePickerMode.configure.subtitle)
+    }
+
     // MARK: - Picker UI Contracts
 
     func testPickerViewContainsRecognitionTargetAndContinue() throws {
@@ -256,8 +289,15 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             "picker should expose translation target control"
         )
         XCTAssertTrue(
-            source.contains("Continue") || source.contains("계속"),
-            "picker should have a Continue action"
+            source.contains("Continue")
+                || source.contains("계속")
+                || source.contains("continueTitle")
+                || source.contains("다시 시도"),
+            "picker should have a Continue / retry action"
+        )
+        XCTAssertTrue(
+            source.contains("OCRLanguagePickerMode") || source.contains("mode:"),
+            "picker should support configure / retry modes"
         )
         XCTAssertTrue(
             source.contains("Cancel") || source.contains("취소"),
@@ -364,15 +404,20 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     /// OCR `.recognized` arm only — avoids matching HUD/language tokens elsewhere in the file.
     private func ocrRecognizedSuccessPath(in source: String) throws -> String {
-        guard let start = source.range(of: "case .recognized") else {
+        try ocrOutcomePath(in: source, caseName: "recognized")
+    }
+
+    private func ocrOutcomePath(in source: String, caseName: String) throws -> String {
+        let marker = "case .\(caseName)"
+        guard let start = source.range(of: marker) else {
             struct MissingPath: Error {}
-            XCTFail("OCR success path (case .recognized) missing in AppDelegate+Hotkey.swift")
+            XCTFail("OCR path (\(marker)) missing in AppDelegate+Hotkey.swift")
             throw MissingPath()
         }
         let searchStart = start.upperBound
         guard let end = source.range(of: "case .", range: searchStart..<source.endIndex) else {
             struct MissingPath: Error {}
-            XCTFail("Could not isolate OCR .recognized success path")
+            XCTFail("Could not isolate OCR \(marker) path")
             throw MissingPath()
         }
         return String(source[start.lowerBound..<end.lowerBound])

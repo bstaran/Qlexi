@@ -100,6 +100,66 @@ final class OCRTranslationPipelineTests: XCTestCase {
         XCTAssertEqual(used, [.japanese, .english])
     }
 
+    func testRecognizeImageReturnsRecognizedText() async {
+        let ocr = MockImageTextRecognizer(result: .success("  こんにちは  "))
+        let pipeline = OCRTranslationPipeline(
+            capture: MockScreenRegionCapture(
+                hasPermission: true,
+                image: Self.makeTestImage(),
+                captureError: nil
+            ),
+            ocr: ocr
+        )
+
+        let outcome = await pipeline.recognizeImage(
+            Self.makeTestImage(),
+            languages: [.japanese, .english]
+        )
+
+        XCTAssertEqual(outcome, .recognized("こんにちは"))
+        let used = await ocr.lastLanguages
+        XCTAssertEqual(used, [.japanese, .english])
+    }
+
+    func testRecognizeImageEmptyIsIgnored() async {
+        let ocr = MockImageTextRecognizer(result: .success("  \n"))
+        let pipeline = OCRTranslationPipeline(
+            capture: MockScreenRegionCapture(
+                hasPermission: true,
+                image: Self.makeTestImage(),
+                captureError: nil
+            ),
+            ocr: ocr
+        )
+
+        let outcome = await pipeline.recognizeImage(
+            Self.makeTestImage(),
+            languages: [.korean, .english]
+        )
+
+        XCTAssertEqual(outcome, .ignoredEmptyOrNoText)
+    }
+
+    func testCaptureAndRecognizeReturnsImageOnEmptyText() async {
+        let image = Self.makeTestImage()
+        let capture = MockScreenRegionCapture(
+            hasPermission: true,
+            image: image,
+            captureError: nil
+        )
+        let ocr = MockImageTextRecognizer(result: .success("   "))
+        let pipeline = OCRTranslationPipeline(capture: capture, ocr: ocr)
+
+        let result = await pipeline.captureAndRecognize(
+            rect: CGRect(x: 0, y: 0, width: 10, height: 10),
+            displayID: 1,
+            languages: [.korean, .english]
+        )
+
+        XCTAssertEqual(result.outcome, .ignoredEmptyOrNoText)
+        XCTAssertNotNil(result.image)
+    }
+
     private static func makeTestImage() -> CGImage {
         let context = CGContext(
             data: nil,
