@@ -116,6 +116,48 @@ struct ProviderSettingsStore {
         defaults.set(value, forKey: connectionStatusKey(for: provider))
     }
 
+    // MARK: - OpenRouter Options (UserDefaults)
+
+    static func openRouterRoutingMode(
+        defaults: UserDefaults = .standard
+    ) -> OpenRouterRoutingMode {
+        let raw = defaults.string(forKey: openRouterRoutingModeKey) ?? OpenRouterRoutingMode.balanced.rawValue
+        return OpenRouterRoutingMode(rawValue: raw) ?? .balanced
+    }
+
+    static func setOpenRouterRoutingMode(
+        _ mode: OpenRouterRoutingMode,
+        defaults: UserDefaults = .standard
+    ) {
+        defaults.set(mode.rawValue, forKey: openRouterRoutingModeKey)
+    }
+
+    static func openRouterPreferredProviders(
+        defaults: UserDefaults = .standard
+    ) -> [String] {
+        let raw = defaults.string(forKey: openRouterPreferredProvidersKey) ?? ""
+        return OpenRouterRequestOptions.preferredProviders(from: raw)
+    }
+
+    static func setOpenRouterPreferredProviders(
+        _ providers: [String],
+        defaults: UserDefaults = .standard
+    ) {
+        defaults.set(
+            OpenRouterRequestOptions.preferredProvidersRaw(from: providers),
+            forKey: openRouterPreferredProvidersKey
+        )
+    }
+
+    static func openRouterOptions(
+        defaults: UserDefaults = .standard
+    ) -> OpenRouterRequestOptions {
+        OpenRouterRequestOptions(
+            routingMode: openRouterRoutingMode(defaults: defaults),
+            preferredProviders: openRouterPreferredProviders(defaults: defaults)
+        )
+    }
+
     // MARK: - Migration
 
     static func migrateLegacySettingsIfNeeded(
@@ -194,4 +236,7 @@ struct ProviderSettingsStore {
     private static func connectionStatusKey(for provider: AIProvider) -> String {
         key("providerConnected", provider: provider)
     }
+
+    private static let openRouterRoutingModeKey = "openRouter.routingMode"
+    private static let openRouterPreferredProvidersKey = "openRouter.preferredProviders"
 }

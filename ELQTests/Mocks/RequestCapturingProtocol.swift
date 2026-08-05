@@ -22,13 +22,32 @@ final class RequestCapturingProtocol: URLProtocol {
     // MARK: - URLProtocol
 
     override class func canInit(with request: URLRequest) -> Bool {
-        capturedRequest = request
-        return true
+        true
     }
 
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        var captured = request
+        if captured.httpBody == nil, let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let bufferSize = 1024
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: bufferSize)
+                if read > 0 {
+                    data.append(buffer, count: read)
+                } else {
+                    break
+                }
+            }
+            captured.httpBody = data
+        }
+        Self.capturedRequest = captured
+
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: 200,

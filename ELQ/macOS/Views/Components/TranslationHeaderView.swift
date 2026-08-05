@@ -12,44 +12,35 @@ struct LanguageOption: Identifiable {
     let id: String
     let label: String
     let shortLabel: String
-    let flag: String
 
-    init(id: String, label: String, shortLabel: String? = nil, flag: String = "") {
+    init(id: String, label: String, shortLabel: String? = nil) {
         self.id = id
         self.label = label
         self.shortLabel = shortLabel ?? label
-        self.flag = flag
-    }
-
-    func displayLabel(showFlag: Bool) -> String {
-        if showFlag && !flag.isEmpty {
-            return "\(flag) \(label)"
-        }
-        return label
     }
 }
 
 // MARK: - Language Constants
 enum LanguageConstants {
     static let sourceOptions: [LanguageOption] = [
-        LanguageOption(id: "auto", label: "자동 감지", shortLabel: "자동", flag: "\u{1F310}"),
-        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어", flag: "\u{1F1F0}\u{1F1F7}"),
-        LanguageOption(id: "en", label: "영어", shortLabel: "영어", flag: "\u{1F1FA}\u{1F1F8}"),
-        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어", flag: "\u{1F1EF}\u{1F1F5}"),
-        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어", flag: "\u{1F1E8}\u{1F1F3}"),
-        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어", flag: "\u{1F1EA}\u{1F1F8}"),
-        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어", flag: "\u{1F1EB}\u{1F1F7}"),
-        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어", flag: "\u{1F1E9}\u{1F1EA}")
+        LanguageOption(id: "auto", label: "자동 감지", shortLabel: "자동"),
+        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어"),
+        LanguageOption(id: "en", label: "영어", shortLabel: "영어"),
+        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어"),
+        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어"),
+        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어"),
+        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어"),
+        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어")
     ]
 
     static let targetOptions: [LanguageOption] = [
-        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어", flag: "\u{1F1F0}\u{1F1F7}"),
-        LanguageOption(id: "en", label: "영어", shortLabel: "영어", flag: "\u{1F1FA}\u{1F1F8}"),
-        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어", flag: "\u{1F1EF}\u{1F1F5}"),
-        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어", flag: "\u{1F1E8}\u{1F1F3}"),
-        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어", flag: "\u{1F1EA}\u{1F1F8}"),
-        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어", flag: "\u{1F1EB}\u{1F1F7}"),
-        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어", flag: "\u{1F1E9}\u{1F1EA}")
+        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어"),
+        LanguageOption(id: "en", label: "영어", shortLabel: "영어"),
+        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어"),
+        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어"),
+        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어"),
+        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어"),
+        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어")
     ]
 
     static let directTranslationOptions: [LanguageOption] = targetOptions
@@ -112,7 +103,6 @@ struct TranslationHeaderView: View {
 // MARK: - Language Menu Button
 struct LanguageMenuButton: View {
     @Environment(\.theme) private var theme
-    @AppStorage("showLanguageFlags") private var showLanguageFlags = true
     let options: [LanguageOption]
     @Binding var selection: String
     let isPrimary: Bool
@@ -126,9 +116,9 @@ struct LanguageMenuButton: View {
                     selection = option.id
                 } label: {
                     if option.id == selection {
-                        Label(option.displayLabel(showFlag: showLanguageFlags), systemImage: "checkmark")
+                        Label(option.label, systemImage: "checkmark")
                     } else {
-                        Text(option.displayLabel(showFlag: showLanguageFlags))
+                        Text(option.label)
                     }
                 }
             }
@@ -170,11 +160,7 @@ struct LanguageMenuButton: View {
     }
 
     private var currentLabel: String {
-        guard let option = options.first(where: { $0.id == selection }) else { return "선택" }
-        if showLanguageFlags && !option.flag.isEmpty {
-            return "\(option.flag) \(option.shortLabel)"
-        }
-        return option.shortLabel
+        options.first(where: { $0.id == selection })?.shortLabel ?? "선택"
     }
 }
 

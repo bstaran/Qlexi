@@ -45,6 +45,11 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
             body["stream"] = true
         }
 
+        if configuration.provider == .openrouter,
+           let providerBody = configuration.openRouterOptions?.providerBody() {
+            body["provider"] = providerBody
+        }
+
         guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
             throw AIServiceError.encodingError
         }

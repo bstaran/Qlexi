@@ -112,36 +112,12 @@ internal struct ProviderSettingsFields: View {
     private var modelNameField: some View {
         SettingsControlRow(
             title: "Model Name",
-            description: modelNameDescription
+            description: "Model identifier used for translation requests"
         ) {
-            TextField(modelNamePlaceholder, text: $modelName)
+            TextField("Enter model name", text: $modelName)
                 .textFieldStyle(.roundedBorder)
                 .font(AppTypography.body)
                 .frame(minWidth: 180, maxWidth: 280)
-        }
-    }
-
-    private var modelNamePlaceholder: String {
-        switch provider {
-        case .openrouter:
-            return "openai/gpt-4o"
-        case .openai:
-            return "gpt-4o"
-        case .claude:
-            return "claude-sonnet-4-20250514"
-        case .gemini:
-            return "gemini-2.5-flash-lite"
-        case .ollama:
-            return "llama3.2"
-        }
-    }
-
-    private var modelNameDescription: String {
-        switch provider {
-        case .openrouter:
-            return "OpenRouter model slug (e.g. openai/gpt-4o, google/gemini-2.5-flash-lite)"
-        case .claude, .openai, .gemini, .ollama:
-            return "Model identifier used for translation requests"
         }
     }
 

@@ -189,7 +189,20 @@ internal struct APISettingsView: View {
             }
 
             Section("\(currentSelection.displayName()) Configuration") {
-                if let provider = currentProvider {
+                if let provider = currentProvider, provider == .openrouter {
+                    OpenRouterSettingsFields(
+                        purpose: editingPurpose,
+                        isActive: true,
+                        onSettingsChanged: {
+                            settingsRefreshToken += 1
+                        },
+                        onConnectionStateChanged: { state, message in
+                            connectionState = state
+                            connectionMessage = message
+                        }
+                    )
+                    .id("\(editingPurpose.rawValue)-openrouter")
+                } else if let provider = currentProvider {
                     ProviderSettingsFields(
                         provider: provider,
                         purpose: editingPurpose,
