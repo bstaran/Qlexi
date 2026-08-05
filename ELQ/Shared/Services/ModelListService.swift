@@ -53,8 +53,12 @@ actor ModelListService {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
         switch provider {
-        case .openai:
-            return try await openAIModels(apiKey: trimmedAPIKey, customBaseURL: customBaseURL)
+        case .openai, .openrouter:
+            return try await openAICompatibleModels(
+                provider: provider,
+                apiKey: trimmedAPIKey,
+                customBaseURL: customBaseURL
+            )
         case .claude:
             return try await anthropicModels(apiKey: trimmedAPIKey)
         case .gemini:
@@ -66,18 +70,19 @@ actor ModelListService {
 
     // MARK: - Provider-Specific Fetchers
 
-    private func openAIModels(apiKey: String, customBaseURL: URL?) async throws -> [String] {
+    private func openAICompatibleModels(
+        provider: AIProvider,
+        apiKey: String,
+        customBaseURL: URL?
+    ) async throws -> [String] {
         let baseURL: URL
         if let customBaseURL {
             baseURL = customBaseURL
         } else {
             guard !apiKey.isEmpty else {
-                throw ModelListServiceError.missingAPIKey(provider: .openai)
+                throw ModelListServiceError.missingAPIKey(provider: provider)
             }
-            guard let url = URL(string: "https://api.openai.com/v1") else {
-                throw ModelListServiceError.invalidBaseURL
-            }
-            baseURL = url
+            baseURL = provider.baseURL
         }
 
         if let scheme = baseURL.scheme?.lowercased(),

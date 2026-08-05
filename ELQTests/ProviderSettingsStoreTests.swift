@@ -301,6 +301,27 @@ final class ProviderSettingsStoreTests: XCTestCase {
         XCTAssertEqual(ProviderSettingsStore.modelName(for: .claude, defaults: testDefaults), "claude-model")
         XCTAssertEqual(ProviderSettingsStore.modelName(for: .openai, defaults: testDefaults), "gpt-model")
     }
+
+    // MARK: - OpenRouter Options
+
+    func testOpenRouterRoutingModePersists() {
+        ProviderSettingsStore.setOpenRouterRoutingMode(.nitro, defaults: testDefaults)
+        XCTAssertEqual(ProviderSettingsStore.openRouterRoutingMode(defaults: testDefaults), .nitro)
+    }
+
+    func testOpenRouterPreferredProvidersPersist() {
+        ProviderSettingsStore.setOpenRouterPreferredProviders(
+            ["groq", "cerebras"],
+            defaults: testDefaults
+        )
+        XCTAssertEqual(
+            ProviderSettingsStore.openRouterPreferredProviders(defaults: testDefaults),
+            ["groq", "cerebras"]
+        )
+
+        let options = ProviderSettingsStore.openRouterOptions(defaults: testDefaults)
+        XCTAssertEqual(options.preferredProviders, ["groq", "cerebras"])
+    }
 }
 
 private struct FailingKeychainStore: KeychainStoring {

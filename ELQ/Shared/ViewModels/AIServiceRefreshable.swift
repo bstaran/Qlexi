@@ -51,11 +51,16 @@ enum AIServiceHelper {
                 return nil
             }
 
+            let openRouterOptions = provider == .openrouter
+                ? ProviderSettingsStore.openRouterOptions()
+                : nil
+
             let configuration = AIServiceConfiguration(
                 apiKey: apiKey,
                 provider: provider,
                 model: modelName,
-                customBaseURL: customBaseURL
+                customBaseURL: customBaseURL,
+                openRouterOptions: openRouterOptions
             )
             return AIServiceFactory.create(configuration: configuration)
 

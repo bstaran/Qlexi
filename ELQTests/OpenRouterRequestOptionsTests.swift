@@ -1,0 +1,48 @@
+//
+//  OpenRouterRequestOptionsTests.swift
+//  ELQTests
+//
+
+@testable import ELQ
+import XCTest
+
+final class OpenRouterRequestOptionsTests: XCTestCase {
+    func testBalancedWithoutPreferredProvidersOmitsProviderBody() {
+        let options = OpenRouterRequestOptions(routingMode: .balanced, preferredProviders: [])
+        XCTAssertNil(options.providerBody())
+    }
+
+    func testNitroSetsThroughputSort() {
+        let options = OpenRouterRequestOptions(routingMode: .nitro)
+        let body = options.providerBody()
+        XCTAssertEqual(body?["sort"] as? String, "throughput")
+    }
+
+    func testFloorSetsPriceSort() {
+        let options = OpenRouterRequestOptions(routingMode: .floor)
+        let body = options.providerBody()
+        XCTAssertEqual(body?["sort"] as? String, "price")
+    }
+
+    func testLatencySetsLatencySort() {
+        let options = OpenRouterRequestOptions(routingMode: .latency)
+        let body = options.providerBody()
+        XCTAssertEqual(body?["sort"] as? String, "latency")
+    }
+
+    func testPreferredProvidersBecomeOrderWithFallbacks() {
+        let options = OpenRouterRequestOptions(
+            routingMode: .balanced,
+            preferredProviders: ["groq", "cerebras"]
+        )
+        let body = options.providerBody()
+        XCTAssertEqual(body?["order"] as? [String], ["groq", "cerebras"])
+        XCTAssertEqual(body?["allow_fallbacks"] as? Bool, true)
+        XCTAssertNil(body?["sort"])
+    }
+
+    func testPreferredProvidersParsingTrimsAndSplits() {
+        let providers = OpenRouterRequestOptions.preferredProviders(from: " groq, cerebras ;  deepinfra ")
+        XCTAssertEqual(providers, ["groq", "cerebras", "deepinfra"])
+    }
+}

@@ -14,6 +14,7 @@ struct AIServiceConfiguration: Sendable {
     let maxTokens: Int
     let temperature: Double
     let customBaseURL: URL?
+    let openRouterOptions: OpenRouterRequestOptions?
 
     init(
         apiKey: String,
@@ -21,7 +22,8 @@ struct AIServiceConfiguration: Sendable {
         model: String? = nil,
         maxTokens: Int = 4096,
         temperature: Double = 0.7,
-        customBaseURL: URL? = nil
+        customBaseURL: URL? = nil,
+        openRouterOptions: OpenRouterRequestOptions? = nil
     ) {
         self.apiKey = apiKey
         self.provider = provider
@@ -29,6 +31,7 @@ struct AIServiceConfiguration: Sendable {
         self.maxTokens = maxTokens
         self.temperature = temperature
         self.customBaseURL = customBaseURL
+        self.openRouterOptions = openRouterOptions
     }
 
     nonisolated var defaultModel: String {
@@ -40,6 +43,8 @@ struct AIServiceConfiguration: Sendable {
             return "claude-sonnet-4-20250514"
         case .openai:
             return "gpt-4o"
+        case .openrouter:
+            return "openai/gpt-4o"
         case .gemini:
             return "gemini-2.5-flash-lite"
         case .ollama:

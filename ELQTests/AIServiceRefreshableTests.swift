@@ -8,7 +8,7 @@ final class AIServiceRefreshableTests: XCTestCase {
     private var keychainBackup: [String: String?] = [:]
     private var customKeychainKeysToCleanup: [String] = []
 
-    private let providers: [AIProvider] = [.claude, .openai, .gemini, .ollama]
+    private let providers: [AIProvider] = [.claude, .openai, .openrouter, .gemini, .ollama]
     private let customProvidersKey = "customOpenAIProviders.v1"
 
     override func setUp() {
