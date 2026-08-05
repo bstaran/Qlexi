@@ -17,7 +17,7 @@
   - SwiftUI (macOS 14+)
   - Vision Framework (OCR)
   - Actor 기반 동시성
-- AI Provider: Claude, OpenAI, Gemini, Ollama
+- AI Provider: Claude, OpenAI, OpenRouter, Gemini, Ollama
 
 ## 3) 아키텍처 규칙 (필수)
 

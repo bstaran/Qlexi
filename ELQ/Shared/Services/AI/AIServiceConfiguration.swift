@@ -40,6 +40,8 @@ struct AIServiceConfiguration: Sendable {
             return "claude-sonnet-4-20250514"
         case .openai:
             return "gpt-4o"
+        case .openrouter:
+            return "openai/gpt-4o"
         case .gemini:
             return "gemini-2.5-flash-lite"
         case .ollama:

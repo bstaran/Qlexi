@@ -151,6 +151,36 @@ final class ModelListServiceTests: XCTestCase {
         )
     }
 
+    func testFetchModelsOpenRouterReturnsModelIDs() async throws {
+        let session = makeSession()
+        let service = ModelListService(urlSession: session)
+
+        HTTPTestURLProtocol.registerHandler { request in
+            XCTAssertEqual(request.url?.absoluteString, "https://openrouter.ai/api/v1/models")
+            let json = """
+            {
+              "data": [
+                { "id": "openai/gpt-4o" },
+                { "id": "google/gemini-2.5-flash-lite" }
+              ]
+            }
+            """
+            return (self.makeResponse(url: request.url!, statusCode: 200), Data(json.utf8))
+        }
+
+        let models = try await service.fetchModels(
+            provider: .openrouter,
+            apiKey: "  openrouter-test-key  ",
+            customBaseURL: nil
+        )
+
+        XCTAssertEqual(models, ["openai/gpt-4o", "google/gemini-2.5-flash-lite"])
+        XCTAssertEqual(
+            HTTPTestURLProtocol.latestRequest()?.value(forHTTPHeaderField: "Authorization"),
+            "Bearer openrouter-test-key"
+        )
+    }
+
     func testFetchModelsOpenAIUsesCustomBaseURLAndAllowsEmptyAPIKey() async throws {
         let session = makeSession()
         let service = ModelListService(urlSession: session)

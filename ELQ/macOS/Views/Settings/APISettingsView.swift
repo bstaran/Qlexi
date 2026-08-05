@@ -342,6 +342,7 @@ internal struct APISettingsView: View {
             return [
                 .claude: "brain.head.profile",
                 .openai: "cpu",
+                .openrouter: "arrow.triangle.branch",
                 .gemini: "sparkles",
                 .ollama: "server.rack"
             ][provider] ?? "gearshape"

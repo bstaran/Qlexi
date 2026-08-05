@@ -190,6 +190,32 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertNil(captured?.value(forHTTPHeaderField: "Authorization"))
     }
 
+    func testOpenRouterUsesOpenRouterEndpointAndHeaders() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "response")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "or-test-key",
+            provider: .openrouter,
+            model: "openai/gpt-4o"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+
+        _ = try await service.chat(messages: [Message(role: .user, content: "test")])
+
+        let captured = RequestCapturingProtocol.capturedRequest
+        XCTAssertEqual(
+            captured?.url?.absoluteString,
+            "https://openrouter.ai/api/v1/chat/completions"
+        )
+        XCTAssertEqual(captured?.value(forHTTPHeaderField: "Authorization"), "Bearer or-test-key")
+        XCTAssertNotNil(captured?.value(forHTTPHeaderField: "HTTP-Referer"))
+        XCTAssertNotNil(captured?.value(forHTTPHeaderField: "X-OpenRouter-Title"))
+
+        let resolvedProvider = await service.provider
+        XCTAssertEqual(resolvedProvider, .openrouter)
+    }
+
     func testDecodingError() async throws {
         let invalidJSON = "{\"invalid\": true}".data(using: .utf8)!
         MockURLProtocol.registerSuccess(data: invalidJSON, for: endpointURL)
