@@ -377,7 +377,7 @@ final class ChatViewModelDITests: XCTestCase {
         XCTAssertEqual(viewModel.currentSession?.targetLanguage, "ko")
     }
 
-    func testTranslateKeepsTargetWhenDetectionFails() async throws {
+    func testTranslateKeepsConfiguredTargetWhenDetectionFailsAndTargetInPair() async throws {
         let suiteName = "ChatViewModelDITests.detectNil.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -403,6 +403,35 @@ final class ChatViewModelDITests: XCTestCase {
         let target = await mockService.lastTranslateTargetLanguage
         XCTAssertEqual(source, "auto")
         XCTAssertEqual(target, "en")
+        XCTAssertEqual(viewModel.currentSession?.targetLanguage, "en")
+    }
+
+    func testTranslateKeepsTargetWhenDetectionFailsOutsidePair() async throws {
+        let suiteName = "ChatViewModelDITests.detectNilOutside.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.sourceLanguage = "auto"
+        preferences.targetLanguage = "ja"
+        preferences.directPrimaryLanguage = "ko"
+        preferences.directSecondaryLanguage = "en"
+
+        await mockService.setTranslateResult("결과")
+        viewModel = ChatViewModel(
+            testService: mockService,
+            preferences: preferences,
+            languageDetector: { _ in nil }
+        )
+
+        viewModel.translate(text: "Hello World")
+        await waitForAsyncTask()
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "auto")
+        XCTAssertEqual(target, "ja")
     }
 
     func testTranslateKeepsTargetWhenDetectedEqualsTargetOutsidePair() async throws {
@@ -574,6 +603,12 @@ final class ChatViewModelDITests: XCTestCase {
 
     // MARK: - Word Lookup Tests
 
+    func testWordMeaningTargetPrefersCurrentSessionLanguage() {
+        viewModel.createNewSession(sourceLanguage: "en", targetLanguage: "ja")
+
+        XCTAssertEqual(viewModel.wordMeaningTargetLanguage, "ja")
+    }
+
     func testLookupWordMeaningSuccess() async throws {
         let jsonResponse = """
         {
@@ -585,12 +620,20 @@ final class ChatViewModelDITests: XCTestCase {
         """
         await mockService.setChatResult(jsonResponse)
 
-        let result = try await viewModel.lookupWordMeaning(word: "hello", sentence: "Hello, how are you?")
+        let result = try await viewModel.lookupWordMeaning(
+            word: "hello",
+            sentence: "Hello, how are you?",
+            targetLanguage: "ja"
+        )
 
         XCTAssertEqual(result.meaning, "인사말")
         XCTAssertEqual(result.usage, "일반적인 인사로 사용됨")
         XCTAssertNil(result.forms)
         XCTAssertNil(result.baseForm)
+
+        let messages = await mockService.lastChatMessages
+        let message = try XCTUnwrap(messages?.first)
+        XCTAssertTrue(message.content.contains("Japanese (ja)"))
     }
 
     func testLookupWordMeaningWithCodeBlock() async throws {
@@ -606,7 +649,11 @@ final class ChatViewModelDITests: XCTestCase {
         """
         await mockService.setChatResult(jsonResponse)
 
-        let result = try await viewModel.lookupWordMeaning(word: "running", sentence: "He is running fast")
+        let result = try await viewModel.lookupWordMeaning(
+            word: "running",
+            sentence: "He is running fast",
+            targetLanguage: "ko"
+        )
 
         XCTAssertEqual(result.meaning, "달리다")
         XCTAssertEqual(result.forms, "past: ran, p.p.: run")
@@ -616,7 +663,11 @@ final class ChatViewModelDITests: XCTestCase {
     func testLookupWordMeaningInvalidJSON() async throws {
         await mockService.setChatResult("이것은 JSON이 아닌 일반 텍스트입니다")
 
-        let result = try await viewModel.lookupWordMeaning(word: "test", sentence: "test sentence")
+        let result = try await viewModel.lookupWordMeaning(
+            word: "test",
+            sentence: "test sentence",
+            targetLanguage: "en"
+        )
 
         // JSON 파싱 실패 시 전체 텍스트를 meaning으로 반환
         XCTAssertFalse(result.meaning.isEmpty)
@@ -627,7 +678,11 @@ final class ChatViewModelDITests: XCTestCase {
         let noServiceVM = ChatViewModel()
 
         do {
-            _ = try await noServiceVM.lookupWordMeaning(word: "test", sentence: "test")
+            _ = try await noServiceVM.lookupWordMeaning(
+                word: "test",
+                sentence: "test",
+                targetLanguage: "en"
+            )
             // API 키가 없으면 에러 또는 refreshAIService 후 nil일 수 있음
         } catch {
             // 에러가 발생하면 정상

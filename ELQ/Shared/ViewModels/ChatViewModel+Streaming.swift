@@ -69,13 +69,22 @@ extension ChatViewModel {
     // MARK: - Word Lookup
 
     /// AI로 단어의 구조화된 의미 정보를 조회합니다.
-    func lookupWordMeaning(word: String, sentence: String) async throws -> WordMeaningInfo {
+    internal func lookupWordMeaning(
+        word: String,
+        sentence: String,
+        targetLanguage: String
+    ) async throws -> WordMeaningInfo {
         refreshAIService()
 
         guard let service = aiService else {
             throw AIServiceError.invalidAPIKey
         }
 
-        return try await WordMeaningLookup.lookup(word: word, sentence: sentence, using: service)
+        return try await WordMeaningLookup.lookup(
+            word: word,
+            sentence: sentence,
+            targetLanguage: targetLanguage,
+            using: service
+        )
     }
 }

@@ -67,6 +67,10 @@ final class ChatViewModel: TranslationTaskHost {
     private let preferences: TranslationPreferences
     private let languageDetector: (String) -> String?
 
+    internal var wordMeaningTargetLanguage: String {
+        currentSession?.targetLanguage ?? preferences.targetLanguage
+    }
+
     // MARK: - Constants
 
     internal enum FollowUpPromptPrefix {
@@ -143,9 +147,12 @@ final class ChatViewModel: TranslationTaskHost {
         let sourceLanguage = resolved.source
         let targetLanguage = resolved.target
 
-        // 새 세션 생성 또는 기존 세션에 메시지 추가
+        // 새 세션 생성 또는 기존 세션의 언어 쌍을 이번 resolve 결과로 갱신
         if currentSession == nil {
             createNewSession(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        } else {
+            currentSession?.sourceLanguage = sourceLanguage
+            currentSession?.targetLanguage = targetLanguage
         }
 
         addUserMessage(textToTranslate)

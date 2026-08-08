@@ -9,28 +9,40 @@ import Foundation
 
 /// Word Meaning 조회: 프롬프트 → AI 호출 → JSON 파싱 → 표시 세그먼트.
 enum WordMeaningLookup {
-    static func lookup(
+    internal static func lookup(
         word: String,
         sentence: String,
+        targetLanguage: String,
         using service: any AIService
     ) async throws -> WordMeaningInfo {
         let response = try await service.chat(messages: [
-            Message(role: .user, content: prompt(word: word, sentence: sentence))
+            Message(
+                role: .user,
+                content: prompt(word: word, sentence: sentence, targetLanguage: targetLanguage)
+            )
         ])
         return parse(response)
     }
 
-    static func prompt(word: String, sentence: String) -> String {
-        """
-        다음 문장에서 '\(word)'에 대해 JSON으로 답해주세요.
-        문장: "\(sentence)"
+    internal static func prompt(word: String, sentence: String, targetLanguage: String) -> String {
+        let trimmedTarget = targetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetCode = trimmedTarget.isEmpty ? "en" : trimmedTarget
+        let targetName = translationLanguageName(for: targetCode)
 
-        반드시 아래 JSON 형식만 출력하세요 (다른 텍스트 없이 JSON만):
+        return """
+        Return only a JSON object for the word "\(word)" in this sentence:
+        "\(sentence)"
+
+        Write "meaning" and "usage" exclusively in \(targetName) (\(targetCode)).
+        Do not write meaning/usage in another language.
+        Do not translate "forms" or "baseForm" values; preserve the original word form and script.
+
+        Use this JSON schema:
         {
-          "meaning": "단어의 기본 뜻 (간결하게)",
-          "usage": "이 단어가 문장에서 어떤 의미로 사용되었는지 간결하게 설명 (1-2문장)",
-          "forms": "영어 동사/형용사의 활용형만. 반드시 'past: went, p.p.: gone' 형태로 라벨을 포함. 원형 자체는 포함하지 마세요. 해당 없으면 null",
-          "baseForm": "활용형인 경우 원형 단어. 원형 그대로면 null"
+          "meaning": "A concise dictionary meaning in \(targetName)",
+          "usage": "A concise one-to-two sentence explanation of this sentence usage in \(targetName)",
+          "forms": "English verbs/adjectives only: labeled forms, e.g. 'past: went, p.p.: gone'; otherwise null",
+          "baseForm": "The base form when the word is inflected; otherwise null"
         }
         """
     }

@@ -72,4 +72,15 @@ final class TranslationPromptBuilderTests: XCTestCase {
         XCTAssertTrue(prompt.contains("Preserve paragraph breaks, lists, punctuation, names, numbers, and technical terms"))
         XCTAssertTrue(prompt.contains("Return only the translated text."))
     }
+
+    func testTranslationPromptRequiresTargetLanguageOutputEvenForShortText() {
+        let prompt = translationPrompt(
+            sourceLanguage: "auto",
+            targetLanguage: "ko",
+            text: "hello"
+        )
+
+        XCTAssertTrue(prompt.contains("Must write the result in Korean"))
+        XCTAssertTrue(prompt.contains("Do not return the source text unchanged"))
+    }
 }

@@ -7,6 +7,29 @@ import Foundation
 
 // MARK: - Translation Prompt Builder
 
+nonisolated internal func translationLanguageName(for code: String) -> String {
+    switch code.lowercased() {
+    case "auto":
+        return "auto-detected language"
+    case "ko":
+        return "Korean"
+    case "en":
+        return "English"
+    case "ja":
+        return "Japanese"
+    case "zh-hans":
+        return "Chinese (Simplified)"
+    case "es":
+        return "Spanish"
+    case "fr":
+        return "French"
+    case "de":
+        return "German"
+    default:
+        return code
+    }
+}
+
 nonisolated func translationPrompt(sourceLanguage: String, targetLanguage: String, text: String) -> String {
     let trimmedSource = sourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
     let trimmedTarget = targetLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -16,31 +39,8 @@ nonisolated func translationPrompt(sourceLanguage: String, targetLanguage: Strin
     let sourceCode = (normalizedSource.isEmpty || normalizedSource == "auto") ? "auto" : trimmedSource
     let targetCode = normalizedTarget.isEmpty ? "en" : trimmedTarget
 
-    func languageName(for code: String) -> String {
-        switch code.lowercased() {
-        case "auto":
-            return "auto-detected language"
-        case "ko":
-            return "Korean"
-        case "en":
-            return "English"
-        case "ja":
-            return "Japanese"
-        case "zh-hans":
-            return "Chinese (Simplified)"
-        case "es":
-            return "Spanish"
-        case "fr":
-            return "French"
-        case "de":
-            return "German"
-        default:
-            return code
-        }
-    }
-
-    let sourceName = languageName(for: sourceCode)
-    let targetName = languageName(for: targetCode)
+    let sourceName = translationLanguageName(for: sourceCode)
+    let targetName = translationLanguageName(for: targetCode)
 
     return """
 You are an expert translator from \(sourceName) (\(sourceCode)) to \(targetName) (\(targetCode)).
@@ -53,6 +53,8 @@ Requirements:
 - Adapt idioms, cultural references, and implied meanings when necessary, without adding or removing information.
 - Preserve paragraph breaks, lists, punctuation, names, numbers, and technical terms where appropriate.
 - If the source text is ambiguous, choose the interpretation most strongly supported by its context.
+- Must write the result in \(targetName) (\(targetCode)).
+- Do not return the source text unchanged when the source and target languages differ, even for a single word.
 - Do not explain the translation or include notes.
 - Return only the translated text.
 

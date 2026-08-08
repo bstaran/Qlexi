@@ -149,9 +149,15 @@ struct OutputPaneView: View {
         lookupTask?.cancel()
         isLookingUpWord = true
 
+        let meaningTarget = viewModel.wordMeaningTargetLanguage
+
         lookupTask = Task {
             do {
-                let meaning = try await viewModel.lookupWordMeaning(word: word, sentence: originalText)
+                let meaning = try await viewModel.lookupWordMeaning(
+                    word: word,
+                    sentence: originalText,
+                    targetLanguage: meaningTarget
+                )
                 guard !Task.isCancelled else { return }
                 completeWordLookup(meaning, for: word)
             } catch {

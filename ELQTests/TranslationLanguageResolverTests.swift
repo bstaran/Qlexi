@@ -14,7 +14,7 @@ final class TranslationLanguageResolverTests: XCTestCase {
         XCTAssertEqual(result.target, "en")
     }
 
-    func testKeepsTargetWhenDetectionFails() {
+    func testKeepsConfiguredTargetWhenDetectionFailsAndTargetIsSecondary() {
         let result = TranslationLanguageResolver.resolve(
             source: "auto",
             target: "en",
@@ -24,6 +24,30 @@ final class TranslationLanguageResolverTests: XCTestCase {
         )
         XCTAssertEqual(result.source, "auto")
         XCTAssertEqual(result.target, "en")
+    }
+
+    func testKeepsPrimaryWhenDetectionFailsAndTargetIsPrimary() {
+        let result = TranslationLanguageResolver.resolve(
+            source: "auto",
+            target: "ko",
+            primary: "ko",
+            secondary: "en",
+            detected: nil
+        )
+        XCTAssertEqual(result.source, "auto")
+        XCTAssertEqual(result.target, "ko")
+    }
+
+    func testKeepsTargetWhenDetectionFailsOutsidePrimarySecondaryPair() {
+        let result = TranslationLanguageResolver.resolve(
+            source: "auto",
+            target: "ja",
+            primary: "ko",
+            secondary: "en",
+            detected: nil
+        )
+        XCTAssertEqual(result.source, "auto")
+        XCTAssertEqual(result.target, "ja")
     }
 
     func testFlipsToPrimaryWhenDetectedEqualsTargetAndTargetIsSecondary() {
