@@ -24,7 +24,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsObservers: [NSObjectProtocol] = []
     private var isHandlingSettingsChange = false
     private var lastMenuBarVisible: Bool?
-    private var lastClipboardEnabled: Bool?
 
     // MARK: - App Lifecycle
 
@@ -94,10 +93,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.isVisible = showInMenuBar
         lastMenuBarVisible = showInMenuBar
 
-        let autoTranslate = ClipboardTranslationSettings.isEnabled(in: .standard)
-        updateClipboardMonitoring(enabled: autoTranslate)
-        lastClipboardEnabled = autoTranslate
-
         // UserDefaults 변경 감시 (단일 옵저버)
         let observer = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification,
@@ -117,24 +112,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.lastMenuBarVisible = menuBarVisible
                 self.statusItem?.isVisible = menuBarVisible
             }
-
-            let clipboardEnabled = ClipboardTranslationSettings.isEnabled(in: .standard)
-            if self.lastClipboardEnabled != clipboardEnabled {
-                self.lastClipboardEnabled = clipboardEnabled
-                self.updateClipboardMonitoring(enabled: clipboardEnabled)
-            }
         }
         settingsObservers.append(observer)
-    }
-
-    private func updateClipboardMonitoring(enabled: Bool) {
-        let trigger = ClipboardTranslationTrigger.shared
-        if trigger.onTriggered == nil {
-            trigger.onTriggered = { [weak self] text in
-                self?.showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)
-            }
-        }
-        trigger.setEnabled(enabled)
     }
 
     // MARK: - Activation Policy

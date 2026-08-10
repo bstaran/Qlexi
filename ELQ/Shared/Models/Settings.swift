@@ -1,20 +1,5 @@
 import Foundation
 
-// MARK: - Clipboard Translation
-
-internal enum ClipboardTranslationSettings {
-    internal static let key = "autoTranslateClipboard"
-    internal static let defaultEnabled = true
-
-    internal static func isEnabled(in userDefaults: UserDefaults = .standard) -> Bool {
-        guard userDefaults.object(forKey: key) != nil else {
-            return defaultEnabled
-        }
-
-        return userDefaults.bool(forKey: key)
-    }
-}
-
 // MARK: - Direct Translation Quick Access
 
 enum DirectTranslationDisplayMode: String, CaseIterable, Identifiable {

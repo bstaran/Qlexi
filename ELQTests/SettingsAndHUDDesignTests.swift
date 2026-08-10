@@ -241,7 +241,6 @@ final class SettingsAndHUDDesignTests: XCTestCase {
             "launchAtLogin",
             "showInMenuBar",
             "enableStreaming",
-            "autoTranslateClipboard",
             "directTranslationDisplayMode",
             "directTranslationAutoDismissEnabled",
             "directTranslationAutoDismissDelay",

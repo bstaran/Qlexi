@@ -384,14 +384,6 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("NSWorkspace.didActivateApplicationNotification"))
     }
 
-    func testDoubleCopyTranslationUsesSharedShowDirectTranslationPath() throws {
-        let source = try sourceContents(at: "ELQ/AppDelegate.swift")
-
-        XCTAssertTrue(source.contains("ClipboardTranslationTrigger.shared"))
-        XCTAssertTrue(source.contains("showDirectTranslation(text: text, dismissPolicy: .manualUntilFocusChanges)"))
-        XCTAssertTrue(source.contains("trigger.setEnabled(enabled)"))
-    }
-
     /// 선택 텍스트 번역 단축키는 실패해도 메인 창을 열지 않는다.
     /// (전체화면 등에서 AX 선택이 실패하면 예전엔 openMainWindow로 떨어져 HUD처럼 안 보였다.)
     func testTranslateSelectionHotkeyDoesNotFallBackToMainWindow() throws {

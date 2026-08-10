@@ -24,8 +24,6 @@ struct GeneralSettingsView: View {
     @AppStorage("launchAtLogin") private var launchAtLogin = false
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("enableStreaming") private var enableStreaming = true
-    @AppStorage("autoTranslateClipboard") private var autoTranslateClipboard =
-        ClipboardTranslationSettings.defaultEnabled
     @AppStorage("directTranslationDisplayMode") private var directTranslationDisplayMode =
         DirectTranslationDisplayMode.floatingHUD.rawValue
     @AppStorage("directTranslationAutoDismissEnabled") private var directTranslationAutoDismissEnabled = true
@@ -110,15 +108,6 @@ struct GeneralSettingsView: View {
             }
 
             Section("Quick Access") {
-                SettingsControlRow(
-                    title: "Double Copy Translation",
-                    description: "Press ⌘C twice quickly to translate copied text"
-                ) {
-                    Toggle("", isOn: $autoTranslateClipboard)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                }
-
                 SettingsControlRow(
                     title: "Global Shortcut",
                     description: "Activate ELQ from anywhere"
