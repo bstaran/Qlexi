@@ -151,12 +151,8 @@ struct DirectTranslationView: View {
                     .transition(AppMotion.opacityTransition)
             }
         case .result:
-            Text(displayText)
+            HUDMarkdownDocumentView(markdown: displayText)
                 .font(AppTypography.body)
-                .foregroundStyle(theme.textPrimary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
                 .transition(AppMotion.opacityTransition)
         case .empty:
             Color.clear
@@ -165,7 +161,7 @@ struct DirectTranslationView: View {
         }
     }
 
-    private var displayText: String {
+    internal var displayText: String {
         viewModel.translatedText.isEmpty
             ? viewModel.streamingText
             : viewModel.translatedText
@@ -258,8 +254,9 @@ struct DirectTranslationView: View {
 
     private func speakTranslation() {
         let text = viewModel.translatedText.isEmpty ? viewModel.streamingText : viewModel.translatedText
-        guard !text.isEmpty else { return }
-        TTSService.shared.speak(text: text, languageCode: viewModel.lastResolvedTargetLanguage)
+        let plainText = HUDMarkdownDocument(markdown: text).plainText
+        guard !plainText.isEmpty else { return }
+        TTSService.shared.speak(text: plainText, languageCode: viewModel.lastResolvedTargetLanguage)
     }
 }
 

@@ -154,7 +154,7 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
         )
 
         let ocrControlsIndex = try XCTUnwrap(
-            body.range(of: "ocrTargetLanguageControls")?.lowerBound
+            body.range(of: "ocrLanguageControls")?.lowerBound
         )
         let contentViewIndex = try XCTUnwrap(
             body.range(of: "\n                    contentView")?.lowerBound

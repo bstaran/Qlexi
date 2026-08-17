@@ -1,0 +1,107 @@
+import SwiftUI
+
+// MARK: - HUD Markdown Document View
+
+internal struct HUDMarkdownDocumentView: View {
+    @Environment(\.theme) private var theme
+
+    private let document: HUDMarkdownDocument
+
+    internal init(markdown: String) {
+        self.document = HUDMarkdownDocument(markdown: markdown)
+    }
+
+    internal var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            ForEach(document.blocks) { block in
+                blockView(for: block)
+            }
+        }
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Block Rendering
+
+private extension HUDMarkdownDocumentView {
+    @ViewBuilder
+    func blockView(for block: HUDMarkdownBlock) -> some View {
+        switch block.kind {
+        case let .heading(level):
+            Text(block.text)
+                .font(headingFont(for: level))
+                .foregroundStyle(theme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .paragraph:
+            textView(block.text, font: AppTypography.body)
+        case let .unorderedListItem(depth):
+            listItemView(marker: "•", depth: depth, text: block.text)
+        case let .orderedListItem(depth, ordinal):
+            listItemView(marker: "\(ordinal).", depth: depth, text: block.text)
+        case .blockquote:
+            HStack(alignment: .top, spacing: AppSpacing.small) {
+                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    .fill(theme.brandPrimary)
+                    .frame(width: AppSpacing.xSmall)
+                textView(block.text, font: AppTypography.supporting)
+            }
+            .padding(.leading, AppSpacing.xSmall)
+        case let .codeBlock(language):
+            codeBlockView(text: block.text, language: language)
+        case .thematicBreak:
+            Divider()
+                .overlay(theme.dividerColor)
+                .padding(.vertical, AppSpacing.xSmall)
+        }
+    }
+
+    func textView(_ text: AttributedString, font: Font) -> some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(theme.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func listItemView(marker: String, depth: Int, text: AttributedString) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
+            Text(marker)
+                .font(AppTypography.supporting.weight(.semibold))
+                .foregroundStyle(theme.textSecondary)
+                .frame(minWidth: AppSpacing.medium, alignment: .trailing)
+            textView(text, font: AppTypography.body)
+        }
+        .padding(.leading, CGFloat(depth) * AppSpacing.large)
+    }
+
+    func codeBlockView(text: AttributedString, language: String?) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+            if let language, !language.isEmpty {
+                Text(language.uppercased())
+                    .font(AppTypography.metadata.weight(.medium))
+                    .foregroundStyle(theme.textSecondary)
+            }
+            Text(text)
+                .font(.system(.callout, design: .monospaced))
+                .foregroundStyle(theme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(AppSpacing.small)
+        .background(
+            theme.brandTintSurface,
+            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+        )
+    }
+
+    func headingFont(for level: Int) -> Font {
+        switch level {
+        case 1:
+            return AppTypography.workspaceTitle
+        case 2:
+            return AppTypography.sectionTitle
+        default:
+            return AppTypography.supporting.weight(.semibold)
+        }
+    }
+}
