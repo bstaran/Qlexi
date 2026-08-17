@@ -128,7 +128,7 @@ internal struct OpenRouterSettingsFields: View {
     private var preferredProvidersField: some View {
         SettingsControlRow(
             title: "Preferred Providers",
-            description: "Optional upstream order, comma-separated"
+            description: "Optional pinned upstream slugs, comma-separated"
         ) {
             TextField("groq, cerebras", text: $preferredProvidersRaw)
                 .textFieldStyle(.roundedBorder)
