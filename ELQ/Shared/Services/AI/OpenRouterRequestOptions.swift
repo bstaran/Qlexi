@@ -52,7 +52,7 @@ enum OpenRouterRoutingMode: String, CaseIterable, Codable, Identifiable, Sendabl
 
 struct OpenRouterRequestOptions: Equatable, Sendable {
     var routingMode: OpenRouterRoutingMode
-    /// OpenRouter upstream provider slug 우선순위 (예: groq, cerebras)
+    /// OpenRouter upstream provider slug 고정 목록 (예: groq, cerebras)
     var preferredProviders: [String]
 
     init(
@@ -71,12 +71,12 @@ struct OpenRouterRequestOptions: Equatable, Sendable {
             body["sort"] = sort
         }
 
-        let order = preferredProviders
+        let only = preferredProviders
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { $0.isEmpty == false }
-        if order.isEmpty == false {
-            body["order"] = order
-            body["allow_fallbacks"] = true
+        if only.isEmpty == false {
+            body["only"] = only
+            body["allow_fallbacks"] = false
         }
 
         return body.isEmpty ? nil : body

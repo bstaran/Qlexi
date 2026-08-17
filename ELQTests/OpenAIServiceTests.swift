@@ -236,8 +236,9 @@ final class OpenAIServiceTests: XCTestCase {
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         let provider = try XCTUnwrap(json["provider"] as? [String: Any])
         XCTAssertEqual(provider["sort"] as? String, "throughput")
-        XCTAssertEqual(provider["order"] as? [String], ["groq", "cerebras"])
-        XCTAssertEqual(provider["allow_fallbacks"] as? Bool, true)
+        XCTAssertEqual(provider["only"] as? [String], ["groq", "cerebras"])
+        XCTAssertEqual(provider["allow_fallbacks"] as? Bool, false)
+        XCTAssertNil(provider["order"])
     }
 
     func testDecodingError() async throws {
