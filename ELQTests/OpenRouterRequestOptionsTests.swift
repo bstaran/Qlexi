@@ -30,14 +30,15 @@ final class OpenRouterRequestOptionsTests: XCTestCase {
         XCTAssertEqual(body?["sort"] as? String, "latency")
     }
 
-    func testPreferredProvidersBecomeOrderWithFallbacks() {
+    func testPreferredProvidersBecomeOnlyWithoutFallbacks() {
         let options = OpenRouterRequestOptions(
             routingMode: .balanced,
             preferredProviders: ["groq", "cerebras"]
         )
         let body = options.providerBody()
-        XCTAssertEqual(body?["order"] as? [String], ["groq", "cerebras"])
-        XCTAssertEqual(body?["allow_fallbacks"] as? Bool, true)
+        XCTAssertEqual(body?["only"] as? [String], ["groq", "cerebras"])
+        XCTAssertEqual(body?["allow_fallbacks"] as? Bool, false)
+        XCTAssertNil(body?["order"])
         XCTAssertNil(body?["sort"])
     }
 
