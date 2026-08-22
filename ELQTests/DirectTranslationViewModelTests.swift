@@ -10,6 +10,8 @@ final class DirectTranslationViewModelTests: XCTestCase {
     private var tempFileURL: URL!
     private var viewModel: DirectTranslationViewModel!
     private var mockService: MockAIService!
+    private var tempVocabularyFileURL: URL!
+    private var vocabularyViewModel: VocabularyViewModel!
 
     private var originalEnableStreaming: Any?
     private var originalDirectPrimaryLanguage: Any?
@@ -43,9 +45,18 @@ final class DirectTranslationViewModelTests: XCTestCase {
         UserDefaults.standard.set("ko", forKey: StorageKeys.ocrTranslationTargetLanguage)
 
         mockService = MockAIService()
+
+        let vocabularyTempDirectory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        tempVocabularyFileURL = vocabularyTempDirectory.appendingPathComponent(
+            "direct_translation_vocabulary_test_\(UUID().uuidString).json"
+        )
+        let vocabularyService = try VocabularyService(customURL: tempVocabularyFileURL)
+        vocabularyViewModel = VocabularyViewModel(vocabularyService: vocabularyService)
+
         viewModel = DirectTranslationViewModel(
             historyService: historyService,
-            aiServiceFactory: { [mockService] in mockService }
+            aiServiceFactory: { [mockService] in mockService },
+            vocabularyViewModel: vocabularyViewModel
         )
     }
 
@@ -62,10 +73,16 @@ final class DirectTranslationViewModelTests: XCTestCase {
             try? FileManager.default.removeItem(at: tempFileURL)
         }
 
+        if let tempVocabularyFileURL, FileManager.default.fileExists(atPath: tempVocabularyFileURL.path) {
+            try? FileManager.default.removeItem(at: tempVocabularyFileURL)
+        }
+
         historyService = nil
         tempFileURL = nil
         viewModel = nil
         mockService = nil
+        tempVocabularyFileURL = nil
+        vocabularyViewModel = nil
 
         try await super.tearDown()
     }
@@ -164,6 +181,148 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertEqual(target, "ko")
         XCTAssertEqual(viewModel.lastResolvedSourceLanguage, "ja")
         XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
+    }
+
+    // MARK: - Word Meaning Lookup & Save (HUD)
+
+    func testSelectWordLooksUpMeaning() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+        await mockService.setChatResult(
+            """
+            {
+              "meaning": "인사말",
+              "usage": "만날 때 쓰는 말",
+              "forms": null,
+              "baseForm": null
+            }
+            """
+        )
+
+        viewModel.translate(text: "hello world")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.selectWord("hello")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+
+        XCTAssertEqual(viewModel.selectedWordForSave, "hello")
+        XCTAssertEqual(viewModel.selectedWordMeaning?.meaning, "인사말")
+        XCTAssertFalse(viewModel.isLookingUpWord)
+
+        let messages = await mockService.lastChatMessages
+        let message = try XCTUnwrap(messages?.first)
+        XCTAssertTrue(message.content.contains("hello world"))
+        XCTAssertTrue(message.content.contains("hello"))
+    }
+
+    func testSelectSameWordTogglesSelectionOff() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+        await mockService.setChatResult(#"{"meaning":"뜻","usage":"","forms":null,"baseForm":null}"#)
+
+        viewModel.translate(text: "hello")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.selectWord("hello")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+
+        viewModel.selectWord("hello")
+
+        XCTAssertNil(viewModel.selectedWordForSave)
+        XCTAssertNil(viewModel.selectedWordMeaning)
+        XCTAssertFalse(viewModel.isLookingUpWord)
+    }
+
+    func testSelectWordShowsFallbackMessageOnServiceError() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+
+        viewModel.translate(text: "hello")
+        await waitForTranslationToComplete(viewModel)
+
+        await mockService.setError(.rateLimitExceeded)
+        viewModel.selectWord("hello")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+
+        XCTAssertEqual(viewModel.selectedWordMeaning?.meaning, "의미를 찾지 못했습니다")
+        XCTAssertFalse(viewModel.isLookingUpWord)
+    }
+
+    func testSaveSelectedWordAddsToSharedVocabulary() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("안녕 세상")
+        await mockService.setChatResult(#"{"meaning":"세계","usage":"","forms":null,"baseForm":null}"#)
+
+        viewModel.translate(text: "hello world")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.selectWord("world")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+
+        viewModel.saveSelectedWord()
+        try await waitUntil(timeout: 2.0) {
+            !self.viewModel.vocabularyViewModel.words.isEmpty && self.viewModel.addedWordFeedback != nil
+        }
+
+        XCTAssertEqual(viewModel.addedWordFeedback, "'world' 저장됨")
+        XCTAssertNil(viewModel.selectedWordForSave)
+        XCTAssertNil(viewModel.selectedWordMeaning)
+        XCTAssertFalse(viewModel.isAddingWord)
+
+        let savedWords = viewModel.vocabularyViewModel.words
+        XCTAssertEqual(savedWords.count, 1)
+        XCTAssertEqual(savedWords.first?.word, "world")
+        XCTAssertEqual(savedWords.first?.meaning, "세계")
+        XCTAssertEqual(savedWords.first?.originalSentence, "hello world")
+        XCTAssertEqual(savedWords.first?.translatedSentence, "안녕 세상")
+    }
+
+    func testSaveSelectedWordReportsAlreadySaved() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+
+        try await vocabularyViewModel.addWordReturningResult(
+            VocabularyWord(
+                word: "hello",
+                originalSentence: "hello",
+                translatedSentence: "번역",
+                sourceLanguage: "en",
+                targetLanguage: "ko"
+            )
+        )
+
+        viewModel.translate(text: "hello")
+        await waitForTranslationToComplete(viewModel)
+
+        await mockService.setChatResult(#"{"meaning":"뜻","usage":"","forms":null,"baseForm":null}"#)
+        viewModel.selectWord("hello")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+
+        viewModel.saveSelectedWord()
+        try await waitUntil(timeout: 2.0) { self.viewModel.addedWordFeedback != nil }
+
+        XCTAssertEqual(viewModel.addedWordFeedback, "'hello' 이미 저장됨")
+    }
+
+    func testTranslateResetsWordWorkState() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("첫 번역")
+        await mockService.setChatResult(#"{"meaning":"뜻","usage":"","forms":null,"baseForm":null}"#)
+
+        viewModel.translate(text: "first text")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.selectWord("first")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        XCTAssertEqual(viewModel.selectedWordForSave, "first")
+
+        viewModel.translate(text: "second text")
+        await waitForTranslationToComplete(viewModel)
+
+        XCTAssertNil(viewModel.selectedWordForSave)
+        XCTAssertNil(viewModel.selectedWordMeaning)
+        XCTAssertFalse(viewModel.isLookingUpWord)
+        XCTAssertNil(viewModel.addedWordFeedback)
     }
 
     // MARK: - OCR Target Language
@@ -668,6 +827,10 @@ private final class OCRRegionRecognizerProbe {
 private extension MockAIService {
     func setTranslateResult(_ result: String) {
         translateResult = result
+    }
+
+    func setChatResult(_ result: String) {
+        chatResult = result
     }
 
     func setError(_ error: AIServiceError?) {

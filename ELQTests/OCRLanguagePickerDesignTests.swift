@@ -95,10 +95,15 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     func testDirectTranslationControllerAcceptsAIUsagePurpose() throws {
         let source = try sourceContents(
-            at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
+            at: "ELQ/macOS/Views/Components/DirectTranslationController.swift"
         )
         XCTAssertTrue(source.contains("purpose: AIUsagePurpose"))
-        XCTAssertTrue(source.contains("DirectTranslationViewModel(purpose: purpose)"))
+        XCTAssertTrue(
+            source.contains("DirectTranslationViewModel(")
+                && source.contains("purpose: purpose,")
+                && source.contains("vocabularyViewModel: vocabularyViewModel"),
+            "controller should build the HUD view model with purpose and the shared vocabulary view model"
+        )
     }
 
     func testPerformOCRAndShowResultPassesSessionLanguages() throws {
@@ -191,7 +196,7 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
 
     func testDirectTranslationControllerWiresOCRCaptureContext() throws {
         let source = try sourceContents(
-            at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
+            at: "ELQ/macOS/Views/Components/DirectTranslationController.swift"
         )
 
         XCTAssertTrue(

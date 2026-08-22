@@ -30,6 +30,8 @@ struct DirectTranslationView: View {
     var onDismiss: () -> Void = {}
     var onPinChange: (Bool) -> Void = { _ in }
     var onExpand: () -> Void = {}
+    var onOpenVocabulary: (String) -> Void = { _ in }
+    var onWordTap: (String) -> Void = { _ in }
     var onContentSizeChange: (CGSize) -> Void = { _ in }
 
     var body: some View {
@@ -151,9 +153,17 @@ struct DirectTranslationView: View {
                     .transition(AppMotion.opacityTransition)
             }
         case .result:
-            HUDMarkdownDocumentView(markdown: displayText)
-                .font(AppTypography.body)
-                .transition(AppMotion.opacityTransition)
+            VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
+                if hasCompletedTranslation {
+                    originalTextSection
+                        .zIndex(1)
+                        .transition(AppMotion.opacityTransition)
+                }
+
+                HUDMarkdownDocumentView(markdown: displayText)
+                    .font(AppTypography.body)
+                    .transition(AppMotion.opacityTransition)
+            }
         case .empty:
             Color.clear
                 .frame(height: 0)
@@ -165,6 +175,42 @@ struct DirectTranslationView: View {
         viewModel.translatedText.isEmpty
             ? viewModel.streamingText
             : viewModel.translatedText
+    }
+
+    /// 번역이 완료되었는지. 스트리밍 중에는 원문 섹션을 표시하지 않습니다.
+    private var hasCompletedTranslation: Bool {
+        !viewModel.translatedText.isEmpty && !viewModel.sourceText.isEmpty
+    }
+
+    /// 원문 단어 조회 섹션. 단어를 클릭하면 별도 플로팅 창으로 뜻이 표시됩니다.
+    private var originalTextSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            headerRow
+
+            WordTokenizedView(
+                text: viewModel.sourceText,
+                savedWords: viewModel.vocabularyViewModel.savedWordTexts,
+                selectedWord: viewModel.selectedWordForSave,
+                onWordTap: onWordTap
+            )
+        }
+    }
+
+    private var headerRow: some View {
+        HStack(spacing: 6) {
+            Text("Original text")
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.textSecondary)
+
+            Button(action: speakOriginal) {
+                Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
+                    .font(AppTypography.control)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.borderless)
+            .help(isPlayingOriginal ? "Stop speaking" : "Speak original text")
+            .accessibilityLabel(isPlayingOriginal ? "Stop speaking" : "Speak original text")
+        }
     }
 
     private var phase: DirectTranslationPhase {
@@ -257,6 +303,22 @@ struct DirectTranslationView: View {
         let plainText = HUDMarkdownDocument(markdown: text).plainText
         guard !plainText.isEmpty else { return }
         TTSService.shared.speak(text: plainText, languageCode: viewModel.lastResolvedTargetLanguage)
+    }
+
+    private var isPlayingOriginal: Bool {
+        TTSService.shared.isSpeaking && TTSService.shared.currentText == viewModel.sourceText
+    }
+
+    private func speakOriginal() {
+        guard !viewModel.sourceText.isEmpty else { return }
+        if isPlayingOriginal {
+            TTSService.shared.stop()
+        } else {
+            TTSService.shared.speak(
+                text: viewModel.sourceText,
+                languageCode: viewModel.lastResolvedSourceLanguage
+            )
+        }
     }
 }
 

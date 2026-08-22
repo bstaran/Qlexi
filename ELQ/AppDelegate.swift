@@ -7,6 +7,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var statusItem: NSStatusItem?
     var menu: NSMenu?
     let mainWindowCoordinator = MainWindowCoordinator()
+    /// 메인 창과 HUD(Quick Access)가 함께 쓰는 공유 단어장 ViewModel
+    let sharedVocabularyViewModel = VocabularyViewModel()
     lazy var mainWindowHost = MainWindowHost(
         coordinator: mainWindowCoordinator,
         makeWindow: { [unowned self] in self.makeMainWindow() },
@@ -211,8 +213,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.styleMask.insert(.fullSizeContentView)
 
         window.contentViewController = NSHostingController(
-            rootView: MainPopoverView(coordinator: mainWindowCoordinator)
-                .withTheme()
+            rootView: MainPopoverView(
+                coordinator: mainWindowCoordinator,
+                vocabularyViewModel: sharedVocabularyViewModel
+            )
+            .withTheme()
         )
 
         // 윈도우 크기 제한 설정

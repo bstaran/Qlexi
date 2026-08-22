@@ -136,13 +136,13 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
 
     func testHUDReportsMeasuredSizeAndPanelAppliesIt() throws {
         let viewSource = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
-        let panelSource = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let controllerSource = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
 
         XCTAssertTrue(viewSource.contains("onContentSizeChange"))
         XCTAssertTrue(viewSource.contains(".onGeometryChange"))
-        XCTAssertTrue(panelSource.contains("onContentSizeChange:"))
-        XCTAssertTrue(panelSource.contains("updatePanelFrame"))
-        XCTAssertTrue(panelSource.contains("measuredPanelHeight"))
+        XCTAssertTrue(controllerSource.contains("onContentSizeChange:"))
+        XCTAssertTrue(controllerSource.contains("updatePanelFrame"))
+        XCTAssertTrue(controllerSource.contains("measuredPanelHeight"))
     }
 
     func testHUDGeometryReportingIncludesOCRTargetRowWithContent() throws {
@@ -172,7 +172,7 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
     }
 
     func testControllerCapturesCursorAnchorBeforeCreatingHostingContent() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let showMethod = try sourceSlice(
             source,
             from: "func show(",
@@ -189,7 +189,7 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
     }
 
     func testHUDRemainsNonactivatingWhenPresented() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
 
         XCTAssertTrue(source.contains("styleMask: [.borderless, .nonactivatingPanel]"))
         XCTAssertTrue(source.contains("panel.orderFrontRegardless()"))
