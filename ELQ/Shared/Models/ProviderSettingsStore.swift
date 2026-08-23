@@ -106,6 +106,48 @@ struct ProviderSettingsStore {
         defaults.set(value, forKey: key("customBaseURL", provider: provider))
     }
 
+    // MARK: - Reasoning Effort (UserDefaults)
+
+    static func reasoningEffort(for provider: AIProvider, defaults: UserDefaults = .standard) -> String? {
+        let raw = defaults.string(forKey: key("reasoningEffort", provider: provider)) ?? ""
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    static func setReasoningEffort(
+        _ value: String,
+        for provider: AIProvider,
+        defaults: UserDefaults = .standard
+    ) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            defaults.removeObject(forKey: key("reasoningEffort", provider: provider))
+        } else {
+            defaults.set(trimmed, forKey: key("reasoningEffort", provider: provider))
+        }
+    }
+
+    // MARK: - Gemini Thinking Config (UserDefaults)
+
+    static func thinkingConfig(for provider: AIProvider, defaults: UserDefaults = .standard) -> String? {
+        let raw = defaults.string(forKey: key("thinkingConfig", provider: provider)) ?? ""
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    static func setThinkingConfig(
+        _ value: String,
+        for provider: AIProvider,
+        defaults: UserDefaults = .standard
+    ) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            defaults.removeObject(forKey: key("thinkingConfig", provider: provider))
+        } else {
+            defaults.set(trimmed, forKey: key("thinkingConfig", provider: provider))
+        }
+    }
+
     // MARK: - Connection Status (UserDefaults)
 
     static func isConnected(for provider: AIProvider, defaults: UserDefaults = .standard) -> Bool {

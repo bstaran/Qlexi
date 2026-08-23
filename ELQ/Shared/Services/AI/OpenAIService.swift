@@ -50,6 +50,10 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
             body["provider"] = providerBody
         }
 
+        if let reasoningEffort = configuration.effectiveReasoningEffort {
+            body["reasoning"] = ["effort": reasoningEffort]
+        }
+
         guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
             throw AIServiceError.encodingError
         }

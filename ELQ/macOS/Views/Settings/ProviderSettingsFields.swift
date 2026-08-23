@@ -24,6 +24,8 @@ internal struct ProviderSettingsFields: View {
     @State private var apiKey = ""
     @State private var modelName = ""
     @State private var customBaseURL = ""
+    @State private var reasoningEffort = ""
+    @State private var geminiThinkingConfig = ""
     @State private var connectionState = ProviderConnectionViewState.idle
     @State private var connectionMessage: String?
     @State private var connectionTask: Task<Void, Never>?
@@ -52,6 +54,14 @@ internal struct ProviderSettingsFields: View {
 
             if provider == .ollama {
                 baseURLField
+            }
+
+            if provider.supportsReasoningEffort {
+                reasoningEffortField
+            }
+
+            if provider == .gemini {
+                thinkingConfigField
             }
 
             saveButton
@@ -135,6 +145,34 @@ internal struct ProviderSettingsFields: View {
         }
     }
 
+    // MARK: - Reasoning Effort Field
+
+    private var reasoningEffortField: some View {
+        SettingsControlRow(
+            title: "Reasoning Effort",
+            description: "Optional. Sent as reasoning.effort in the request body"
+        ) {
+            TextField("high", text: $reasoningEffort)
+                .textFieldStyle(.roundedBorder)
+                .font(AppTypography.body)
+                .frame(minWidth: 180, maxWidth: 280)
+        }
+    }
+
+    // MARK: - Gemini Thinking Field
+
+    private var thinkingConfigField: some View {
+        SettingsControlRow(
+            title: "Thinking",
+            description: "Optional. off, auto, minimal/low/medium/high or a token budget number"
+        ) {
+            TextField("auto", text: $geminiThinkingConfig)
+                .textFieldStyle(.roundedBorder)
+                .font(AppTypography.body)
+                .frame(minWidth: 180, maxWidth: 280)
+        }
+    }
+
     // MARK: - Save Button
 
     private var saveButton: some View {
@@ -170,6 +208,8 @@ internal struct ProviderSettingsFields: View {
         apiKey = ProviderSettingsStore.apiKey(for: provider)
         modelName = ProviderSettingsStore.modelName(for: provider, purpose: purpose) ?? ""
         customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
+        reasoningEffort = ProviderSettingsStore.reasoningEffort(for: provider) ?? ""
+        geminiThinkingConfig = ProviderSettingsStore.thinkingConfig(for: provider) ?? ""
         connectionState = .idle
         connectionMessage = nil
         notifyConnectionStateChanged()
@@ -193,6 +233,14 @@ internal struct ProviderSettingsFields: View {
 
             if provider == .ollama {
                 ProviderSettingsStore.setCustomBaseURL(customBaseURL, for: provider)
+            }
+
+            if provider.supportsReasoningEffort {
+                ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: provider)
+            }
+
+            if provider == .gemini {
+                ProviderSettingsStore.setThinkingConfig(geminiThinkingConfig, for: provider)
             }
 
             return true

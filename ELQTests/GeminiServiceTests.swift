@@ -235,4 +235,69 @@ final class GeminiServiceTests: XCTestCase {
 
         XCTAssertEqual(result, "ok")
     }
+
+    // MARK: - Thinking Config Cases
+
+    private func capturedGenerationConfig(
+        thinkingConfig rawValue: String?
+    ) async throws -> [String: Any] {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "response")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .gemini,
+            model: testModel,
+            geminiThinkingConfig: rawValue
+        )
+        let service = GeminiService(configuration: config, session: session)
+        _ = try await service.chat(messages: [Message(role: .user, content: "test")])
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        return try XCTUnwrap(json["generationConfig"] as? [String: Any])
+    }
+
+    func testThinkingLevelIncludedInRequestBody() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: "high")
+
+        let thinkingConfig = try XCTUnwrap(generationConfig["thinkingConfig"] as? [String: Any])
+        XCTAssertEqual(thinkingConfig["thinkingLevel"] as? String, "high")
+        XCTAssertNil(thinkingConfig["thinkingBudget"])
+    }
+
+    func testThinkingBudgetNumberIncludedInRequestBody() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: "1024")
+
+        let thinkingConfig = try XCTUnwrap(generationConfig["thinkingConfig"] as? [String: Any])
+        XCTAssertEqual(thinkingConfig["thinkingBudget"] as? Int, 1024)
+        XCTAssertNil(thinkingConfig["thinkingLevel"])
+    }
+
+    func testThinkingAutoMapsToDynamicBudget() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: "auto")
+
+        let thinkingConfig = try XCTUnwrap(generationConfig["thinkingConfig"] as? [String: Any])
+        XCTAssertEqual(thinkingConfig["thinkingBudget"] as? Int, -1)
+    }
+
+    func testThinkingOffMapsToZeroBudget() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: "off")
+
+        let thinkingConfig = try XCTUnwrap(generationConfig["thinkingConfig"] as? [String: Any])
+        XCTAssertEqual(thinkingConfig["thinkingBudget"] as? Int, 0)
+    }
+
+    func testThinkingConfigOmittedWhenBlankOrInvalid() async throws {
+        let blankGenerationConfig = try await capturedGenerationConfig(thinkingConfig: "   ")
+        XCTAssertNil(blankGenerationConfig["thinkingConfig"])
+
+        let invalidGenerationConfig = try await capturedGenerationConfig(thinkingConfig: "not-a-value")
+        XCTAssertNil(invalidGenerationConfig["thinkingConfig"])
+    }
+
+    func testNilThinkingConfigOmitsThinkingConfigInRequestBody() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: nil)
+        XCTAssertNil(generationConfig["thinkingConfig"])
+    }
 }

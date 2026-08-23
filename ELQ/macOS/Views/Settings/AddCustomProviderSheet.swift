@@ -19,6 +19,7 @@ internal struct AddCustomProviderSheet: View {
     @State private var baseURL = ""
     @State private var apiKey = ""
     @State private var modelName = ""
+    @State private var reasoningEffort = ""
     @State private var showAPIKey = false
     @State private var errorMessage: String?
     @State private var providerID = UUID()
@@ -68,6 +69,8 @@ internal struct AddCustomProviderSheet: View {
                             .frame(minWidth: 180, maxWidth: 280)
                     }
 
+                    reasoningEffortField
+
                     if let errorMessage {
                         Text(errorMessage)
                             .font(AppTypography.supporting)
@@ -96,7 +99,7 @@ internal struct AddCustomProviderSheet: View {
             }
             .padding(AppSpacing.medium)
         }
-        .frame(width: 560, height: 390)
+        .frame(width: 560, height: 450)
     }
 
     // MARK: - API Key Field
@@ -131,14 +134,30 @@ internal struct AddCustomProviderSheet: View {
         }
     }
 
+    // MARK: - Reasoning Effort Field
+
+    private var reasoningEffortField: some View {
+        SettingsControlRow(
+            title: "Reasoning Effort",
+            description: "Optional. Sent as reasoning.effort in the request body"
+        ) {
+            TextField("high", text: $reasoningEffort)
+                .textFieldStyle(.roundedBorder)
+                .font(AppTypography.body)
+                .frame(minWidth: 180, maxWidth: 280)
+        }
+    }
+
     // MARK: - Private Methods
 
     private func saveProvider() {
+        let trimmedEffort = reasoningEffort.trimmingCharacters(in: .whitespacesAndNewlines)
         let provider = CustomOpenAIProvider(
             id: providerID,
             name: name,
             baseURL: baseURL,
             modelName: modelName,
+            reasoningEffort: trimmedEffort.isEmpty ? nil : trimmedEffort,
             createdAt: createdAt,
             updatedAt: Date()
         )

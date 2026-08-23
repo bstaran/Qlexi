@@ -146,6 +146,31 @@ final class CustomOpenAIProviderStoreTests: XCTestCase {
         }
     }
 
+    // MARK: - Reasoning Effort Tests
+
+    func testUpsertPreservesReasoningEffort() throws {
+        var provider = makeProvider(name: "OpenCodex")
+        provider.reasoningEffort = "high"
+        try CustomOpenAIProviderStore.upsert(provider, defaults: testDefaults)
+        let loaded = try XCTUnwrap(
+            CustomOpenAIProviderStore.provider(id: provider.id, defaults: testDefaults)
+        )
+        XCTAssertEqual(loaded.reasoningEffort, "high")
+    }
+
+    func testDecodesLegacyJSONWithoutReasoningEffort() throws {
+        let id = UUID()
+        let legacyJSON = """
+        [{"id":"\(id.uuidString)","name":"OpenCodex","baseURL":"https://opencodex.example.com/v1",\
+        "modelName":"codex-model","createdAt":1,"updatedAt":1}]
+        """
+        testDefaults.set(Data(legacyJSON.utf8), forKey: "customOpenAIProviders.v1")
+
+        let loaded = try XCTUnwrap(CustomOpenAIProviderStore.provider(id: id, defaults: testDefaults))
+        XCTAssertEqual(loaded.name, "OpenCodex")
+        XCTAssertNil(loaded.reasoningEffort)
+    }
+
     // MARK: - API Key Tests
 
     func testSetAndGetApiKey() throws {

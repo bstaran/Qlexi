@@ -42,12 +42,18 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
         request.setValue(configuration.apiKey, forHTTPHeaderField: "x-goog-api-key")
 
         let contents = Self.convertToGeminiContents(messages: messages)
+
+        var generationConfig: [String: Any] = [
+            "maxOutputTokens": configuration.maxTokens,
+            "temperature": configuration.temperature
+        ]
+        if let thinkingConfig = configuration.geminiThinkingConfigPayload {
+            generationConfig["thinkingConfig"] = thinkingConfig
+        }
+
         let body: [String: Any] = [
             "contents": contents,
-            "generationConfig": [
-                "maxOutputTokens": configuration.maxTokens,
-                "temperature": configuration.temperature
-            ]
+            "generationConfig": generationConfig
         ]
 
         guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {

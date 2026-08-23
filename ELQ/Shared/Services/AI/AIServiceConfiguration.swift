@@ -15,6 +15,9 @@ struct AIServiceConfiguration: Sendable {
     let temperature: Double
     let customBaseURL: URL?
     let openRouterOptions: OpenRouterRequestOptions?
+    let reasoningEffort: String?
+    /// Gemini 전용. `off` / `auto` / `minimal|low|medium|high` / 정수(토큰 수) 형식의 원본 입력값.
+    let geminiThinkingConfig: String?
 
     init(
         apiKey: String,
@@ -23,7 +26,9 @@ struct AIServiceConfiguration: Sendable {
         maxTokens: Int = 4096,
         temperature: Double = 0.7,
         customBaseURL: URL? = nil,
-        openRouterOptions: OpenRouterRequestOptions? = nil
+        openRouterOptions: OpenRouterRequestOptions? = nil,
+        reasoningEffort: String? = nil,
+        geminiThinkingConfig: String? = nil
     ) {
         self.apiKey = apiKey
         self.provider = provider
@@ -32,6 +37,37 @@ struct AIServiceConfiguration: Sendable {
         self.temperature = temperature
         self.customBaseURL = customBaseURL
         self.openRouterOptions = openRouterOptions
+        self.reasoningEffort = reasoningEffort.map {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        self.geminiThinkingConfig = geminiThinkingConfig.map {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    /// 공백이 아닌 effort 값. 요청 바디의 `reasoning.effort`로 전송됩니다.
+    nonisolated var effectiveReasoningEffort: String? {
+        guard let reasoningEffort, reasoningEffort.isEmpty == false else { return nil }
+        return reasoningEffort
+    }
+
+    /// Gemini `generationConfig.thinkingConfig` 페이로드.
+    /// 지원 입력: `off`(사고 끔), `auto`/`dynamic`(모델 판단), 레벨(`minimal|low|medium|high`),
+    /// 정수(thinkingBudget 토큰 수). 유효하지 않은 입력은 무시하고 nil을 반환합니다.
+    nonisolated var geminiThinkingConfigPayload: [String: Any]? {
+        guard let geminiThinkingConfig, geminiThinkingConfig.isEmpty == false else { return nil }
+
+        switch geminiThinkingConfig.lowercased() {
+        case "off":
+            return ["thinkingBudget": 0]
+        case "auto", "dynamic":
+            return ["thinkingBudget": -1]
+        case "minimal", "low", "medium", "high":
+            return ["thinkingLevel": geminiThinkingConfig.lowercased()]
+        default:
+            guard let budget = Int(geminiThinkingConfig) else { return nil }
+            return ["thinkingBudget": budget]
+        }
     }
 
     nonisolated var defaultModel: String {

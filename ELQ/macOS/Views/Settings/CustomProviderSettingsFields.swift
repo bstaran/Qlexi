@@ -26,6 +26,7 @@ internal struct CustomProviderSettingsFields: View {
     @State private var apiKey = ""
     @State private var modelName = ""
     @State private var baseURL = ""
+    @State private var reasoningEffort = ""
     @State private var connectionState = ProviderConnectionViewState.idle
     @State private var connectionTask: Task<Void, Never>?
     @State private var showAPIKey = false
@@ -37,6 +38,7 @@ internal struct CustomProviderSettingsFields: View {
             apiKeyField
             modelNameField
             baseURLField
+            reasoningEffortField
             saveButton
             deleteButton
         }
@@ -130,6 +132,18 @@ internal struct CustomProviderSettingsFields: View {
         }
     }
 
+    private var reasoningEffortField: some View {
+        SettingsControlRow(
+            title: "Reasoning Effort",
+            description: "Optional. Sent as reasoning.effort in the request body"
+        ) {
+            TextField("high", text: $reasoningEffort)
+                .textFieldStyle(.roundedBorder)
+                .font(AppTypography.body)
+                .frame(minWidth: 180, maxWidth: 280)
+        }
+    }
+
     private var saveButton: some View {
         HStack {
             Spacer()
@@ -175,6 +189,7 @@ internal struct CustomProviderSettingsFields: View {
         apiKey = CustomOpenAIProviderStore.apiKey(for: provider.id)
         modelName = provider.modelName
         baseURL = provider.baseURL
+        reasoningEffort = provider.reasoningEffort ?? ""
         connectionState = .idle
         onConnectionStateChanged(.idle, nil)
     }
@@ -195,6 +210,9 @@ internal struct CustomProviderSettingsFields: View {
         updatedProvider.name = name
         updatedProvider.modelName = modelName
         updatedProvider.baseURL = baseURL
+
+        let trimmedEffort = reasoningEffort.trimmingCharacters(in: .whitespacesAndNewlines)
+        updatedProvider.reasoningEffort = trimmedEffort.isEmpty ? nil : trimmedEffort
         updatedProvider.updatedAt = Date()
 
         do {

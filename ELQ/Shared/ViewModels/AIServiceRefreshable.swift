@@ -55,12 +55,22 @@ enum AIServiceHelper {
                 ? ProviderSettingsStore.openRouterOptions()
                 : nil
 
+            let reasoningEffort = provider.supportsReasoningEffort
+                ? ProviderSettingsStore.reasoningEffort(for: provider)
+                : nil
+
+            let geminiThinkingConfig = provider == .gemini
+                ? ProviderSettingsStore.thinkingConfig(for: provider)
+                : nil
+
             let configuration = AIServiceConfiguration(
                 apiKey: apiKey,
                 provider: provider,
                 model: modelName,
                 customBaseURL: customBaseURL,
-                openRouterOptions: openRouterOptions
+                openRouterOptions: openRouterOptions,
+                reasoningEffort: reasoningEffort,
+                geminiThinkingConfig: geminiThinkingConfig
             )
             return AIServiceFactory.create(configuration: configuration)
 
@@ -83,7 +93,8 @@ enum AIServiceHelper {
                 apiKey: apiKey,
                 provider: .openai,
                 model: modelName,
-                customBaseURL: baseURL
+                customBaseURL: baseURL,
+                reasoningEffort: custom.reasoningEffort
             )
             return AIServiceFactory.create(configuration: configuration)
         }

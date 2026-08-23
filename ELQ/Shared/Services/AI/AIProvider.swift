@@ -54,4 +54,9 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
             return false
         }
     }
+
+    /// 요청 바디에 `reasoning.effort`를 지원하는 프로바이더
+    nonisolated var supportsReasoningEffort: Bool {
+        usesOpenAICompatibleChatCompletions
+    }
 }
