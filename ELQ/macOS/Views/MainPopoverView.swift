@@ -15,7 +15,8 @@ struct MainPopoverView: View {
     @State var coordinator: MainWindowCoordinator
     @State var translationWorkspace = TranslationSessionWorkspace()
     @State var historyViewModel = HistoryViewModel()
-    @State var vocabularyViewModel = VocabularyViewModel()
+    /// AppDelegate가 소유한 공유 단어장 ViewModel (HUD와 목록을 공유)
+    var vocabularyViewModel: VocabularyViewModel
 
     // MARK: - Layout Constants
 
@@ -39,8 +40,12 @@ struct MainPopoverView: View {
 
     // MARK: - Initialization
 
-    init(coordinator: MainWindowCoordinator = MainWindowCoordinator()) {
+    init(
+        coordinator: MainWindowCoordinator = MainWindowCoordinator(),
+        vocabularyViewModel: VocabularyViewModel
+    ) {
         _coordinator = State(initialValue: coordinator)
+        self.vocabularyViewModel = vocabularyViewModel
     }
 
     // MARK: - Body
@@ -122,13 +127,13 @@ struct MainPopoverView: View {
 }
 
 #Preview("Dark") {
-    MainPopoverView()
+    MainPopoverView(vocabularyViewModel: VocabularyViewModel())
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    MainPopoverView()
+    MainPopoverView(vocabularyViewModel: VocabularyViewModel())
         .withTheme()
         .preferredColorScheme(.light)
 }

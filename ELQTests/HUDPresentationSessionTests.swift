@@ -51,4 +51,30 @@ final class HUDPresentationSessionTests: XCTestCase {
             .dismiss
         )
     }
+
+    func testTickReschedulesWhileWordPanelActive() {
+        let defaults = UserDefaults(suiteName: "HUDPresentationSessionTests.wordPanel.\(UUID().uuidString)")!
+        defaults.set(true, forKey: DirectTranslationQuickAccessSettings.Keys.autoDismissEnabled)
+        let settings = DirectTranslationQuickAccessSettings(userDefaults: defaults)
+
+        var session = HUDPresentationSession()
+        let id = session.begin(policy: .settings(settings))
+
+        XCTAssertEqual(
+            session.decideAutoDismissTick(
+                presentationID: id,
+                isTranslationInProgress: false,
+                isWordPanelActive: true
+            ),
+            .reschedule
+        )
+        XCTAssertEqual(
+            session.decideAutoDismissTick(
+                presentationID: id,
+                isTranslationInProgress: false,
+                isWordPanelActive: false
+            ),
+            .dismiss
+        )
+    }
 }

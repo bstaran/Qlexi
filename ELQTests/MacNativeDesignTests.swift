@@ -164,17 +164,18 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testDirectTranslationPanelSupportsConfigurableDismissAndPin() throws {
         let panelSource = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let controllerSource = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let sessionSource = try sourceContents(at: "ELQ/macOS/Views/Components/HUDPresentationSession.swift")
 
         XCTAssertTrue(panelSource.contains("DirectTranslationQuickAccessSettings"))
         XCTAssertTrue(panelSource.contains("setPinned"))
-        XCTAssertTrue(panelSource.contains("isTranslationInProgress"))
+        XCTAssertTrue(controllerSource.contains("isTranslationInProgress"))
         XCTAssertTrue(sessionSource.contains("autoDismissEnabled"))
-        XCTAssertFalse(panelSource.contains("withTimeInterval: 10.0"))
+        XCTAssertFalse(controllerSource.contains("withTimeInterval: 10.0"))
     }
 
     func testDirectTranslationPanelSynchronizesPinStateAndWindowMovement() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let show = try sourceSlice(source, from: "func show(", to: "func dismiss()")
         let dismiss = try sourceSlice(source, from: "func dismiss()", to: "// MARK: - Private Methods")
         let createPanel = try sourceSlice(
@@ -205,7 +206,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPanelUsesPositionedScreenBeforeIntersectionFallback() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let updatePanel = try sourceSlice(
             source,
             from: "private func updatePanelFrame(",
@@ -225,7 +226,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPanelKeepsDismissInfrastructureAndRestartsTimerOnUnpin() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let dismissMonitors = try sourceSlice(
             source,
             from: "private func setupDismissMonitors",
@@ -266,7 +267,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPresentationIdentityGuardsLifecycleAndViewCallbacks() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let show = try sourceSlice(source, from: "func show(", to: "func dismiss()")
         let dismiss = try sourceSlice(source, from: "func dismiss()", to: "// MARK: - Private Methods")
         let createPanel = try sourceSlice(
@@ -301,7 +302,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationTransientEscapeAndMonitorCallbacksUsePresentationIdentity() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let show = try sourceSlice(source, from: "func show(", to: "func dismiss()")
         let dismiss = try sourceSlice(source, from: "func dismiss()", to: "// MARK: - Private Methods")
         let monitors = try sourceSlice(
@@ -336,7 +337,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationTimerRejectsStalePresentationBeforeInvalidatingCurrentTimer() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
         let setPinned = try sourceSlice(
             source,
             from: "private func setPinned",
@@ -364,7 +365,7 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPanelDismissesForLocalOutsideClicks() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
 
         XCTAssertTrue(source.contains("matching: [.leftMouseDown, .rightMouseDown, .keyDown]"))
         XCTAssertTrue(source.contains("isScreenPointOutsidePanel"))
@@ -372,14 +373,14 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testDirectTranslationPanelUsesTopmostWindowLevel() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
 
         XCTAssertTrue(source.contains("panel.level = .screenSaver"))
         XCTAssertFalse(source.contains("panel.level = .floating"))
     }
 
     func testDirectTranslationPanelDismissesWhenAnotherAppBecomesActive() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift")
+        let source = try sourceContents(at: "ELQ/macOS/Views/Components/DirectTranslationController.swift")
 
         XCTAssertTrue(source.contains("NSWorkspace.didActivateApplicationNotification"))
     }

@@ -19,6 +19,15 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private(set) var purpose: AIUsagePurpose
     private(set) var captureContext: OCRCaptureContext?
 
+    /// 단어 뜻 조회 상태 (HUD에서 원문 단어 클릭 시 사용).
+    /// UI는 읽기만 하고, 변경은 DirectTranslationViewModel+WordLookup extension에서 수행합니다.
+    internal var selectedWordForSave: String?
+    internal var selectedWordMeaning: WordMeaningInfo?
+    internal var isLookingUpWord: Bool = false
+    internal var isAddingWord: Bool = false
+    internal var addedWordFeedback: String?
+    let vocabularyViewModel: VocabularyViewModel
+
     /// OCR HUD Recognition 변경 시 같은 캡처 영역으로 재인식하기 위한 주입 포인트.
     var ocrRegionRecognizer: ((OCRCaptureContext) async -> Result<String, Error>)?
 
@@ -39,6 +48,10 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     private let preferences: TranslationPreferences
     private var recognitionTask: Task<Void, Never>?
 
+    /// 단어 조회/피드백 Task. WordLookup extension과 공유합니다.
+    internal var lookupTask: Task<Void, Never>?
+    internal var feedbackTask: Task<Void, Never>?
+
     private var enableStreaming: Bool {
         preferences.enableStreaming
     }
@@ -49,10 +62,12 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         historyService: HistoryService = .shared,
         userDefaults: UserDefaults = .standard,
         purpose: AIUsagePurpose = .generalTranslation,
-        aiServiceFactory: (() -> (any AIService)?)? = nil
+        aiServiceFactory: (() -> (any AIService)?)? = nil,
+        vocabularyViewModel: VocabularyViewModel? = nil
     ) {
         self.historyService = historyService
         self.purpose = purpose
+        self.vocabularyViewModel = vocabularyViewModel ?? VocabularyViewModel()
         let preferences = TranslationPreferences(defaults: userDefaults)
         self.preferences = preferences
         self.aiServiceFactory = aiServiceFactory ?? {
@@ -74,6 +89,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
         targetLanguage explicitTarget: String? = nil
     ) {
         cancelRecognitionTask()
+        resetWordWork()
         sourceText = text
         translatedText = ""
         streamingText = ""

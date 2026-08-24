@@ -503,6 +503,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
     func testDirectTranslationPanelAppliesMeasuredHUDBoundsWithoutChangingDismissPolicy() throws {
         let source = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationController.swift"
+        )
+        let panelSource = try sourceContents(
             at: "ELQ/macOS/Views/Components/DirectTranslationPanel.swift"
         )
         let createPanel = try sourceSlice(
@@ -541,10 +544,12 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(dismissMonitors.contains("NSEvent.addGlobalMonitorForEvents"))
         XCTAssertTrue(dismissMonitors.contains("NSEvent.addLocalMonitorForEvents"))
         XCTAssertTrue(dismissMonitors.contains("NSWorkspace.didActivateApplicationNotification"))
-        XCTAssertTrue(source.contains("manualUntilFocusChanges"))
+        XCTAssertTrue(source.contains("manualUntilFocusChanges") || panelSource.contains("manualUntilFocusChanges"))
         XCTAssertTrue(source.contains("setPinned"))
         XCTAssertTrue(source.contains("HUDPresentationSession"))
-        XCTAssertTrue(source.contains("autoDismissSettings"))
+        XCTAssertTrue(
+            source.contains("autoDismissSettings") || panelSource.contains("autoDismissSettings")
+        )
     }
 
     func testMainSidebarKeepsNativeListAndImprovesSettingsAccessibility() throws {

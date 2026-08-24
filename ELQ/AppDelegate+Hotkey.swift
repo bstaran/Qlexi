@@ -303,9 +303,12 @@ extension AppDelegate {
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
             purpose: purpose,
-            ocrCaptureContext: ocrCaptureContext
+            ocrCaptureContext: ocrCaptureContext,
+            vocabularyViewModel: sharedVocabularyViewModel
         ) { [weak self] session in
             self?.openMainWindowWithSession(session)
+        } openVocabulary: { [weak self] word in
+            self?.openMainWindowWithVocabulary(word)
         }
     }
 
@@ -315,5 +318,12 @@ extension AppDelegate {
 
     func openMainWindowWithSession(_ session: TranslationSession) {
         mainWindowHost.openCompletedSession(session)
+    }
+
+    /// 메인 창의 단어장 탭을 열고 해당 단어로 검색 상태를 진입합니다.
+    func openMainWindowWithVocabulary(_ searchText: String) {
+        sharedVocabularyViewModel.searchText = searchText
+        _ = mainWindowHost.show()
+        mainWindowCoordinator.selectTab(.vocabulary)
     }
 }

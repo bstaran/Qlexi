@@ -52,7 +52,7 @@ struct HUDPresentationSession {
         return settings.autoDismissDelay
     }
 
-    /// 타이머가 울렸을 때 dismiss할지, 번역 중이면 재예약할지.
+    /// 타이머가 울렸을 때 dismiss할지, 번역/단어 뜻 조회 중이면 재예약할지.
     enum AutoDismissTickDecision: Equatable {
         case dismiss
         case reschedule
@@ -61,10 +61,11 @@ struct HUDPresentationSession {
 
     func decideAutoDismissTick(
         presentationID: Int,
-        isTranslationInProgress: Bool
+        isTranslationInProgress: Bool,
+        isWordPanelActive: Bool = false
     ) -> AutoDismissTickDecision {
         guard isActive(presentationID), allowsContextDismissal else { return .ignore }
-        if isTranslationInProgress {
+        if isTranslationInProgress || isWordPanelActive {
             return .reschedule
         }
         return .dismiss
