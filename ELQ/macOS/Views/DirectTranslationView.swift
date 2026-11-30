@@ -23,6 +23,7 @@ internal enum DirectTranslationPhase: Equatable {
 /// 직접 번역 HUD 뷰
 struct DirectTranslationView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPinned = false
 
     var viewModel: DirectTranslationViewModel
@@ -32,6 +33,7 @@ struct DirectTranslationView: View {
     var onExpand: () -> Void = {}
     var onOpenVocabulary: (String) -> Void = { _ in }
     var onWordTap: (String) -> Void = { _ in }
+    var onOriginalTextVisibilityChange: (Bool) -> Void = { _ in }
     var onContentSizeChange: (CGSize) -> Void = { _ in }
 
     var body: some View {
@@ -154,10 +156,12 @@ struct DirectTranslationView: View {
             }
         case .result:
             VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
-                if hasCompletedTranslation {
+                if showsOriginalTextSection {
                     originalTextSection
                         .zIndex(1)
                         .transition(AppMotion.opacityTransition)
+
+                    Divider()
                 }
 
                 HUDMarkdownDocumentView(markdown: displayText)
@@ -177,9 +181,14 @@ struct DirectTranslationView: View {
             : viewModel.translatedText
     }
 
-    /// 번역이 완료되었는지. 스트리밍 중에는 원문 섹션을 표시하지 않습니다.
-    private var hasCompletedTranslation: Bool {
+    /// 번역이 완료되었고 원문이 존재하는지. 스트리밍 중에는 원문 토글과 섹션을 표시하지 않습니다.
+    internal var canShowOriginalText: Bool {
         !viewModel.translatedText.isEmpty && !viewModel.sourceText.isEmpty
+    }
+
+    /// 원문 섹션 표시 여부. 기본은 접힘이며 사용자가 원문 보기 버튼을 누르면 펼쳐집니다.
+    internal var showsOriginalTextSection: Bool {
+        canShowOriginalText && viewModel.isOriginalTextExpanded
     }
 
     /// 원문 단어 조회 섹션. 단어를 클릭하면 별도 플로팅 창으로 뜻이 표시됩니다.
@@ -252,6 +261,17 @@ struct DirectTranslationView: View {
 
             if showResultActions {
                 Group {
+                    if canShowOriginalText {
+                        HUDIconButton(
+                            icon: viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
+                            help: viewModel.isOriginalTextExpanded ? "원문 숨기기" : "원문 보기",
+                            theme: theme,
+                            isActive: viewModel.isOriginalTextExpanded
+                        ) {
+                            toggleOriginalText()
+                        }
+                    }
+
                     HUDIconButton(icon: "speaker.wave.2", help: "번역 읽기", theme: theme) {
                         speakTranslation()
                     }
@@ -309,6 +329,21 @@ struct DirectTranslationView: View {
         TTSService.shared.isSpeaking && TTSService.shared.currentText == viewModel.sourceText
     }
 
+    private func toggleOriginalText() {
+        let shouldExpand = !viewModel.isOriginalTextExpanded
+        if !shouldExpand && isPlayingOriginal {
+            TTSService.shared.stop()
+        }
+        if reduceMotion {
+            viewModel.setOriginalTextExpanded(shouldExpand)
+        } else {
+            withAnimation(AppMotion.stateChangeAnimation) {
+                viewModel.setOriginalTextExpanded(shouldExpand)
+            }
+        }
+        onOriginalTextVisibilityChange(shouldExpand)
+    }
+
     private func speakOriginal() {
         guard !viewModel.sourceText.isEmpty else { return }
         if isPlayingOriginal {
@@ -328,6 +363,7 @@ private struct HUDIconButton: View {
     let icon: String
     let help: String
     let theme: AnyThemeColors
+    var isActive: Bool = false
     var action: () -> Void = {}
 
     @State private var isHovered = false
@@ -336,17 +372,17 @@ private struct HUDIconButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(AppTypography.control)
-                .foregroundStyle(isHovered ? theme.textPrimary : theme.textSecondary)
+                .foregroundStyle(isHovered || isActive ? theme.textPrimary : theme.textSecondary)
                 .frame(
                     width: DirectTranslationLayout.actionSize,
                     height: DirectTranslationLayout.actionSize
                 )
                 .background(
-                    isHovered ? theme.brandPrimaryMuted : theme.buttonSecondaryBackground
+                    isHovered || isActive ? theme.brandPrimaryMuted : theme.buttonSecondaryBackground
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                        .stroke(theme.borderColor, lineWidth: 1)
+                        .stroke(isActive ? theme.primaryColor : theme.borderColor, lineWidth: 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))

@@ -17,6 +17,20 @@ extension DirectTranslationViewModel {
 
     // MARK: - Public Methods
 
+    /// HUD 원문 섹션의 펼침 상태를 설정합니다. 접을 때는 진행 중인 단어 조회와 피드백 상태도 함께 정리합니다.
+    func setOriginalTextExpanded(_ isExpanded: Bool) {
+        guard isOriginalTextExpanded != isExpanded else { return }
+        isOriginalTextExpanded = isExpanded
+        if !isExpanded {
+            resetWordWork()
+        }
+    }
+
+    /// HUD 원문 섹션 펼침 상태를 전환합니다.
+    func toggleOriginalText() {
+        setOriginalTextExpanded(!isOriginalTextExpanded)
+    }
+
     /// 원문에서 단어를 선택합니다. 같은 단어를 다시 누르면 선택이 해제됩니다.
     func selectWord(_ word: String) {
         guard !word.isEmpty else { return }

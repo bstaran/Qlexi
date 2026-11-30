@@ -21,6 +21,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
 
     /// 단어 뜻 조회 상태 (HUD에서 원문 단어 클릭 시 사용).
     /// UI는 읽기만 하고, 변경은 DirectTranslationViewModel+WordLookup extension에서 수행합니다.
+    internal var isOriginalTextExpanded: Bool = false
     internal var selectedWordForSave: String?
     internal var selectedWordMeaning: WordMeaningInfo?
     internal var isLookingUpWord: Bool = false
@@ -90,6 +91,7 @@ final class DirectTranslationViewModel: TranslationTaskHost {
     ) {
         cancelRecognitionTask()
         resetWordWork()
+        isOriginalTextExpanded = false
         sourceText = text
         translatedText = ""
         streamingText = ""

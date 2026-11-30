@@ -8,6 +8,13 @@ import AppKit
 /// HUD 원문 단어 클릭을 별도 플로팅 창(뜻 조회)으로 중개하는 로직.
 @MainActor
 extension DirectTranslationController {
+    /// 열려 있는 단어 뜻 플로팅 창과 자동 닫힘 타이머를 정리한다.
+    func dismissMeaningWindow() {
+        meaningAutoCloseTask?.cancel()
+        meaningAutoCloseTask = nil
+        meaningWindowController.dismiss()
+    }
+
     /// 원문 단어 클릭을 처리한다. 같은 단어 재클릭이면 창을 닫고, 새 단어면 창을 띄운다.
     func handleWordTap(_ word: String) {
         guard let viewModel else { return }

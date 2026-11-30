@@ -468,6 +468,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(layout.contains("AppSpacing.medium") || layout.contains("AppSpacing.small"))
 
         XCTAssertTrue(view.contains("번역 취소"))
+        XCTAssertTrue(view.contains("원문 보기"))
+        XCTAssertTrue(view.contains("원문 숨기기"))
         XCTAssertTrue(view.contains("번역 읽기"))
         XCTAssertTrue(view.contains("번역 복사"))
         XCTAssertTrue(view.contains("메인 창에서 열기"))
@@ -499,6 +501,34 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let toggleIndex = try XCTUnwrap(pinButton.range(of: "isPinned.toggle()")?.lowerBound)
         let callbackIndex = try XCTUnwrap(pinButton.range(of: "onPinChange(isPinned)")?.lowerBound)
         XCTAssertLessThan(toggleIndex, callbackIndex)
+    }
+
+    func testDirectTranslationHUDOriginalTextButtonTogglesVisibilityAndReportsState() throws {
+        let viewSource = try sourceContents(at: "ELQ/macOS/Views/DirectTranslationView.swift")
+        let controllerSource = try sourceContents(
+            at: "ELQ/macOS/Views/Components/DirectTranslationController.swift"
+        )
+        let originalButton = try sourceSlice(
+            viewSource,
+            from: "if canShowOriginalText {",
+            to: "icon: \"speaker.wave.2\""
+        )
+
+        XCTAssertTrue(viewSource.contains("if showsOriginalTextSection {"))
+        XCTAssertTrue(viewSource.contains("var onOriginalTextVisibilityChange: (Bool) -> Void"))
+        XCTAssertTrue(
+            originalButton.contains(
+                "icon: viewModel.isOriginalTextExpanded ? \"doc.plaintext.fill\" : \"doc.plaintext\""
+            )
+        )
+        XCTAssertTrue(
+            originalButton.contains(
+                "help: viewModel.isOriginalTextExpanded ? \"원문 숨기기\" : \"원문 보기\""
+            )
+        )
+        XCTAssertTrue(originalButton.contains("toggleOriginalText()"))
+        XCTAssertTrue(controllerSource.contains("onOriginalTextVisibilityChange:"))
+        XCTAssertTrue(controllerSource.contains("handleOriginalTextVisibilityChange("))
     }
 
     func testDirectTranslationPanelAppliesMeasuredHUDBoundsWithoutChangingDismissPolicy() throws {
@@ -697,7 +727,7 @@ extension SettingsAndHUDDesignTests {
             (icon: "xmark", help: "닫기", action: "onDismiss()")
         ]
 
-        XCTAssertEqual(actions.components(separatedBy: "HUDIconButton").count - 1, contracts.count + 1)
+        XCTAssertEqual(actions.components(separatedBy: "HUDIconButton").count - 1, contracts.count + 2)
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
                 ? "icon: \"\(contracts[index + 1].icon)\""
