@@ -1,5 +1,11 @@
 import Cocoa
+import OSLog
 import SwiftUI
+
+private let hotkeyLogger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "com.AB.ELQ",
+    category: "Hotkey"
+)
 
 // MARK: - Hotkey Setup & Global Hotkey Actions
 
@@ -54,7 +60,10 @@ extension AppDelegate {
             let selectionService = TextSelectionService.shared
 
             if !selectionService.isAccessibilityEnabled() {
-                selectionService.requestAccessibilityPermission()
+                hotkeyLogger.warning("Accessibility permission is missing for translateSelectedText")
+                await MainActor.run {
+                    self.showAccessibilityPermissionAlert()
+                }
                 return
             }
 
@@ -65,6 +74,9 @@ extension AppDelegate {
                 }
             } catch {
                 // 선택 실패 시 메인 창을 열지 않는다. Quick Access는 showDirectTranslation 경로만 쓴다.
+                hotkeyLogger.warning(
+                    "translateSelectedText failed: \(error.localizedDescription, privacy: .public)"
+                )
                 return
             }
         }
@@ -248,6 +260,25 @@ extension AppDelegate {
         alert.alertStyle = .warning
         alert.addButton(withTitle: "확인")
         alert.runModal()
+    }
+
+    @MainActor
+    func showAccessibilityPermissionAlert() {
+        NSApp.activate(ignoringOtherApps: true)
+
+        let alert = NSAlert()
+        alert.messageText = "접근성 권한 필요"
+        alert.informativeText = "선택한 텍스트를 HUD로 번역하려면 시스템 설정 > 개인정보 보호 및 보안 > 접근성에서 ELQ를 허용해주세요. " +
+            "이미 허용되어 있다면 목록에서 ELQ를 제거한 뒤 다시 추가해주세요."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "시스템 설정 열기")
+        alert.addButton(withTitle: "닫기")
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            Task {
+                await TextSelectionService.shared.openAccessibilityPreferences()
+            }
+        }
     }
 
     // MARK: - Direct Translation HUD

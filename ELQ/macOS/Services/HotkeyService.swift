@@ -1,6 +1,7 @@
 import Carbon
 import Combine
 import Foundation
+import OSLog
 
 // MARK: - Transient Hotkey Registration
 
@@ -122,6 +123,11 @@ internal final class TransientEscapeHotkeyRegistry {
 final class HotkeyService: ObservableObject {
     static let shared = HotkeyService()
 
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.AB.ELQ",
+        category: "HotkeyService"
+    )
+
     // MARK: - Published Properties
 
     @Published private(set) var hotkeys: [HotkeyType: HotkeyData] = [:]
@@ -219,6 +225,9 @@ final class HotkeyService: ObservableObject {
             return true
         }
 
+        Self.logger.error(
+            "Failed to register hotkey \(type.rawValue, privacy: .public) with OSStatus \(status, privacy: .public)"
+        )
         return false
     }
 

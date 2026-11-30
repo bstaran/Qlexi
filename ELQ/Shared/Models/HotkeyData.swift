@@ -208,7 +208,7 @@ struct HotkeyData: Codable, Equatable {
                           (modifiers & UInt32(optionKey)) != 0 ||
                           (modifiers & UInt32(controlKey)) != 0 ||
                           (modifiers & UInt32(shiftKey)) != 0
-        return keyCode != 0 && hasModifier
+        return Self.keyCodeDisplayNames[Int(keyCode)] != nil && hasModifier
     }
 
     // MARK: - Display String
