@@ -24,6 +24,17 @@ struct SettingsWorkspace: View {
             }
         }
 
+        var subtitle: String {
+            switch self {
+            case .general:
+                return "App behavior, quick access, and translation languages"
+            case .shortcuts:
+                return "Customize global keyboard shortcuts"
+            case .api:
+                return "Manage AI providers, API keys, and models"
+            }
+        }
+
         var systemImage: String {
             switch self {
             case .general: return "gearshape"
@@ -40,10 +51,27 @@ struct SettingsWorkspace: View {
     var body: some View {
         VStack(spacing: 0) {
             WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-                Text(selectedCategory.title)
-                    .font(AppTypography.workspaceTitle)
+                HStack(spacing: AppSpacing.small + 2) {
+                    Image(systemName: selectedCategory.systemImage)
+                        .font(AppTypography.control)
+                        .foregroundStyle(theme.brandPrimary)
+                        .frame(width: 26, height: 26)
+                        .background(
+                            theme.brandPrimaryMuted,
+                            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        )
+
+                    Text(selectedCategory.title)
+                        .font(AppTypography.workspaceTitle)
+                        .foregroundStyle(theme.textPrimary)
+                        .fixedSize()
+                }
             } trailing: {
-                EmptyView()
+                Text(selectedCategory.subtitle)
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(theme.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
 
             detail(for: selectedCategory)
@@ -55,11 +83,13 @@ struct SettingsWorkspace: View {
                     value: selectedCategory
                 )
 
+            Divider()
+
             Text("ELQ v\(appVersion) (\(buildNumber))")
                 .font(AppTypography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .padding(.vertical, AppSpacing.small + 2)
                 .accessibilityLabel("App version")
                 .accessibilityValue("\(appVersion) (\(buildNumber))")
         }

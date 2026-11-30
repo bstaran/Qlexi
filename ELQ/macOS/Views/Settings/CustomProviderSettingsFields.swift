@@ -39,8 +39,7 @@ internal struct CustomProviderSettingsFields: View {
             modelNameField
             baseURLField
             reasoningEffortField
-            saveButton
-            deleteButton
+            actionRow
         }
         .onAppear {
             loadSettings()
@@ -72,9 +71,8 @@ internal struct CustomProviderSettingsFields: View {
             description: "Name shown in the provider picker"
         ) {
             TextField("My Provider", text: $name)
-                .textFieldStyle(.roundedBorder)
                 .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+                .elqSettingsInputField()
         }
     }
 
@@ -83,28 +81,11 @@ internal struct CustomProviderSettingsFields: View {
             title: "API Key",
             description: "Optional. Stored securely in your keychain"
         ) {
-            HStack(spacing: AppSpacing.small) {
-                Group {
-                    if showAPIKey {
-                        TextField("Enter API key", text: $apiKey)
-                    } else {
-                        SecureField("Enter API key", text: $apiKey)
-                    }
-                }
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
-                .frame(minWidth: 180, maxWidth: 280)
-
-                Button {
-                    showAPIKey.toggle()
-                } label: {
-                    Image(systemName: showAPIKey ? "eye.slash" : "eye")
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(theme.textSecondary)
-                .accessibilityLabel(showAPIKey ? "Hide API key" : "Show API key")
-                .help(showAPIKey ? "Hide API key" : "Show API key")
-            }
+            SettingsSecretField(
+                placeholder: "Enter API key",
+                text: $apiKey,
+                isRevealed: $showAPIKey
+            )
         }
     }
 
@@ -113,10 +94,7 @@ internal struct CustomProviderSettingsFields: View {
             title: "Model Name",
             description: "Model identifier used for translation requests"
         ) {
-            TextField("Enter model name", text: $modelName)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("Enter model name", text: $modelName)
         }
     }
 
@@ -125,10 +103,7 @@ internal struct CustomProviderSettingsFields: View {
             title: "Base URL",
             description: "API root ending in /v1. Do not include /chat/completions"
         ) {
-            TextField("https://api.groq.com/openai/v1", text: $baseURL)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("https://api.groq.com/openai/v1", text: $baseURL, isMonospaced: true)
         }
     }
 
@@ -137,16 +112,20 @@ internal struct CustomProviderSettingsFields: View {
             title: "Reasoning Effort",
             description: "Optional. Sent as reasoning.effort in the request body"
         ) {
-            TextField("high", text: $reasoningEffort)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("high", text: $reasoningEffort)
         }
     }
 
-    private var saveButton: some View {
-        HStack {
-            Spacer()
+    private var actionRow: some View {
+        HStack(spacing: AppSpacing.medium) {
+            Button("Delete Provider", role: .destructive) {
+                showDeleteConfirmation = true
+            }
+            .buttonStyle(.bordered)
+            .fixedSize()
+            .disabled(connectionState.isBusy)
+
+            Spacer(minLength: AppSpacing.medium)
 
             Button {
                 saveAndCheckConnection()
@@ -158,25 +137,17 @@ internal struct CustomProviderSettingsFields: View {
                         Text("Saving...")
                     }
                 } else {
-                    Text("Save")
+                    Text("Save & Verify")
                 }
             }
             .disabled(connectionState.isBusy)
             .buttonStyle(.borderedProminent)
+            .fixedSize()
+            .layoutPriority(1)
+            .accessibilityLabel("Save custom provider settings")
         }
-        .listRowBackground(Color.clear)
-    }
-
-    private var deleteButton: some View {
-        HStack {
-            Spacer()
-
-            Button("Delete Provider", role: .destructive) {
-                showDeleteConfirmation = true
-            }
-            .disabled(connectionState.isBusy)
-        }
-        .listRowBackground(Color.clear)
+        .padding(.vertical, AppSpacing.xSmall)
+        .elqSettingsRowSurface()
     }
 
     // MARK: - Private Methods
