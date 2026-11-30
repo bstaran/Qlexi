@@ -251,6 +251,11 @@ final class DirectTranslationController {
                       self.session.isActive(presentationID) else { return }
                 self.handleWordTap(word)
             },
+            onOriginalTextVisibilityChange: { [weak self] isExpanded in
+                guard let self,
+                      self.session.isActive(presentationID) else { return }
+                self.handleOriginalTextVisibilityChange(isExpanded, presentationID: presentationID)
+            },
             onContentSizeChange: { [weak self, weak panel] size in
                 guard let self,
                       self.session.isActive(presentationID),
@@ -393,6 +398,16 @@ final class DirectTranslationController {
         // 뜻 플로팅 창 위 클릭은 HUD 내부 취급으로, HUD가 닫히지 않게 한다.
         let insideMeaningWindow = meaningWindowController.contains(screenPoint: screenPoint)
         return !panel.frame.contains(screenPoint) && !insideMeaningWindow
+    }
+
+    private func handleOriginalTextVisibilityChange(_ isExpanded: Bool, presentationID: Int) {
+        guard session.isActive(presentationID) else { return }
+
+        if isExpanded {
+            startAutoDismissTimer(presentationID: presentationID)
+        } else {
+            dismissMeaningWindow()
+        }
     }
 
     private func setPinned(_ isPinned: Bool, presentationID: Int) {

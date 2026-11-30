@@ -325,6 +325,74 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.addedWordFeedback)
     }
 
+    func testOriginalTextIsCollapsedByDefaultAndTogglesAfterCompletion() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+
+        let hudView = DirectTranslationView(viewModel: viewModel)
+
+        viewModel.sourceText = "hello world"
+        viewModel.streamingText = "번역 중"
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+        XCTAssertFalse(hudView.canShowOriginalText)
+        XCTAssertFalse(hudView.showsOriginalTextSection)
+
+        viewModel.translate(text: "hello world")
+        await waitForTranslationToComplete(viewModel)
+
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+        XCTAssertTrue(hudView.canShowOriginalText)
+        XCTAssertFalse(hudView.showsOriginalTextSection)
+
+        viewModel.toggleOriginalText()
+        XCTAssertTrue(viewModel.isOriginalTextExpanded)
+        XCTAssertTrue(hudView.showsOriginalTextSection)
+
+        viewModel.toggleOriginalText()
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+        XCTAssertFalse(hudView.showsOriginalTextSection)
+    }
+
+    func testCollapsingOriginalTextClearsWordLookupState() async throws {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("번역 결과")
+        await mockService.setChatResult(#"{"meaning":"인사","usage":"","forms":null,"baseForm":null}"#)
+
+        viewModel.translate(text: "hello world")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.setOriginalTextExpanded(true)
+        viewModel.selectWord("hello")
+        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        XCTAssertEqual(viewModel.selectedWordForSave, "hello")
+
+        viewModel.setOriginalTextExpanded(false)
+
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+        XCTAssertNil(viewModel.selectedWordForSave)
+        XCTAssertNil(viewModel.selectedWordMeaning)
+        XCTAssertFalse(viewModel.isLookingUpWord)
+        XCTAssertNil(viewModel.addedWordFeedback)
+    }
+
+    func testTranslateResetsOriginalTextExpandedState() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        await mockService.setTranslateResult("첫 번역")
+
+        viewModel.translate(text: "first text")
+        await waitForTranslationToComplete(viewModel)
+
+        viewModel.setOriginalTextExpanded(true)
+        XCTAssertTrue(viewModel.isOriginalTextExpanded)
+
+        await mockService.setTranslateResult("둘째 번역")
+        viewModel.translate(text: "second text")
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+
+        await waitForTranslationToComplete(viewModel)
+        XCTAssertFalse(viewModel.isOriginalTextExpanded)
+    }
+
     // MARK: - OCR Target Language
 
     func testShowsOCRLanguageControlsOnlyForOCRPurpose() {
