@@ -35,26 +35,28 @@ internal struct AddCustomProviderSheet: View {
 
     internal var body: some View {
         VStack(spacing: 0) {
+            sheetHeader
+
+            Divider()
+
             Form {
-                Section("Custom Provider") {
+                Section("Provider Details") {
                     SettingsControlRow(
                         title: "Name",
                         description: "Name shown in the provider picker"
                     ) {
-                        TextField("My Provider", text: $name)
-                            .textFieldStyle(.roundedBorder)
-                            .font(AppTypography.body)
-                            .frame(minWidth: 180, maxWidth: 280)
+                        SettingsTextField("My Provider", text: $name)
                     }
 
                     SettingsControlRow(
                         title: "Base URL",
                         description: "API root ending in /v1. Do not include /chat/completions"
                     ) {
-                        TextField("https://api.groq.com/openai/v1", text: $baseURL)
-                            .textFieldStyle(.roundedBorder)
-                            .font(AppTypography.body)
-                            .frame(minWidth: 180, maxWidth: 280)
+                        SettingsTextField(
+                            "https://api.groq.com/openai/v1",
+                            text: $baseURL,
+                            isMonospaced: true
+                        )
                     }
 
                     apiKeyField
@@ -63,27 +65,30 @@ internal struct AddCustomProviderSheet: View {
                         title: "Model Name",
                         description: "Model identifier used for translation requests"
                     ) {
-                        TextField("Enter model name", text: $modelName)
-                            .textFieldStyle(.roundedBorder)
-                            .font(AppTypography.body)
-                            .frame(minWidth: 180, maxWidth: 280)
+                        SettingsTextField("Enter model name", text: $modelName)
                     }
 
                     reasoningEffortField
 
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(AppTypography.supporting)
-                            .foregroundStyle(theme.statusError)
-                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsCalloutBanner(
+                            message: errorMessage,
+                            tint: theme.statusError
+                        )
+                        .elqSettingsRowSurface()
                     }
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, AppSpacing.large, for: .scrollContent)
+            .contentMargins(.vertical, AppSpacing.small, for: .scrollContent)
+            .background(theme.stageBackground)
+            .tint(theme.brandPrimary)
 
             Divider()
 
-            HStack {
+            HStack(spacing: AppSpacing.small) {
                 Spacer()
 
                 Button("Cancel") {
@@ -95,11 +100,47 @@ internal struct AddCustomProviderSheet: View {
                     saveProvider()
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(theme.brandPrimary)
                 .keyboardShortcut(.defaultAction)
             }
-            .padding(AppSpacing.medium)
+            .padding(.horizontal, AppSpacing.large)
+            .padding(.vertical, AppSpacing.medium)
+            .background(theme.stageBackground)
         }
-        .frame(width: 560, height: 450)
+        .frame(width: 640, height: 530)
+    }
+
+    // MARK: - Sheet Header
+
+    private var sheetHeader: some View {
+        HStack(spacing: AppSpacing.medium) {
+            Image(systemName: "server.rack")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(theme.brandPrimary)
+                .frame(width: 36, height: 36)
+                .background(
+                    theme.brandPrimaryMuted,
+                    in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                )
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Add Custom Provider")
+                    .font(AppTypography.workspaceTitle)
+                    .foregroundStyle(theme.textPrimary)
+
+                Text("Connect an OpenAI-compatible API endpoint")
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(theme.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer()
+        }
+        .padding(.horizontal, AppSpacing.large)
+        .padding(.vertical, AppSpacing.medium)
+        .background(theme.stageBackground)
     }
 
     // MARK: - API Key Field
@@ -109,28 +150,11 @@ internal struct AddCustomProviderSheet: View {
             title: "API Key",
             description: "Optional. Stored securely in your keychain"
         ) {
-            HStack(spacing: AppSpacing.small) {
-                Group {
-                    if showAPIKey {
-                        TextField("Enter API key", text: $apiKey)
-                    } else {
-                        SecureField("Enter API key", text: $apiKey)
-                    }
-                }
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
-                .frame(minWidth: 180, maxWidth: 280)
-
-                Button {
-                    showAPIKey.toggle()
-                } label: {
-                    Image(systemName: showAPIKey ? "eye.slash" : "eye")
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(theme.textSecondary)
-                .accessibilityLabel(showAPIKey ? "Hide API key" : "Show API key")
-                .help(showAPIKey ? "Hide API key" : "Show API key")
-            }
+            SettingsSecretField(
+                placeholder: "Enter API key",
+                text: $apiKey,
+                isRevealed: $showAPIKey
+            )
         }
     }
 
@@ -141,10 +165,7 @@ internal struct AddCustomProviderSheet: View {
             title: "Reasoning Effort",
             description: "Optional. Sent as reasoning.effort in the request body"
         ) {
-            TextField("high", text: $reasoningEffort)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("high", text: $reasoningEffort)
         }
     }
 

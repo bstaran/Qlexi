@@ -10,7 +10,9 @@ internal struct SettingsSidebarView: View {
     @Bindable var coordinator: MainWindowCoordinator
     internal let topContentPadding: CGFloat
 
-    var body: some View {
+    @State private var isBackHovered = false
+
+    internal var body: some View {
         VStack(spacing: 0) {
             Button {
                 coordinator.exitSettings()
@@ -18,13 +20,21 @@ internal struct SettingsSidebarView: View {
                 Label("뒤로", systemImage: "chevron.backward")
                     .font(AppTypography.control)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minHeight: 28)
+                    .padding(.horizontal, 10)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(theme.brandPrimary)
-            .padding(.horizontal, AppSpacing.large)
+            .background(
+                isBackHovered ? theme.hoverOverlay : .clear,
+                in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+            )
+            .animation(AppMotion.feedbackAnimation, value: isBackHovered)
+            .onHover { isBackHovered = $0 }
+            .padding(.horizontal, AppSpacing.small)
             .padding(.top, topContentPadding)
-            .padding(.bottom, AppSpacing.small)
+            .padding(.bottom, AppSpacing.xSmall)
             .help("번역으로 돌아가기")
             .accessibilityLabel("뒤로")
 

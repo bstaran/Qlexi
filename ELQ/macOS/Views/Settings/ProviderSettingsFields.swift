@@ -91,29 +91,11 @@ internal struct ProviderSettingsFields: View {
             title: "API Key",
             description: "Stored securely in your keychain"
         ) {
-            HStack(spacing: 8) {
-                Group {
-                    if showAPIKey {
-                        TextField("Enter API key", text: $apiKey)
-                    } else {
-                        SecureField("Enter API key", text: $apiKey)
-                    }
-                }
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
-                .frame(minWidth: 180, maxWidth: 280)
-
-                Button {
-                    showAPIKey.toggle()
-                } label: {
-                    Image(systemName: showAPIKey ? "eye.slash" : "eye")
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(theme.textSecondary)
-                .accessibilityLabel(showAPIKey ? "Hide API key" : "Show API key")
-                .accessibilityHint("Toggles whether the API key is visible")
-                .help(showAPIKey ? "Hide API key" : "Show API key")
-            }
+            SettingsSecretField(
+                placeholder: "Enter API key",
+                text: $apiKey,
+                isRevealed: $showAPIKey
+            )
         }
     }
 
@@ -124,10 +106,7 @@ internal struct ProviderSettingsFields: View {
             title: "Model Name",
             description: "Model identifier used for translation requests"
         ) {
-            TextField("Enter model name", text: $modelName)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("Enter model name", text: $modelName)
         }
     }
 
@@ -138,10 +117,7 @@ internal struct ProviderSettingsFields: View {
             title: "Base URL",
             description: "Address of the Ollama server"
         ) {
-            TextField("http://localhost:11434", text: $customBaseURL)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("http://localhost:11434", text: $customBaseURL, isMonospaced: true)
         }
     }
 
@@ -152,10 +128,7 @@ internal struct ProviderSettingsFields: View {
             title: "Reasoning Effort",
             description: "Optional. Sent as reasoning.effort in the request body"
         ) {
-            TextField("high", text: $reasoningEffort)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("high", text: $reasoningEffort)
         }
     }
 
@@ -166,18 +139,21 @@ internal struct ProviderSettingsFields: View {
             title: "Thinking",
             description: "Optional. off, auto, minimal/low/medium/high or a token budget number"
         ) {
-            TextField("auto", text: $geminiThinkingConfig)
-                .textFieldStyle(.roundedBorder)
-                .font(AppTypography.body)
-                .frame(minWidth: 180, maxWidth: 280)
+            SettingsTextField("auto", text: $geminiThinkingConfig)
         }
     }
 
     // MARK: - Save Button
 
     private var saveButton: some View {
-        HStack {
-            Spacer()
+        HStack(alignment: .center, spacing: AppSpacing.medium) {
+            Text("Saves credentials and verifies connection")
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.textSecondary)
+                .multilineTextAlignment(.leading)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
                 saveAndCheckConnection()
@@ -189,13 +165,17 @@ internal struct ProviderSettingsFields: View {
                         Text("Saving...")
                     }
                 } else {
-                    Text("Save")
+                    Text("Save & Verify")
                 }
             }
             .disabled(connectionState.isBusy)
             .buttonStyle(.borderedProminent)
+            .fixedSize()
+            .layoutPriority(1)
+            .accessibilityLabel("Save \(provider.displayName) settings")
         }
-        .listRowBackground(Color.clear)
+        .padding(.vertical, AppSpacing.xSmall)
+        .elqSettingsRowSurface()
     }
 
     // MARK: - Private Methods

@@ -11,8 +11,10 @@ import SwiftUI
 
 // MARK: - General Settings View
 
-struct GeneralSettingsView: View {
-    var navigateToShortcuts: () -> Void
+internal struct GeneralSettingsView: View {
+    internal var navigateToShortcuts: () -> Void
+
+    @Environment(\.theme) private var theme
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
@@ -42,13 +44,17 @@ struct GeneralSettingsView: View {
         HotkeyService.shared.displayString(for: .activateApp)
     }
 
+    private var shortcutKeyComponents: [String] {
+        ShortcutKeyParser.components(from: shortcutDisplayText)
+    }
+
     private var isFloatingHUDMode: Bool {
         DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) != .mainWindow
     }
 
     // MARK: - Body
 
-    var body: some View {
+    internal var body: some View {
         Form {
             Section("Application") {
                 SettingsControlRow(
@@ -64,15 +70,18 @@ struct GeneralSettingsView: View {
                 }
 
                 if let launchAtLoginError {
-                    HStack(alignment: .center, spacing: 8) {
+                    HStack(alignment: .top, spacing: AppSpacing.small) {
                         Label {
-                            Text(launchAtLoginError)
+                            Text(SettingsTextWrapping.format(launchAtLoginError))
+                                .multilineTextAlignment(.leading)
+                                .lineSpacing(2)
+                                .lineLimit(nil)
                                 .fixedSize(horizontal: false, vertical: true)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
                         }
-
-                        Spacer()
+                        .labelStyle(.titleAndIcon)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                         Button {
                             self.launchAtLoginError = nil
@@ -84,8 +93,18 @@ struct GeneralSettingsView: View {
                         .help("Dismiss")
                     }
                     .font(AppTypography.supporting)
-                    .foregroundStyle(Color.red)
-                    .listRowBackground(Color.clear)
+                    .foregroundStyle(theme.statusError)
+                    .padding(.horizontal, AppSpacing.medium)
+                    .padding(.vertical, AppSpacing.small + 2)
+                    .background(
+                        theme.statusError.opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                            .stroke(theme.statusError.opacity(0.24), lineWidth: 1)
+                    }
+                    .elqSettingsRowSurface()
                 }
 
                 SettingsControlRow(
@@ -112,22 +131,30 @@ struct GeneralSettingsView: View {
                     title: "Global Shortcut",
                     description: "Activate ELQ from anywhere"
                 ) {
-                    HStack(spacing: 8) {
-                        HStack(spacing: 4) {
+                    HStack(spacing: AppSpacing.small) {
+                        HStack(spacing: AppSpacing.xSmall) {
                             ForEach(
-                                Array(shortcutDisplayText.map { String($0) }),
-                                id: \.self
-                            ) { key in
-                                if !key.isEmpty {
-                                    KeyTag(key: key)
-                                }
+                                Array(shortcutKeyComponents.enumerated()),
+                                id: \.offset
+                            ) { _, key in
+                                Text(key)
+                                    .font(AppTypography.control.monospacedDigit())
+                                    .foregroundStyle(theme.textPrimary)
                             }
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 28)
+                        .background(theme.inputBackground, in: Capsule())
+                        .overlay {
+                            Capsule()
+                                .stroke(theme.subtleBorder, lineWidth: 1)
                         }
 
                         Button("Edit") {
                             navigateToShortcuts()
                         }
                         .buttonStyle(.bordered)
+                        .controlSize(.regular)
                     }
                 }
 
@@ -142,7 +169,7 @@ struct GeneralSettingsView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    .frame(maxWidth: 260)
+                    .fixedSize()
                 }
 
                 SettingsControlRow(
@@ -153,6 +180,7 @@ struct GeneralSettingsView: View {
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
+                .opacity(isFloatingHUDMode ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode)
 
                 SettingsControlRow(
@@ -171,6 +199,7 @@ struct GeneralSettingsView: View {
                     .pickerStyle(.menu)
                     .fixedSize()
                 }
+                .opacity(isFloatingHUDMode && directTranslationAutoDismissEnabled ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
             }
 
@@ -270,14 +299,14 @@ struct GeneralSettingsView: View {
 
 #Preview("Dark") {
     GeneralSettingsView {}
-        .frame(width: 620, height: 600)
+        .frame(width: 720, height: 640)
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
     GeneralSettingsView {}
-        .frame(width: 620, height: 600)
+        .frame(width: 720, height: 640)
         .withTheme()
         .preferredColorScheme(.light)
 }

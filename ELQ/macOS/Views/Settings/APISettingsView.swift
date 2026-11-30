@@ -128,6 +128,17 @@ internal struct APISettingsView: View {
         statusColor.opacity(0.14)
     }
 
+    private var connectionMessageColor: Color {
+        switch connectionState {
+        case .failed:
+            return theme.statusError
+        case .connected:
+            return theme.statusSuccess
+        case .idle, .checking:
+            return theme.textSecondary
+        }
+    }
+
     private var accessibilityStatusValue: String {
         if let connectionMessage, connectionState != .idle, connectionMessage.isEmpty == false {
             return "\(statusTitle). \(connectionMessage)"
@@ -141,7 +152,7 @@ internal struct APISettingsView: View {
         Form {
             Section {
                 statusStrip
-                    .listRowBackground(Color.clear)
+                    .elqSettingsRowSurface()
             }
 
             Section("AI Provider") {
@@ -155,7 +166,7 @@ internal struct APISettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .pickerStyle(.segmented)
                     .fixedSize()
                 }
 
@@ -182,10 +193,19 @@ internal struct APISettingsView: View {
                     .fixedSize()
                 }
 
-                Button("Add Custom Provider") {
-                    isPresentingAddCustomProvider = true
+                SettingsControlRow(
+                    title: "Custom Provider",
+                    description: "Connect any OpenAI-compatible API endpoint"
+                ) {
+                    Button {
+                        isPresentingAddCustomProvider = true
+                    } label: {
+                        Label("Add Custom Provider", systemImage: "plus")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.bordered)
+                    .fixedSize()
                 }
-                .listRowBackground(Color.clear)
             }
 
             Section("\(currentSelection.displayName()) Configuration") {
@@ -245,10 +265,21 @@ internal struct APISettingsView: View {
                     title: "iCloud Settings Sync",
                     description: "Sync settings across your devices using iCloud. Coming soon."
                 ) {
-                    Toggle("", isOn: $enableiCloudSync)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
+                    HStack(spacing: AppSpacing.small) {
+                        Text("Soon")
+                            .font(AppTypography.metadata.weight(.medium))
+                            .foregroundStyle(theme.textSecondary)
+                            .padding(.horizontal, AppSpacing.small)
+                            .padding(.vertical, 2)
+                            .background(theme.hoverOverlay, in: Capsule())
+
+                        Toggle("", isOn: $enableiCloudSync)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .disabled(true)
+                    }
                 }
+                .opacity(0.68)
                 // TODO: Implement actual iCloud sync logic
             }
         }
@@ -300,29 +331,59 @@ internal struct APISettingsView: View {
     private var statusStrip: some View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {
             Image(systemName: providerIcon(for: currentSelection))
-                .font(.title2)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(theme.brandPrimary)
-                .frame(width: 32)
+                .frame(width: 40, height: 40)
+                .background(
+                    theme.brandPrimaryMuted,
+                    in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                )
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
                 HStack(spacing: AppSpacing.small) {
                     Text(currentSelection.displayName())
-                        .font(AppTypography.control)
+                        .font(AppTypography.sectionTitle)
+                        .foregroundStyle(theme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
 
                     statusBadge
+                        .fixedSize()
+
+                    Spacer(minLength: AppSpacing.small)
+
+                    Text(editingPurpose.displayName)
+                        .font(AppTypography.metadata.weight(.medium))
+                        .foregroundStyle(theme.textSecondary)
+                        .padding(.horizontal, AppSpacing.small)
+                        .padding(.vertical, 3)
+                        .background(theme.hoverOverlay, in: Capsule())
+                        .fixedSize()
                 }
 
                 if let connectionMessage,
                    connectionState != .idle,
                    connectionMessage.isEmpty == false {
-                    Text(connectionMessage)
+                    Text(SettingsTextWrapping.format(connectionMessage))
+                        .font(AppTypography.supporting)
+                        .foregroundStyle(connectionMessageColor)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(SettingsTextWrapping.format(providerDescription))
                         .font(AppTypography.supporting)
                         .foregroundStyle(theme.textSecondary)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, AppSpacing.xSmall)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Provider Status")
         .accessibilityValue(accessibilityStatusValue)
@@ -339,10 +400,10 @@ internal struct APISettingsView: View {
             }
 
             Text(statusTitle)
-                .font(AppTypography.supporting.weight(.medium))
+                .font(AppTypography.metadata.weight(.semibold))
         }
         .foregroundStyle(statusColor)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, AppSpacing.small)
         .padding(.vertical, 3)
         .background(statusBadgeBackground, in: Capsule())
     }
@@ -475,14 +536,14 @@ internal struct APISettingsView: View {
 
 #Preview("Dark") {
     APISettingsView()
-        .frame(width: 620, height: 600)
+        .frame(width: 720, height: 640)
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
     APISettingsView()
-        .frame(width: 620, height: 600)
+        .frame(width: 720, height: 640)
         .withTheme()
         .preferredColorScheme(.light)
 }
