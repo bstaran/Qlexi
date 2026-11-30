@@ -5,6 +5,8 @@
 
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
+import OSLog
 
 // MARK: - Text Selection Error
 
@@ -40,7 +42,18 @@ actor TextSelectionService {
 
     static let shared = TextSelectionService()
 
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.AB.ELQ",
+        category: "TextSelection"
+    )
+
     private init() {}
+
+    internal struct SimulatedKeyEvent: Equatable, Sendable {
+        internal let keyCode: CGKeyCode
+        internal let keyDown: Bool
+        internal let flags: CGEventFlags
+    }
 
     private struct ClipboardSnapshot: Sendable {
         let previousContents: String?
@@ -60,17 +73,46 @@ actor TextSelectionService {
     internal func getSelectedText() async throws -> String {
         // 접근성 권한 확인
         guard isAccessibilityEnabled() else {
+            Self.logger.warning("Accessibility permission is not enabled")
             requestAccessibilityPermission()
             throw TextSelectionError.accessibilityNotEnabled
         }
 
         // Accessibility API로 시도
-        if let text = try? await getSelectedTextViaAccessibility() {
-            return text
+        do {
+            return try await getSelectedTextViaAccessibility()
+        } catch {
+            Self.logger.debug(
+                "Accessibility lookup failed (\(error.localizedDescription, privacy: .public)); trying clipboard"
+            )
         }
 
         // Fallback: 클립보드 방식
-        return try await getSelectedTextViaClipboard()
+        do {
+            return try await getSelectedTextViaClipboard()
+        } catch {
+            Self.logger.warning(
+                "Clipboard fallback text lookup failed: \(error.localizedDescription, privacy: .public)"
+            )
+            throw error
+        }
+    }
+
+    /// 복사 시뮬레이션(`Cmd+C`)과 충돌하는 보조 키(Shift/Option/Control)가 눌려 있는지 확인합니다.
+    internal nonisolated static func hasConflictingCopyModifiers(_ flags: CGEventFlags) -> Bool {
+        let conflicting: CGEventFlags = [.maskShift, .maskAlternate, .maskControl]
+        return !flags.intersection(conflicting).isEmpty
+    }
+
+    /// 복사 시뮬레이션(`Cmd+C`)에 전송할 키 이벤트 시퀀스를 반환합니다.
+    /// Command keyDown/keyUp을 함께 포함해 Electron, 브라우저, 터미널 등과의 호환성을 높입니다.
+    internal nonisolated static func copyCommandEvents() -> [SimulatedKeyEvent] {
+        [
+            SimulatedKeyEvent(keyCode: CGKeyCode(kVK_Command), keyDown: true, flags: .maskCommand),
+            SimulatedKeyEvent(keyCode: CGKeyCode(kVK_ANSI_C), keyDown: true, flags: .maskCommand),
+            SimulatedKeyEvent(keyCode: CGKeyCode(kVK_ANSI_C), keyDown: false, flags: .maskCommand),
+            SimulatedKeyEvent(keyCode: CGKeyCode(kVK_Command), keyDown: false, flags: [])
+        ]
     }
 
     /// 접근성 권한이 활성화되어 있는지 확인합니다.
@@ -146,6 +188,8 @@ actor TextSelectionService {
     // MARK: - Clipboard Fallback Method
 
     private func getSelectedTextViaClipboard() async throws -> String {
+        try await waitForConflictingModifiersToRelease()
+
         let snapshot = await MainActor.run { () -> ClipboardSnapshot in
             let pasteboard = NSPasteboard.general
             let previousContents = pasteboard.string(forType: .string)
@@ -197,6 +241,18 @@ actor TextSelectionService {
         }
     }
 
+    private func waitForConflictingModifiersToRelease() async throws {
+        let deadline = ContinuousClock.now + .milliseconds(300)
+        while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+            let currentFlags = CGEventSource.flagsState(.hidSystemState)
+            guard Self.hasConflictingCopyModifiers(currentFlags) else {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(15))
+        }
+    }
+
     @MainActor
     private static func restoreClipboardIfNeeded(_ previousContents: String?) {
         guard let previousContents else { return }
@@ -206,29 +262,21 @@ actor TextSelectionService {
     }
 
     private nonisolated func simulateCopyCommand() {
-        let source = CGEventSource(stateID: .hidSystemState)
+        let source = CGEventSource(stateID: .privateState)
+        let location = CGEventTapLocation.cgSessionEventTap
 
-        // Command 키 다운
-        let cmdDown = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: true)
-        cmdDown?.flags = .maskCommand
-
-        // C 키 다운
-        let cDown = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: true)
-        cDown?.flags = .maskCommand
-
-        // C 키 업
-        let cUp = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false)
-        cUp?.flags = .maskCommand
-
-        // Command 키 업
-        let cmdUp = CGEvent(keyboardEventSource: source, virtualKey: 0x37, keyDown: false)
-
-        // 이벤트 전송
-        let location = CGEventTapLocation.cghidEventTap
-        cmdDown?.post(tap: location)
-        cDown?.post(tap: location)
-        cUp?.post(tap: location)
-        cmdUp?.post(tap: location)
+        // 물리 키보드 modifier 상태를 상속하지 않고 독립된 Cmd+C 전체 키 시퀀스 전송
+        for step in Self.copyCommandEvents() {
+            guard let event = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: step.keyCode,
+                keyDown: step.keyDown
+            ) else {
+                continue
+            }
+            event.flags = step.flags
+            event.post(tap: location)
+        }
     }
 }
 
