@@ -57,17 +57,20 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertFalse(sidebar.contains(".tag(settings.tab)"))
     }
 
-    func testSettingsModeUsesSettingsSidebarWithBackAndCategories() throws {
+    func testSettingsModalHostsSettingsSidebarAndKeepsMainSidebarStable() throws {
         let sidebarHost = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
+        let settingsModal = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsModalView.swift")
         let settingsSidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
 
-        XCTAssertTrue(sidebarHost.contains("SettingsSidebarView"))
-        XCTAssertTrue(settingsSidebar.contains("exitSettings"))
+        XCTAssertFalse(sidebarHost.contains("SettingsSidebarView"))
+        XCTAssertTrue(sidebarHost.contains("onShowSettings"))
+        XCTAssertTrue(settingsModal.contains("SettingsSidebarView"))
+        XCTAssertTrue(settingsModal.contains("SettingsWorkspace"))
         XCTAssertTrue(settingsSidebar.contains("SettingsWorkspace.Category"))
         XCTAssertTrue(
-            settingsSidebar.contains("Section(\"설정\")")
-                || settingsSidebar.contains("Section(\"Settings\")"),
-            "Settings sidebar should label its section"
+            settingsSidebar.contains("Text(\"Settings\")")
+                || settingsSidebar.contains("Text(\"설정\")"),
+            "Settings modal sidebar should label its header"
         )
         XCTAssertTrue(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }

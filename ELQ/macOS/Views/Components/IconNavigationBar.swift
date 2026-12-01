@@ -8,6 +8,8 @@ import SwiftUI
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
     @Binding var selectedTab: NavigationTab
+    var isSettingsPresented = false
+    var onShowSettings: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,8 +22,8 @@ struct IconNavigationBar: View {
 
             Spacer()
 
-            iconButton(for: MainNavigation.settingsTab)
-                .accessibilityHint("Shows Settings in the main window")
+            settingsButton
+                .accessibilityHint("Opens Settings modal in the main window")
                 .padding(.bottom, AppSpacing.medium)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
@@ -36,8 +38,23 @@ struct IconNavigationBar: View {
     private func iconButton(for tab: NavigationTab) -> some View {
         IconNavButton(
             tab: tab,
-            isSelected: selectedTab == tab,
+            isSelected: !isSettingsPresented && selectedTab == tab,
             action: { selectedTab = tab }
+        )
+    }
+
+    private var settingsButton: some View {
+        let settingsTab = MainNavigation.settingsTab
+        return IconNavButton(
+            tab: settingsTab,
+            isSelected: isSettingsPresented || selectedTab == settingsTab,
+            action: {
+                if let onShowSettings {
+                    onShowSettings()
+                } else {
+                    selectedTab = settingsTab
+                }
+            }
         )
     }
 }

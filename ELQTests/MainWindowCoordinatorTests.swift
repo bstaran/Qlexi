@@ -3,21 +3,33 @@ import XCTest
 
 @MainActor
 final class MainWindowCoordinatorTests: XCTestCase {
-    func testShowSettingsSelectsSettingsTab() {
+    func testShowSettingsPresentsModalWithoutReplacingUnderlyingTab() {
         let coordinator = MainWindowCoordinator()
         coordinator.selectTab(.history)
 
         coordinator.showSettings()
 
-        XCTAssertEqual(coordinator.selectedTab, .settings)
+        XCTAssertTrue(coordinator.isSettingsPresented)
+        XCTAssertEqual(coordinator.selectedTab, .history)
     }
 
-    func testOpenTranslateSelectsTranslateAndQueuesText() {
+    func testSelectSettingsTabPresentsModalAndKeepsCurrentWorkspaceTab() {
+        let coordinator = MainWindowCoordinator()
+        coordinator.selectTab(.vocabulary)
+
+        coordinator.selectTab(.settings)
+
+        XCTAssertTrue(coordinator.isSettingsPresented)
+        XCTAssertEqual(coordinator.selectedTab, .vocabulary)
+    }
+
+    func testOpenTranslateSelectsTranslateDismissesSettingsAndQueuesText() {
         let coordinator = MainWindowCoordinator()
         coordinator.showSettings()
 
         coordinator.openTranslate(text: "  hello  ")
 
+        XCTAssertFalse(coordinator.isSettingsPresented)
         XCTAssertEqual(coordinator.selectedTab, .translate)
         guard case let .request(text) = coordinator.consumePendingTranslationEntry() else {
             return XCTFail("번역할 원문이 인계되어야 합니다.")
@@ -32,6 +44,7 @@ final class MainWindowCoordinatorTests: XCTestCase {
 
         coordinator.openTranslate(text: "   ")
 
+        XCTAssertFalse(coordinator.isSettingsPresented)
         XCTAssertEqual(coordinator.selectedTab, .translate)
         XCTAssertNil(coordinator.consumePendingTranslationEntry())
     }
@@ -104,17 +117,33 @@ final class MainWindowCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.sidebarPresentation, .expanded)
     }
 
+    func testToggleSidebarIsIgnoredWhileSettingsModalIsPresented() {
+        let coordinator = MainWindowCoordinator()
+        coordinator.showSettings()
+
+        coordinator.toggleSidebar()
+        XCTAssertEqual(coordinator.sidebarPresentation, .expanded)
+
+        coordinator.exitSettings()
+        coordinator.toggleSidebar()
+        XCTAssertEqual(coordinator.sidebarPresentation, .iconOnly)
+    }
+
     func testDefaultSettingsCategoryIsGeneral() {
         let coordinator = MainWindowCoordinator()
         XCTAssertEqual(coordinator.selectedSettingsCategory, .general)
     }
 
-    func testExitSettingsReturnsToTranslateAndKeepsCategory() {
+    func testExitSettingsDismissesModalAndPreservesTabAndCategory() {
         let coordinator = MainWindowCoordinator()
+        coordinator.selectTab(.history)
         coordinator.showSettings()
         coordinator.selectedSettingsCategory = .api
+
         coordinator.exitSettings()
-        XCTAssertEqual(coordinator.selectedTab, .translate)
+
+        XCTAssertFalse(coordinator.isSettingsPresented)
+        XCTAssertEqual(coordinator.selectedTab, .history)
         XCTAssertEqual(coordinator.selectedSettingsCategory, .api)
     }
 }

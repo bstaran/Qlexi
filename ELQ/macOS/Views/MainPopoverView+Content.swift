@@ -14,14 +14,12 @@ extension MainPopoverView {
     var mainContentArea: some View {
         ContentStage {
             switch coordinator.selectedTab {
-            case .translate:
+            case .translate, .settings:
                 translationContent
             case .history:
                 historyContent
             case .vocabulary:
                 vocabularyContent
-            case .settings:
-                settingsContent
             }
         }
     }
@@ -56,14 +54,6 @@ extension MainPopoverView {
             onGoToTranslate: openTranslateTab,
             onRetranslate: retranslateSentence
         )
-    }
-
-    // MARK: - Settings Content
-
-    var settingsContent: some View {
-        @Bindable var coordinator = coordinator
-        return SettingsWorkspace(selectedCategory: $coordinator.selectedSettingsCategory)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Border

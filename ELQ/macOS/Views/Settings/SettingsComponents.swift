@@ -197,7 +197,7 @@ private struct ELQSettingsFormStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         GeometryReader { proxy in
             let horizontalMargin = max(
-                AppSpacing.large,
+                AppSpacing.xLarge,
                 (proxy.size.width - SettingsLayout.maxContentWidth) / 2
             )
 
