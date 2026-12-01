@@ -1,3 +1,4 @@
+import AppKit
 import Carbon
 import Combine
 import Foundation
@@ -148,6 +149,10 @@ final class HotkeyService: ObservableObject {
     private var eventHandlerRef: EventHandlerRef?
     private let ocrLanguagePickerHotkeyID: UInt32 = 103
     private var ocrLanguagePickerHotkeyRef: EventHotKeyRef?
+    private var activeOCRLanguagePickerVariant: HotkeyData?
+    private var eventTap: HotkeyEventTap?
+    private var dispatchDeduplicator = HotkeyDispatchDeduplicator()
+    private var activationObservers: [NSObjectProtocol] = []
 
     private let hotkeySignature: OSType
     private let transientEscapeHotkeyRegistry: TransientEscapeHotkeyRegistry
@@ -162,11 +167,19 @@ final class HotkeyService: ObservableObject {
             hotkeySignature: signature,
             startingID: 1_000
         )
+        eventTap = HotkeyEventTap { [weak self] id in
+            self?.handleHotkeyPressed(id: id)
+        }
         loadAllHotkeys()
         setupEventHandler()
+        setupActivationObservers()
     }
 
     deinit {
+        for observer in activationObservers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+            NotificationCenter.default.removeObserver(observer)
+        }
         for ref in hotkeyRefs.values {
             UnregisterEventHotKey(ref)
         }
@@ -216,15 +229,34 @@ final class HotkeyService: ObservableObject {
             &hotkeyRef
         )
 
-        if status == noErr, let ref = hotkeyRef {
+        let carbonRegistered = (status == noErr && hotkeyRef != nil)
+        if let ref = hotkeyRef, carbonRegistered {
             hotkeyRefs[type] = ref
+        }
+
+        let eventTapActive = type.usesEventTapInterception
+            ? (eventTap?.startIfAuthorized() ?? false)
+            : false
+
+        if carbonRegistered || eventTapActive {
             registeredHotkeys.insert(type)
             if type == .captureScreen {
                 registerOCRLanguagePickerAlternate(for: hotkey)
             }
+            if type.usesEventTapInterception {
+                syncEventTapBindings()
+            }
+            if !carbonRegistered {
+                Self.logger.debug(
+                    "Carbon hotkey \(type.rawValue, privacy: .public) failed (\(status, privacy: .public)); active via CGEventTap"
+                )
+            }
             return true
         }
 
+        if type.usesEventTapInterception {
+            syncEventTapBindings()
+        }
         Self.logger.error(
             "Failed to register hotkey \(type.rawValue, privacy: .public) with OSStatus \(status, privacy: .public)"
         )
@@ -233,15 +265,16 @@ final class HotkeyService: ObservableObject {
 
     /// 특정 타입의 단축키 해제
     internal func unregisterHotkey(for type: HotkeyType) {
-        guard registeredHotkeys.contains(type),
-              let ref = hotkeyRefs[type] else { return }
-
-        UnregisterEventHotKey(ref)
-        hotkeyRefs.removeValue(forKey: type)
-        registeredHotkeys.remove(type)
+        if let ref = hotkeyRefs.removeValue(forKey: type) {
+            UnregisterEventHotKey(ref)
+        }
+        guard registeredHotkeys.remove(type) != nil else { return }
 
         if type == .captureScreen {
             unregisterOCRLanguagePickerAlternate()
+        }
+        if type.usesEventTapInterception {
+            syncEventTapBindings()
         }
     }
 
@@ -295,6 +328,41 @@ final class HotkeyService: ObservableObject {
         transientEscapeHotkeyRegistry.unregister(token)
     }
 
+    /// 현재 등록된 번역 관련 단축키만 CGEventTap 바인딩 목록으로 변환합니다.
+    internal nonisolated static func makeEventTapBindings(
+        hotkeys: [HotkeyType: HotkeyData],
+        registeredHotkeys: Set<HotkeyType>,
+        ocrLanguagePickerVariant: HotkeyData?,
+        ocrLanguagePickerHotkeyID: UInt32
+    ) -> [HotkeyBinding] {
+        var result: [HotkeyBinding] = []
+
+        if registeredHotkeys.contains(.captureScreen),
+           let variant = ocrLanguagePickerVariant {
+            result.append(
+                HotkeyBinding(
+                    id: ocrLanguagePickerHotkeyID,
+                    keyCode: variant.keyCode,
+                    modifiers: variant.modifiers
+                )
+            )
+        }
+
+        for type in HotkeyType.allCases
+        where type.usesEventTapInterception && registeredHotkeys.contains(type) {
+            guard let hotkey = hotkeys[type] else { continue }
+            result.append(
+                HotkeyBinding(
+                    id: type.hotkeyID,
+                    keyCode: hotkey.keyCode,
+                    modifiers: hotkey.modifiers
+                )
+            )
+        }
+
+        return result
+    }
+
     // MARK: - Private Methods
 
     private func setupEventHandler() {
@@ -341,6 +409,7 @@ final class HotkeyService: ObservableObject {
     private func handleHotkeyPressed(id: UInt32) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            guard self.dispatchDeduplicator.shouldDispatch(id: id) else { return }
 
             if let action = self.transientEscapeHotkeyRegistry.action(for: id) {
                 action()
@@ -370,12 +439,61 @@ final class HotkeyService: ObservableObject {
         }
     }
 
+    // MARK: - Event Tap Synchronization
+
+    private func setupActivationObservers() {
+        let workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.ensureEventTapActive()
+            }
+        }
+        let appObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.ensureEventTapActive()
+            }
+        }
+        activationObservers = [workspaceObserver, appObserver]
+    }
+
+    private func ensureEventTapActive() {
+        let wasRunning = eventTap?.isRunning ?? false
+        let isRunning = eventTap?.startIfAuthorized() ?? false
+        guard isRunning else { return }
+
+        if !wasRunning {
+            for type in HotkeyType.allCases
+            where type.usesEventTapInterception && !registeredHotkeys.contains(type) {
+                registerHotkey(for: type)
+            }
+        }
+        syncEventTapBindings()
+    }
+
+    private func syncEventTapBindings() {
+        let bindings = Self.makeEventTapBindings(
+            hotkeys: hotkeys,
+            registeredHotkeys: registeredHotkeys,
+            ocrLanguagePickerVariant: activeOCRLanguagePickerVariant,
+            ocrLanguagePickerHotkeyID: ocrLanguagePickerHotkeyID
+        )
+        eventTap?.updateBindings(bindings)
+    }
+
     // MARK: - OCR Language Picker Alternate
 
     private func registerOCRLanguagePickerAlternate(for hotkey: HotkeyData) {
         unregisterOCRLanguagePickerAlternate()
 
         guard let variant = hotkey.languagePickerVariant() else { return }
+        activeOCRLanguagePickerVariant = variant
 
         var hotkeyRef: EventHotKeyRef?
         let hotkeyID = EventHotKeyID(signature: hotkeySignature, id: ocrLanguagePickerHotkeyID)
@@ -393,6 +511,7 @@ final class HotkeyService: ObservableObject {
     }
 
     private func unregisterOCRLanguagePickerAlternate() {
+        activeOCRLanguagePickerVariant = nil
         guard let ref = ocrLanguagePickerHotkeyRef else { return }
         UnregisterEventHotKey(ref)
         ocrLanguagePickerHotkeyRef = nil
@@ -402,6 +521,20 @@ final class HotkeyService: ObservableObject {
         if let ref = eventHandlerRef {
             RemoveEventHandler(ref)
             eventHandlerRef = nil
+        }
+    }
+}
+
+// MARK: - Event Tap Eligibility
+
+extension HotkeyType {
+    /// 터미널 등 특수 앱에서 CGEventTap 선제 가로채기를 적용할 번역 관련 단축키 여부
+    internal var usesEventTapInterception: Bool {
+        switch self {
+        case .translateSelection, .captureScreen:
+            return true
+        case .activateApp, .showHistory, .swapLanguages:
+            return false
         }
     }
 }

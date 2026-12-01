@@ -141,94 +141,66 @@ actor TextSelectionService {
         }
     }
 
-    private nonisolated func fetchSelectedTextFromFocusedApp() throws -> String {
-        // 현재 포커스된 앱 가져오기
-        guard let frontApp = NSWorkspace.shared.frontmostApplication,
-              let pid = frontApp.processIdentifier as pid_t? else {
-            throw TextSelectionError.noFocusedElement
-        }
-
-        let appElement = AXUIElementCreateApplication(pid)
-
-        // 포커스된 UI 요소 가져오기
-        var focusedElement: CFTypeRef?
-        let focusResult = AXUIElementCopyAttributeValue(
-            appElement,
-            kAXFocusedUIElementAttribute as CFString,
-            &focusedElement
-        )
-
-        guard focusResult == .success,
-              let element = focusedElement else {
-            throw TextSelectionError.noFocusedElement
-        }
-
-        guard CFGetTypeID(element) == AXUIElementGetTypeID() else {
-            throw TextSelectionError.noFocusedElement
-        }
-        let axElement = unsafeBitCast(element, to: AXUIElement.self)
-
-        // 선택된 텍스트 가져오기
-        var selectedText: CFTypeRef?
-        let textResult = AXUIElementCopyAttributeValue(
-            axElement,
-            kAXSelectedTextAttribute as CFString,
-            &selectedText
-        )
-
-        guard textResult == .success,
-              let text = selectedText as? String,
-              !text.isEmpty else {
-            throw TextSelectionError.noSelectedText
-        }
-
-        return text
-    }
-
     // MARK: - Clipboard Fallback Method
 
     private func getSelectedTextViaClipboard() async throws -> String {
-        try await waitForConflictingModifiersToRelease()
-
-        let snapshot = await MainActor.run { () -> ClipboardSnapshot in
+        let initialContext = await MainActor.run { () -> (snapshot: ClipboardSnapshot, frontmostPID: pid_t?) in
             let pasteboard = NSPasteboard.general
-            let previousContents = pasteboard.string(forType: .string)
-            let previousChangeCount = pasteboard.changeCount
-            self.simulateCopyCommand()
-            return ClipboardSnapshot(
-                previousContents: previousContents,
-                previousChangeCount: previousChangeCount
+            let snapshot = ClipboardSnapshot(
+                previousContents: pasteboard.string(forType: .string),
+                previousChangeCount: pasteboard.changeCount
             )
+            let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+            return (snapshot, pid)
         }
 
+        let snapshot = initialContext.snapshot
+        let frontmostPID = initialContext.frontmostPID
+
         return try await withTaskCancellationHandler {
-            let deadline = ContinuousClock.now + .milliseconds(800)
-
-            while ContinuousClock.now < deadline {
-                try Task.checkCancellation()
-
-                let pollResult = await MainActor.run { () -> PasteboardPollResult in
-                    let pasteboard = NSPasteboard.general
-                    guard pasteboard.changeCount != snapshot.previousChangeCount else {
-                        return .pending
-                    }
-                    guard let copiedText = pasteboard.string(forType: .string),
-                          !copiedText.isEmpty else {
-                        return .failed
-                    }
-                    return .copied(copiedText)
+            // 1순위: 전면 앱 메뉴바의 Copy(Cmd+C) 항목을 AXPress로 실행 (보조 키 충돌 및 터미널 키 차단 회피)
+            if let pid = frontmostPID {
+                let menuTriggered = await MainActor.run {
+                    Self.triggerCopyMenuAction(for: pid)
                 }
-
-                switch pollResult {
-                case .pending:
-                    try await Task.sleep(for: .milliseconds(50))
-                case .failed:
-                    throw TextSelectionError.clipboardFailed
-                case .copied(let copiedText):
-                    if snapshot.previousContents != nil {
-                        try await Task.sleep(for: .milliseconds(50))
-                        await Self.restoreClipboardIfNeeded(snapshot.previousContents)
+                if menuTriggered {
+                    if let copiedText = try await pollCopiedText(
+                        since: snapshot.previousChangeCount,
+                        timeout: .milliseconds(250),
+                        previousContents: snapshot.previousContents
+                    ) {
+                        return copiedText
                     }
+                }
+            }
+
+            // 2순위: 충돌 보조 키 해제 대기 후 세션 레벨 Cmd+C 키 시퀀스 전송
+            try await waitForConflictingModifiersToRelease()
+            let sessionChangeCount = await MainActor.run { () -> Int in
+                let count = NSPasteboard.general.changeCount
+                self.simulateCopyCommand()
+                return count
+            }
+            if let copiedText = try await pollCopiedText(
+                since: sessionChangeCount,
+                timeout: .milliseconds(350),
+                previousContents: snapshot.previousContents
+            ) {
+                return copiedText
+            }
+
+            // 3순위: 커스텀 터미널 렌더러 호환용 타겟 PID 직접 Cmd+C 키스트로크 전송
+            if let pid = frontmostPID {
+                let directChangeCount = await MainActor.run { () -> Int in
+                    let count = NSPasteboard.general.changeCount
+                    self.simulateDirectCopyKeystroke(to: pid)
+                    return count
+                }
+                if let copiedText = try await pollCopiedText(
+                    since: directChangeCount,
+                    timeout: .milliseconds(450),
+                    previousContents: snapshot.previousContents
+                ) {
                     return copiedText
                 }
             }
@@ -241,8 +213,47 @@ actor TextSelectionService {
         }
     }
 
+    private func pollCopiedText(
+        since previousChangeCount: Int,
+        timeout: Duration,
+        previousContents: String?
+    ) async throws -> String? {
+        let deadline = ContinuousClock.now + timeout
+
+        while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+
+            let pollResult = await MainActor.run { () -> PasteboardPollResult in
+                let pasteboard = NSPasteboard.general
+                guard pasteboard.changeCount != previousChangeCount else {
+                    return .pending
+                }
+                guard let copiedText = pasteboard.string(forType: .string),
+                      !copiedText.isEmpty else {
+                    return .failed
+                }
+                return .copied(copiedText)
+            }
+
+            switch pollResult {
+            case .pending:
+                try await Task.sleep(for: .milliseconds(40))
+            case .failed:
+                throw TextSelectionError.clipboardFailed
+            case .copied(let copiedText):
+                if previousContents != nil {
+                    try await Task.sleep(for: .milliseconds(50))
+                    await Self.restoreClipboardIfNeeded(previousContents)
+                }
+                return copiedText
+            }
+        }
+
+        return nil
+    }
+
     private func waitForConflictingModifiersToRelease() async throws {
-        let deadline = ContinuousClock.now + .milliseconds(300)
+        let deadline = ContinuousClock.now + .milliseconds(500)
         while ContinuousClock.now < deadline {
             try Task.checkCancellation()
             let currentFlags = CGEventSource.flagsState(.hidSystemState)
