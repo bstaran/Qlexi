@@ -14,6 +14,7 @@ final class MainWindowCoordinator {
 
     internal var selectedTab: NavigationTab = .translate
     internal var sidebarPresentation: SidebarPresentation = .expanded
+    internal var isSettingsPresented = false
     internal var selectedSettingsCategory: SettingsWorkspace.Category = .general
 
     /// Main window에 전달될 번역 요청 또는 완료된 Translation Session.
@@ -27,18 +28,24 @@ final class MainWindowCoordinator {
     // MARK: - Navigation
 
     internal func selectTab(_ tab: NavigationTab) {
+        if tab == .settings {
+            showSettings()
+            return
+        }
+        isSettingsPresented = false
         selectedTab = tab
     }
 
     internal func showSettings() {
-        selectedTab = .settings
+        isSettingsPresented = true
     }
 
     internal func exitSettings() {
-        selectedTab = .translate
+        isSettingsPresented = false
     }
 
     internal func toggleSidebar() {
+        guard !isSettingsPresented else { return }
         sidebarPresentation.toggle()
     }
 
@@ -46,6 +53,7 @@ final class MainWindowCoordinator {
 
     /// Switch to Translate and queue text for the Translation Session workspace.
     internal func openTranslate(text: String) {
+        isSettingsPresented = false
         selectedTab = .translate
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -57,6 +65,7 @@ final class MainWindowCoordinator {
     }
 
     internal func openCompletedSession(_ session: TranslationSession) {
+        isSettingsPresented = false
         selectedTab = .translate
         pendingTranslationEntry = .completed(session: session)
         pendingTranslationRevision &+= 1

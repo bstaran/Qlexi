@@ -32,6 +32,7 @@ final class MainWindowHost {
             window.deminiaturize(nil)
         }
         presentAsRegularApp()
+        syncWindowMovability()
         window.level = .floating
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -41,25 +42,40 @@ final class MainWindowHost {
     func showSettings() {
         show()
         coordinator.showSettings()
+        syncWindowMovability()
+    }
+
+    func dismissSettings() {
+        coordinator.exitSettings()
+        syncWindowMovability()
     }
 
     func openTranslate(text: String) {
         show()
         coordinator.openTranslate(text: text)
+        syncWindowMovability()
     }
 
     func openCompletedSession(_ session: TranslationSession) {
         show()
         coordinator.openCompletedSession(session)
+        syncWindowMovability()
     }
 
     func toggleSidebar() {
         coordinator.toggleSidebar()
     }
 
+    func syncWindowMovability() {
+        guard let window else { return }
+        window.isMovable = !coordinator.isSettingsPresented
+        window.isMovableByWindowBackground = false
+    }
+
     func clearWindowIfMatching(_ closing: NSWindow) {
         if window === closing {
             window = nil
+            coordinator.exitSettings()
         }
     }
 

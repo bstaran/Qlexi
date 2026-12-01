@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class MainWindowHostTests: XCTestCase {
-    func testShowSettingsPresentsAndSelectsSettingsTab() {
+    func testShowSettingsPresentsModalAndDisablesWindowMovement() {
         let coordinator = MainWindowCoordinator()
         var created = false
         let host = MainWindowHost(
@@ -24,10 +24,12 @@ final class MainWindowHostTests: XCTestCase {
 
         XCTAssertTrue(created)
         XCTAssertNotNil(host.window)
-        XCTAssertEqual(coordinator.selectedTab, .settings)
+        XCTAssertTrue(coordinator.isSettingsPresented)
+        XCTAssertEqual(host.window?.isMovable, false)
+        XCTAssertEqual(host.window?.isMovableByWindowBackground, false)
     }
 
-    func testOpenTranslatePresentsAndQueuesText() {
+    func testDismissSettingsRestoresWindowMovement() {
         let coordinator = MainWindowCoordinator()
         let host = MainWindowHost(
             coordinator: coordinator,
@@ -42,8 +44,35 @@ final class MainWindowHostTests: XCTestCase {
             presentAsRegularApp: {}
         )
 
+        host.showSettings()
+        XCTAssertEqual(host.window?.isMovable, false)
+
+        host.dismissSettings()
+        XCTAssertFalse(coordinator.isSettingsPresented)
+        XCTAssertEqual(host.window?.isMovable, true)
+        XCTAssertEqual(host.window?.isMovableByWindowBackground, false)
+    }
+
+    func testOpenTranslateDismissesSettingsAndRestoresWindowMovement() {
+        let coordinator = MainWindowCoordinator()
+        let host = MainWindowHost(
+            coordinator: coordinator,
+            makeWindow: {
+                NSWindow(
+                    contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+                    styleMask: [.titled, .closable],
+                    backing: .buffered,
+                    defer: false
+                )
+            },
+            presentAsRegularApp: {}
+        )
+
+        host.showSettings()
         host.openTranslate(text: "bonjour")
 
+        XCTAssertFalse(coordinator.isSettingsPresented)
+        XCTAssertEqual(host.window?.isMovable, true)
         XCTAssertEqual(coordinator.selectedTab, .translate)
         guard case let .request(text) = coordinator.consumePendingTranslationEntry() else {
             return XCTFail("번역할 원문이 인계되어야 합니다.")
@@ -100,5 +129,32 @@ final class MainWindowHostTests: XCTestCase {
         host.toggleSidebar()
 
         XCTAssertEqual(coordinator.sidebarPresentation, .iconOnly)
+    }
+
+    func testClearWindowDismissesSettingsPresentation() {
+        let coordinator = MainWindowCoordinator()
+        let host = MainWindowHost(
+            coordinator: coordinator,
+            makeWindow: {
+                NSWindow(
+                    contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+                    styleMask: [.titled, .closable],
+                    backing: .buffered,
+                    defer: false
+                )
+            },
+            presentAsRegularApp: {}
+        )
+
+        host.showSettings()
+        guard let window = host.window else {
+            return XCTFail("메인 창이 생성되어야 합니다.")
+        }
+        XCTAssertTrue(coordinator.isSettingsPresented)
+
+        host.clearWindowIfMatching(window)
+
+        XCTAssertNil(host.window)
+        XCTAssertFalse(coordinator.isSettingsPresented)
     }
 }

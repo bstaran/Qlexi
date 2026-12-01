@@ -27,13 +27,15 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testSettingsWorkspaceUsesBoundCategoryWithoutSegmentedPicker() throws {
         let workspace = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsWorkspace.swift")
-        let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+        let modal = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsModalView.swift")
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
 
         XCTAssertTrue(workspace.contains("Binding<Category>") || workspace.contains("@Binding"))
         XCTAssertFalse(workspace.contains(".pickerStyle(.segmented)"))
+        XCTAssertTrue(modal.contains("SettingsWorkspace("))
         XCTAssertTrue(
-            content.contains("selectedSettingsCategory")
-                || content.contains("$coordinator.selectedSettingsCategory")
+            main.contains("selectedSettingsCategory")
+                || main.contains("$coordinator.selectedSettingsCategory")
         )
     }
 
@@ -59,13 +61,16 @@ final class MacNativeDesignTests: XCTestCase {
         )
     }
 
-    func testMainPopoverRendersSettingsContentInWorkspace() throws {
-        let source = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
+    func testMainPopoverRendersSettingsAsCenteredModal() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let modal = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsModalView.swift")
 
-        XCTAssertTrue(source.contains("case .settings"))
-        XCTAssertTrue(source.contains("settingsContent"))
-        XCTAssertTrue(source.contains("SettingsWorkspace("))
-        XCTAssertTrue(source.contains("selectedSettingsCategory"))
+        XCTAssertTrue(main.contains("coordinator.isSettingsPresented"))
+        XCTAssertTrue(main.contains("SettingsModalView("))
+        XCTAssertTrue(main.contains("selectedSettingsCategory"))
+        XCTAssertTrue(modal.contains("SettingsWorkspace("))
+        XCTAssertTrue(modal.contains("SettingsSidebarView("))
+        XCTAssertTrue(modal.contains("alignment: .center"))
     }
 
     func testCustomAppearancePanelIsRemoved() {
