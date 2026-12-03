@@ -41,7 +41,7 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(configuration.apiKey, forHTTPHeaderField: "x-goog-api-key")
 
-        let contents = Self.convertToGeminiContents(messages: messages)
+        let (systemInstruction, contents) = Self.convertToGeminiPayload(messages: messages)
 
         var generationConfig: [String: Any] = [
             "maxOutputTokens": configuration.maxTokens,
@@ -51,10 +51,15 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
             generationConfig["thinkingConfig"] = thinkingConfig
         }
 
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "contents": contents,
             "generationConfig": generationConfig
         ]
+        if let systemInstruction {
+            body["systemInstruction"] = [
+                "parts": [["text": systemInstruction]]
+            ]
+        }
 
         guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {
             throw AIServiceError.encodingError
@@ -96,23 +101,23 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
         return String(data: data, encoding: .utf8)
     }
 
-    private static func convertToGeminiContents(messages: [Message]) -> [[String: Any]] {
+    private static func convertToGeminiPayload(
+        messages: [Message]
+    ) -> (systemInstruction: String?, contents: [[String: Any]]) {
+        var systemParts: [String] = []
         var contents: [[String: Any]] = []
-        var systemInstruction: String?
 
         for message in messages {
             switch message.role {
             case .system:
-                systemInstruction = message.content
-            case .user:
-                var text = message.content
-                if let system = systemInstruction {
-                    text = "\(system)\n\n\(text)"
-                    systemInstruction = nil
+                let trimmed = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    systemParts.append(message.content)
                 }
+            case .user:
                 contents.append([
                     "role": "user",
-                    "parts": [["text": text]]
+                    "parts": [["text": message.content]]
                 ])
             case .assistant:
                 contents.append([
@@ -122,7 +127,8 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
             }
         }
 
-        return contents
+        let systemInstruction = systemParts.isEmpty ? nil : systemParts.joined(separator: "\n\n")
+        return (systemInstruction, contents)
     }
 
     private static func parseGeminiErrorMessage(_ data: Data) -> String? {

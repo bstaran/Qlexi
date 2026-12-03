@@ -300,4 +300,36 @@ final class GeminiServiceTests: XCTestCase {
         let generationConfig = try await capturedGenerationConfig(thinkingConfig: nil)
         XCTAssertNil(generationConfig["thinkingConfig"])
     }
+
+    // MARK: - System Instruction Cases
+
+    func testTranslateSendsSystemInstructionSeparatelyFromUserText() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .gemini,
+            model: testModel
+        )
+        let service = GeminiService(configuration: config, session: session)
+        let result = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+        XCTAssertEqual(result, "안녕하세요")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+
+        let systemInstruction = try XCTUnwrap(json["systemInstruction"] as? [String: Any])
+        let systemParts = try XCTUnwrap(systemInstruction["parts"] as? [[String: Any]])
+        let systemText = try XCTUnwrap(systemParts.first?["text"] as? String)
+        XCTAssertTrue(systemText.hasPrefix("Translate from English (en) to Korean (ko)."))
+        XCTAssertFalse(systemText.contains("Hello"))
+
+        let contents = try XCTUnwrap(json["contents"] as? [[String: Any]])
+        XCTAssertEqual(contents.count, 1)
+        XCTAssertEqual(contents[0]["role"] as? String, "user")
+        let userParts = try XCTUnwrap(contents[0]["parts"] as? [[String: Any]])
+        XCTAssertEqual(userParts.first?["text"] as? String, "Hello")
+    }
 }

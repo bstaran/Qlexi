@@ -171,6 +171,32 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertEqual(captured?.httpMethod, "POST")
     }
 
+    func testTranslateSendsSystemAndUserMessagesSeparately() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key-123",
+            provider: .openai,
+            model: "gpt-4o"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+
+        let result = try await service.translate(text: "Hello", from: "en", to: "ko")
+        XCTAssertEqual(result, "안녕하세요")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+
+        XCTAssertEqual(messages.count, 2)
+        XCTAssertEqual(messages[0]["role"] as? String, "system")
+        let systemContent = try XCTUnwrap(messages[0]["content"] as? String)
+        XCTAssertTrue(systemContent.hasPrefix("Translate from English (en) to Korean (ko)."))
+        XCTAssertEqual(messages[1]["role"] as? String, "user")
+        XCTAssertEqual(messages[1]["content"] as? String, "Hello")
+    }
+
     func testOmitsAuthorizationHeaderWhenAPIKeyEmpty() async throws {
         RequestCapturingProtocol.responseData = makeSuccessResponse(content: "ok")
         let session = makeCapturingSession()

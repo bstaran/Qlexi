@@ -13,10 +13,12 @@ final class OllamaServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         MockURLProtocol.reset()
+        RequestCapturingProtocol.reset()
     }
 
     override func tearDown() {
         MockURLProtocol.reset()
+        RequestCapturingProtocol.reset()
         super.tearDown()
     }
 
@@ -67,6 +69,26 @@ final class OllamaServiceTests: XCTestCase {
         let result = try await service.translate(text: "Hello", from: "en", to: "ko")
 
         XCTAssertEqual(result, "안녕하세요")
+    }
+
+    func testTranslateSendsSystemAndUserMessagesSeparately() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+        let service = makeService(customBaseURL: makeIsolatedBaseURL(), session: session)
+
+        let result = try await service.translate(text: "Hello", from: "auto", to: "ko")
+        XCTAssertEqual(result, "안녕하세요")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+
+        XCTAssertEqual(messages.count, 2)
+        XCTAssertEqual(messages[0]["role"] as? String, "system")
+        let systemContent = try XCTUnwrap(messages[0]["content"] as? String)
+        XCTAssertTrue(systemContent.hasPrefix("Translate into Korean (ko)."))
+        XCTAssertEqual(messages[1]["role"] as? String, "user")
+        XCTAssertEqual(messages[1]["content"] as? String, "Hello")
     }
 
     func testExplainSuccess() async throws {

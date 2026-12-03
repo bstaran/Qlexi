@@ -170,6 +170,33 @@ final class ClaudeServiceTests: XCTestCase {
         XCTAssertEqual(captured?.httpMethod, "POST")
     }
 
+    func testTranslateSendsSystemPromptSeparatelyFromUserMessage() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key-123",
+            provider: .claude,
+            model: "claude-sonnet-4-20250514"
+        )
+        let service = ClaudeService(configuration: config, session: session)
+
+        let result = try await service.translate(text: "Hello", from: "auto", to: "ko")
+        XCTAssertEqual(result, "안녕하세요")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+
+        let system = try XCTUnwrap(json["system"] as? String)
+        XCTAssertTrue(system.hasPrefix("Translate into Korean (ko)."))
+        XCTAssertFalse(system.contains("Hello"))
+
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertEqual(messages[0]["role"] as? String, "user")
+        XCTAssertEqual(messages[0]["content"] as? String, "Hello")
+    }
+
     func testCustomBaseURLIsUsedForChatRequest() async throws {
         let customBaseURL = URL(string: "https://proxy.example.com/v1")!
         let customEndpoint = customBaseURL.appendingPathComponent("messages")

@@ -51,8 +51,12 @@ private let aiServiceExplainSystemPrompt =
 
 extension AIService {
     func translate(text: String, from sourceLanguage: String, to targetLanguage: String) async throws -> String {
-        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
-        return try await chat(messages: [Message(role: .user, content: prompt)])
+        let messages = translationMessages(
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            text: text
+        )
+        return try await chat(messages: messages)
     }
 
     func explain(text: String) async throws -> String {
@@ -68,8 +72,12 @@ extension AIService {
         from sourceLanguage: String,
         to targetLanguage: String
     ) async throws -> AsyncStream<String> {
-        let prompt = translationPrompt(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, text: text)
-        return try await chatStreaming(messages: [Message(role: .user, content: prompt)])
+        let messages = translationMessages(
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            text: text
+        )
+        return try await chatStreaming(messages: messages)
     }
 
     func explainStreaming(text: String) async throws -> AsyncStream<String> {

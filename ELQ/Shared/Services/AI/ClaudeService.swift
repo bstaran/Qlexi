@@ -21,7 +21,11 @@ struct ClaudeWireAdapter: AIProviderWireAdapter {
         request.setValue(configuration.apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
 
-        let systemMessage = messages.first { $0.role == .system }?.content
+        let systemParts = messages
+            .filter { $0.role == .system }
+            .map(\.content)
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let systemMessage = systemParts.isEmpty ? nil : systemParts.joined(separator: "\n\n")
         let chatMessages = messages.filter { $0.role != .system }.map { message in
             ["role": message.role.rawValue, "content": message.content]
         }
