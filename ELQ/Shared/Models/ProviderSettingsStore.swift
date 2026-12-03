@@ -1,6 +1,8 @@
 import Foundation
 import OSLog
 
+// MARK: - Provider Settings Store
+
 struct ProviderSettingsStore {
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
@@ -16,6 +18,88 @@ struct ProviderSettingsStore {
     private enum MigrationKeys {
         static let didMigrateLegacySettings = "providerSettingsMigration.v1"
         static let didMigrateToKeychain = "providerSettingsMigration.keychain.v1"
+    }
+
+    // MARK: - Snapshot Load / Save
+
+    static func load(
+        for provider: AIProvider,
+        purpose: AIUsagePurpose = .generalTranslation,
+        defaults: UserDefaults = .standard,
+        keychain: any KeychainStoring = KeychainManager.shared
+    ) -> ProviderSettingsSnapshot {
+        migrateLegacySettingsIfNeeded(for: provider, defaults: defaults, keychain: keychain)
+
+        let options: AIProviderOptions
+        switch provider {
+        case .openai:
+            options = .openAI(
+                reasoningEffort: reasoningEffort(for: provider, defaults: defaults)
+            )
+        case .openrouter:
+            options = .openRouter(
+                options: openRouterOptions(defaults: defaults),
+                reasoningEffort: reasoningEffort(for: provider, defaults: defaults)
+            )
+        case .gemini:
+            options = .gemini(
+                thinkingConfig: thinkingConfig(for: provider, defaults: defaults)
+            )
+        case .claude, .ollama:
+            options = .none
+        }
+
+        return ProviderSettingsSnapshot(
+            provider: provider,
+            purpose: purpose,
+            apiKey: apiKey(for: provider, keychain: keychain),
+            modelName: modelName(for: provider, purpose: purpose, defaults: defaults) ?? "",
+            customBaseURL: customBaseURL(for: provider, defaults: defaults),
+            options: options
+        )
+    }
+
+    @discardableResult
+    static func save(
+        _ snapshot: ProviderSettingsSnapshot,
+        defaults: UserDefaults = .standard,
+        keychain: any KeychainStoring = KeychainManager.shared
+    ) -> Result<Void, Error> {
+        let keyResult = setApiKey(
+            snapshot.apiKey,
+            for: snapshot.provider,
+            defaults: defaults,
+            keychain: keychain
+        )
+        guard case .success = keyResult else {
+            return keyResult
+        }
+
+        setModelName(
+            snapshot.modelName,
+            for: snapshot.provider,
+            purpose: snapshot.purpose,
+            defaults: defaults
+        )
+
+        if snapshot.provider == .ollama {
+            setCustomBaseURL(snapshot.customBaseURL, for: snapshot.provider, defaults: defaults)
+        }
+
+        switch (snapshot.provider, snapshot.options) {
+        case (.openai, .openAI(let effort)):
+            setReasoningEffort(effort ?? "", for: .openai, defaults: defaults)
+        case (.openrouter, .openRouter(let options, let effort)):
+            setOpenRouterRoutingMode(options.routingMode, defaults: defaults)
+            setOpenRouterPreferredProviders(options.preferredProviders, defaults: defaults)
+            setReasoningEffort(effort ?? "", for: .openrouter, defaults: defaults)
+        case (.gemini, .gemini(let thinking)):
+            setThinkingConfig(thinking ?? "", for: .gemini, defaults: defaults)
+        default:
+            break
+        }
+
+        return .success(())
     }
 
     // MARK: - API Key (Keychain)

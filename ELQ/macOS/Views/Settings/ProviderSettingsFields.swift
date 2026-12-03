@@ -142,12 +142,12 @@ internal struct ProviderSettingsFields: View {
 
     private func loadSettings() {
         showAPIKey = false
-        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
-        apiKey = ProviderSettingsStore.apiKey(for: provider)
-        modelName = ProviderSettingsStore.modelName(for: provider, purpose: purpose) ?? ""
-        customBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
-        reasoningEffort = ProviderSettingsStore.reasoningEffort(for: provider) ?? ""
-        geminiThinkingConfig = ProviderSettingsStore.thinkingConfig(for: provider) ?? ""
+        let snapshot = ProviderSettingsStore.load(for: provider, purpose: purpose)
+        apiKey = snapshot.apiKey
+        modelName = snapshot.modelName
+        customBaseURL = snapshot.customBaseURL
+        reasoningEffort = snapshot.reasoningEffort
+        geminiThinkingConfig = snapshot.geminiThinkingConfig
         connectionVerifier.reset(onStateChanged: onConnectionStateChanged)
     }
 
@@ -162,22 +162,17 @@ internal struct ProviderSettingsFields: View {
     }
 
     private func saveCurrentSettings() -> Bool {
-        switch ProviderSettingsStore.setApiKey(apiKey, for: provider) {
+        let snapshot = ProviderSettingsSnapshot(
+            provider: provider,
+            purpose: purpose,
+            apiKey: apiKey,
+            modelName: modelName,
+            customBaseURL: customBaseURL,
+            options: currentProviderOptions
+        )
+
+        switch ProviderSettingsStore.save(snapshot) {
         case .success:
-            ProviderSettingsStore.setModelName(modelName, for: provider, purpose: purpose)
-
-            if provider == .ollama {
-                ProviderSettingsStore.setCustomBaseURL(customBaseURL, for: provider)
-            }
-
-            if provider.supportsReasoningEffort {
-                ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: provider)
-            }
-
-            if provider == .gemini {
-                ProviderSettingsStore.setThinkingConfig(geminiThinkingConfig, for: provider)
-            }
-
             return true
         case .failure(let error):
             Self.logger.error(
@@ -190,6 +185,17 @@ internal struct ProviderSettingsFields: View {
             )
             onSettingsChanged()
             return false
+        }
+    }
+
+    private var currentProviderOptions: AIProviderOptions {
+        switch provider {
+        case .openai:
+            return .openAI(reasoningEffort: reasoningEffort)
+        case .gemini:
+            return .gemini(thinkingConfig: geminiThinkingConfig)
+        case .claude, .ollama, .openrouter:
+            return .none
         }
     }
 

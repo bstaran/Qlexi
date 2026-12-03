@@ -123,14 +123,15 @@ internal struct OpenRouterSettingsFields: View {
 
     private func loadSettings() {
         showAPIKey = false
-        ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: .openrouter)
-        apiKey = ProviderSettingsStore.apiKey(for: .openrouter)
-        modelID = ProviderSettingsStore.modelName(for: .openrouter, purpose: purpose) ?? ""
-        routingMode = ProviderSettingsStore.openRouterRoutingMode()
+        let snapshot = ProviderSettingsStore.load(for: .openrouter, purpose: purpose)
+        apiKey = snapshot.apiKey
+        modelID = snapshot.modelName
+        let options = snapshot.openRouterOptions
+        routingMode = options.routingMode
         preferredProvidersRaw = OpenRouterRequestOptions.preferredProvidersRaw(
-            from: ProviderSettingsStore.openRouterPreferredProviders()
+            from: options.preferredProviders
         )
-        reasoningEffort = ProviderSettingsStore.reasoningEffort(for: .openrouter) ?? ""
+        reasoningEffort = snapshot.reasoningEffort
         connectionVerifier.reset(onStateChanged: onConnectionStateChanged)
     }
 
@@ -144,14 +145,20 @@ internal struct OpenRouterSettingsFields: View {
     }
 
     private func saveCurrentSettings() -> Bool {
-        switch ProviderSettingsStore.setApiKey(apiKey, for: .openrouter) {
+        let options = OpenRouterRequestOptions(
+            routingMode: routingMode,
+            preferredProviders: OpenRouterRequestOptions.preferredProviders(from: preferredProvidersRaw)
+        )
+        let snapshot = ProviderSettingsSnapshot(
+            provider: .openrouter,
+            purpose: purpose,
+            apiKey: apiKey,
+            modelName: modelID,
+            options: .openRouter(options: options, reasoningEffort: reasoningEffort)
+        )
+
+        switch ProviderSettingsStore.save(snapshot) {
         case .success:
-            ProviderSettingsStore.setModelName(modelID, for: .openrouter, purpose: purpose)
-            ProviderSettingsStore.setOpenRouterRoutingMode(routingMode)
-            ProviderSettingsStore.setOpenRouterPreferredProviders(
-                OpenRouterRequestOptions.preferredProviders(from: preferredProvidersRaw)
-            )
-            ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: .openrouter)
             return true
         case .failure(let error):
             Self.logger.error(

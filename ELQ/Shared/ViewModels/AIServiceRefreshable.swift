@@ -33,16 +33,13 @@ enum AIServiceHelper {
 
         switch selection {
         case .builtIn(let provider):
-            ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: provider)
-            let rawApiKey = ProviderSettingsStore.apiKey(for: provider)
-            let apiKey = rawApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            let snapshot = ProviderSettingsStore.load(for: provider, purpose: purpose)
+            let apiKey = snapshot.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let rawModelName = ProviderSettingsStore.modelName(for: provider, purpose: purpose)
-            let trimmedModelName = rawModelName?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let modelName = (trimmedModelName?.isEmpty == false) ? trimmedModelName : nil
+            let trimmedModelName = snapshot.modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let modelName = trimmedModelName.isEmpty ? nil : trimmedModelName
 
-            let rawCustomBaseURL = ProviderSettingsStore.customBaseURL(for: provider)
-            let trimmedCustomBaseURL = rawCustomBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedCustomBaseURL = snapshot.customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
             let customBaseURL = trimmedCustomBaseURL.isEmpty ? nil : validateCustomBaseURL(trimmedCustomBaseURL)
 
             let requiresAPIKey = provider != .ollama
@@ -51,14 +48,12 @@ enum AIServiceHelper {
                 return nil
             }
 
-            let providerOptions = makeProviderOptions(for: provider)
-
             let configuration = AIServiceConfiguration(
                 apiKey: apiKey,
                 provider: provider,
                 model: modelName,
                 customBaseURL: customBaseURL,
-                providerOptions: providerOptions
+                providerOptions: snapshot.options
             )
             return AIServiceFactory.create(configuration: configuration)
 
@@ -89,26 +84,6 @@ enum AIServiceHelper {
     }
 
     // MARK: - Private Methods
-
-    private static func makeProviderOptions(for provider: AIProvider) -> AIProviderOptions {
-        switch provider {
-        case .openai:
-            return .openAI(
-                reasoningEffort: ProviderSettingsStore.reasoningEffort(for: provider)
-            )
-        case .openrouter:
-            return .openRouter(
-                options: ProviderSettingsStore.openRouterOptions(),
-                reasoningEffort: ProviderSettingsStore.reasoningEffort(for: provider)
-            )
-        case .gemini:
-            return .gemini(
-                thinkingConfig: ProviderSettingsStore.thinkingConfig(for: provider)
-            )
-        case .claude, .ollama:
-            return .none
-        }
-    }
 
     /// Custom Base URL을 검증합니다.
     /// - Parameter urlString: 검증할 URL 문자열

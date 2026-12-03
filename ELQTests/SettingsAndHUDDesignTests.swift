@@ -220,6 +220,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
         )
+        let storeSource = try sourceContents(
+            at: "ELQ/Shared/Models/ProviderSettingsStore.swift"
+        )
         let saveAndCheck = try sourceSlice(
             source,
             from: "private func saveAndCheckConnection()",
@@ -228,18 +231,19 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let saveCurrentSettings = try sourceSlice(
             source,
             from: "private func saveCurrentSettings()",
-            to: "private func connectCurrentAIProvider()"
+            to: "private var currentProviderOptions"
         )
 
         XCTAssertTrue(saveAndCheck.contains("guard saveCurrentSettings() else { return }"))
         XCTAssertTrue(saveAndCheck.contains("connectCurrentAIProvider()"))
-        XCTAssertTrue(saveCurrentSettings.contains("switch ProviderSettingsStore.setApiKey"))
+        XCTAssertTrue(saveCurrentSettings.contains("switch ProviderSettingsStore.save(snapshot)"))
         XCTAssertTrue(saveCurrentSettings.contains("case .failure"))
         XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsStore.setConnected(false"))
         XCTAssertTrue(saveCurrentSettings.contains("connectionVerifier.reportFailure("))
         XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsErrorMessage.keychainSaveFailed"))
         XCTAssertTrue(saveCurrentSettings.contains("onSettingsChanged()"))
         XCTAssertTrue(saveCurrentSettings.contains("return false"))
+        XCTAssertTrue(storeSource.contains("guard case .success = keyResult else"))
     }
 
     func testOpenRouterSettingsExposeReasoningEffortField() throws {
@@ -248,8 +252,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(source.contains("SettingsReasoningEffortRow(text: $reasoningEffort)"))
-        XCTAssertTrue(source.contains("ProviderSettingsStore.reasoningEffort(for: .openrouter)"))
-        XCTAssertTrue(source.contains("ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: .openrouter)"))
+        XCTAssertTrue(source.contains("reasoningEffort = snapshot.reasoningEffort"))
+        XCTAssertTrue(source.contains("options: .openRouter(options: options, reasoningEffort: reasoningEffort)"))
     }
 
     func testGeneralSettingsPreserveQuickAccessAndStorageContracts() throws {
@@ -407,6 +411,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let fieldsSource = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
         )
+        let storeSource = try sourceContents(
+            at: "ELQ/Shared/Models/ProviderSettingsStore.swift"
+        )
 
         XCTAssertTrue(apiSource.contains("@AppStorage(\"apiProvider\")"))
         XCTAssertTrue(apiSource.contains("@AppStorage(\"ocrApiProvider\")"))
@@ -419,18 +426,20 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(apiSource.contains("resetDeletedCustomProvider"))
         XCTAssertTrue(fieldsSource.contains("purpose: AIUsagePurpose"))
         XCTAssertTrue(fieldsSource.contains("purpose: purpose"))
+        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.load("))
+        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.save("))
+        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.setConnected("))
 
         for apiName in [
-            "ProviderSettingsStore.migrateLegacySettingsIfNeeded",
-            "ProviderSettingsStore.apiKey",
-            "ProviderSettingsStore.modelName",
-            "ProviderSettingsStore.customBaseURL",
-            "ProviderSettingsStore.setConnected",
-            "ProviderSettingsStore.setModelName",
-            "ProviderSettingsStore.setApiKey",
-            "ProviderSettingsStore.setCustomBaseURL"
+            "migrateLegacySettingsIfNeeded(",
+            "apiKey(for:",
+            "modelName(for:",
+            "customBaseURL(for:",
+            "setModelName(",
+            "setApiKey(",
+            "setCustomBaseURL("
         ] {
-            XCTAssertTrue(fieldsSource.contains(apiName), apiName)
+            XCTAssertTrue(storeSource.contains(apiName), apiName)
         }
     }
 

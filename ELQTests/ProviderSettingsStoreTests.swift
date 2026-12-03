@@ -322,6 +322,121 @@ final class ProviderSettingsStoreTests: XCTestCase {
         let options = ProviderSettingsStore.openRouterOptions(defaults: testDefaults)
         XCTAssertEqual(options.preferredProviders, ["groq", "cerebras"])
     }
+
+    // MARK: - Snapshot Load / Save Tests
+
+    func testSnapshotSaveAndLoadRoundTripForOpenAI() throws {
+        let keychain = InMemoryKeychainStore()
+        let snapshot = ProviderSettingsSnapshot(
+            provider: .openai,
+            purpose: .ocrTranslation,
+            apiKey: "sk-openai",
+            modelName: "gpt-4o-mini",
+            options: .openAI(reasoningEffort: "high")
+        )
+
+        try ProviderSettingsStore.save(snapshot, defaults: testDefaults, keychain: keychain).get()
+        let loaded = ProviderSettingsStore.load(
+            for: .openai,
+            purpose: .ocrTranslation,
+            defaults: testDefaults,
+            keychain: keychain
+        )
+
+        XCTAssertEqual(loaded, snapshot)
+        XCTAssertEqual(loaded.reasoningEffort, "high")
+    }
+
+    func testSnapshotSaveAndLoadRoundTripForOpenRouter() throws {
+        let keychain = InMemoryKeychainStore()
+        let routing = OpenRouterRequestOptions(
+            routingMode: .latency,
+            preferredProviders: ["groq", "cerebras"]
+        )
+        let snapshot = ProviderSettingsSnapshot(
+            provider: .openrouter,
+            purpose: .generalTranslation,
+            apiKey: "sk-or-test",
+            modelName: "openai/gpt-5",
+            options: .openRouter(options: routing, reasoningEffort: "medium")
+        )
+
+        try ProviderSettingsStore.save(snapshot, defaults: testDefaults, keychain: keychain).get()
+        let loaded = ProviderSettingsStore.load(
+            for: .openrouter,
+            purpose: .generalTranslation,
+            defaults: testDefaults,
+            keychain: keychain
+        )
+
+        XCTAssertEqual(loaded, snapshot)
+        XCTAssertEqual(loaded.openRouterOptions, routing)
+        XCTAssertEqual(loaded.reasoningEffort, "medium")
+    }
+
+    func testSnapshotSaveAndLoadRoundTripForGeminiAndOllama() throws {
+        let keychain = InMemoryKeychainStore()
+        let geminiSnapshot = ProviderSettingsSnapshot(
+            provider: .gemini,
+            apiKey: "gm-key",
+            modelName: "gemini-2.5-flash",
+            options: .gemini(thinkingConfig: "auto")
+        )
+        try ProviderSettingsStore.save(geminiSnapshot, defaults: testDefaults, keychain: keychain).get()
+        let loadedGemini = ProviderSettingsStore.load(for: .gemini, defaults: testDefaults, keychain: keychain)
+        XCTAssertEqual(loadedGemini, geminiSnapshot)
+        XCTAssertEqual(loadedGemini.geminiThinkingConfig, "auto")
+
+        let ollamaSnapshot = ProviderSettingsSnapshot(
+            provider: .ollama,
+            apiKey: "",
+            modelName: "qwen2.5:7b",
+            customBaseURL: "http://127.0.0.1:11434",
+            options: .none
+        )
+        try ProviderSettingsStore.save(ollamaSnapshot, defaults: testDefaults, keychain: keychain).get()
+        let loadedOllama = ProviderSettingsStore.load(for: .ollama, defaults: testDefaults, keychain: keychain)
+        XCTAssertEqual(loadedOllama, ollamaSnapshot)
+    }
+
+    func testSnapshotSaveFailureDoesNotOverwriteOtherSettings() {
+        ProviderSettingsStore.setModelName("existing-model", for: .openai, defaults: testDefaults)
+        ProviderSettingsStore.setReasoningEffort("low", for: .openai, defaults: testDefaults)
+
+        let snapshot = ProviderSettingsSnapshot(
+            provider: .openai,
+            apiKey: "new-key",
+            modelName: "new-model",
+            options: .openAI(reasoningEffort: "high")
+        )
+        let result = ProviderSettingsStore.save(
+            snapshot,
+            defaults: testDefaults,
+            keychain: FailingKeychainStore()
+        )
+
+        guard case .failure = result else {
+            return XCTFail("Expected keychain failure")
+        }
+        XCTAssertEqual(ProviderSettingsStore.modelName(for: .openai, defaults: testDefaults), "existing-model")
+        XCTAssertEqual(ProviderSettingsStore.reasoningEffort(for: .openai, defaults: testDefaults), "low")
+    }
+
+    func testSnapshotLoadRunsLegacyMigrationAutomatically() {
+        let keychain = InMemoryKeychainStore()
+        testDefaults.set("legacy-claude-key", forKey: "apiKey")
+        testDefaults.set("legacy-model", forKey: "modelName")
+
+        let loaded = ProviderSettingsStore.load(
+            for: .claude,
+            defaults: testDefaults,
+            keychain: keychain
+        )
+
+        XCTAssertEqual(loaded.apiKey, "legacy-claude-key")
+        XCTAssertEqual(loaded.modelName, "legacy-model")
+        XCTAssertNil(testDefaults.string(forKey: "apiKey"))
+    }
 }
 
 private struct FailingKeychainStore: KeychainStoring {
