@@ -28,11 +28,12 @@ actor AIProviderTransport {
 
     // MARK: - Chat
 
-    func chat(messages: [Message]) async throws -> String {
+    func chat(messages: [Message], kind: AIRequestKind = .chat) async throws -> String {
         let request = try adapter.makeChatRequest(
             messages: messages,
             configuration: configuration,
-            stream: false
+            stream: false,
+            requestKind: kind
         )
 
         let data: Data
@@ -64,11 +65,12 @@ actor AIProviderTransport {
         }
     }
 
-    func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
+    func chatStreaming(messages: [Message], kind: AIRequestKind = .chat) async throws -> AsyncStream<String> {
         let request = try adapter.makeChatRequest(
             messages: messages,
             configuration: configuration,
-            stream: true
+            stream: true,
+            requestKind: kind
         )
 
         let bytes: URLSession.AsyncBytes

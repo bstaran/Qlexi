@@ -331,5 +331,13 @@ final class GeminiServiceTests: XCTestCase {
         XCTAssertEqual(contents[0]["role"] as? String, "user")
         let userParts = try XCTUnwrap(contents[0]["parts"] as? [[String: Any]])
         XCTAssertEqual(userParts.first?["text"] as? String, "Hello")
+
+        let generationConfig = try XCTUnwrap(json["generationConfig"] as? [String: Any])
+        XCTAssertEqual(generationConfig["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
+    func testChatUsesDefaultTemperature() async throws {
+        let generationConfig = try await capturedGenerationConfig(thinkingConfig: nil)
+        XCTAssertEqual(generationConfig["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
     }
 }

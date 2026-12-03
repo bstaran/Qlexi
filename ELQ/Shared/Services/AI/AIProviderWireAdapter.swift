@@ -14,7 +14,8 @@ protocol AIProviderWireAdapter: Sendable {
     func makeChatRequest(
         messages: [Message],
         configuration: AIServiceConfiguration,
-        stream: Bool
+        stream: Bool,
+        requestKind: AIRequestKind
     ) throws -> URLRequest
 
     func extractText(from data: Data) throws -> String
@@ -25,6 +26,19 @@ protocol AIProviderWireAdapter: Sendable {
 }
 
 extension AIProviderWireAdapter {
+    func makeChatRequest(
+        messages: [Message],
+        configuration: AIServiceConfiguration,
+        stream: Bool
+    ) throws -> URLRequest {
+        try makeChatRequest(
+            messages: messages,
+            configuration: configuration,
+            stream: stream,
+            requestKind: .chat
+        )
+    }
+
     func errorMessage(statusCode: Int, data: Data) -> String? {
         String(data: data, encoding: .utf8)
     }

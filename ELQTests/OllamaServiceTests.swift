@@ -89,6 +89,19 @@ final class OllamaServiceTests: XCTestCase {
         XCTAssertTrue(systemContent.hasPrefix("Translate into Korean (ko)."))
         XCTAssertEqual(messages[1]["role"] as? String, "user")
         XCTAssertEqual(messages[1]["content"] as? String, "Hello")
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
+    func testChatUsesDefaultTemperature() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "응답")
+        let session = makeCapturingSession()
+        let service = makeService(customBaseURL: makeIsolatedBaseURL(), session: session)
+
+        _ = try await service.chat(messages: [Message(role: .user, content: "Hello")])
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
     }
 
     func testExplainSuccess() async throws {

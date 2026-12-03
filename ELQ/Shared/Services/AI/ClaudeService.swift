@@ -13,7 +13,8 @@ struct ClaudeWireAdapter: AIProviderWireAdapter {
     func makeChatRequest(
         messages: [Message],
         configuration: AIServiceConfiguration,
-        stream: Bool
+        stream: Bool,
+        requestKind: AIRequestKind
     ) throws -> URLRequest {
         var request = URLRequest(url: configuration.effectiveBaseURL.appendingPathComponent("messages"))
         request.httpMethod = "POST"
@@ -35,6 +36,10 @@ struct ClaudeWireAdapter: AIProviderWireAdapter {
             "max_tokens": configuration.maxTokens,
             "messages": chatMessages
         ]
+
+        if let temperature = configuration.effectiveTemperature(for: requestKind) {
+            body["temperature"] = min(max(temperature, 0.0), 1.0)
+        }
 
         if stream {
             body["stream"] = true
@@ -100,10 +105,18 @@ actor ClaudeService: AIService {
     }
 
     func chat(messages: [Message]) async throws -> String {
-        try await transport.chat(messages: messages)
+        try await chat(messages: messages, kind: .chat)
+    }
+
+    func chat(messages: [Message], kind: AIRequestKind) async throws -> String {
+        try await transport.chat(messages: messages, kind: kind)
     }
 
     func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
-        try await transport.chatStreaming(messages: messages)
+        try await chatStreaming(messages: messages, kind: .chat)
+    }
+
+    func chatStreaming(messages: [Message], kind: AIRequestKind) async throws -> AsyncStream<String> {
+        try await transport.chatStreaming(messages: messages, kind: kind)
     }
 }

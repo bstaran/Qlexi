@@ -195,6 +195,24 @@ final class ClaudeServiceTests: XCTestCase {
         XCTAssertEqual(messages.count, 1)
         XCTAssertEqual(messages[0]["role"] as? String, "user")
         XCTAssertEqual(messages[0]["content"] as? String, "Hello")
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
+    func testChatUsesDefaultTemperature() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "response")
+        let session = makeCapturingSession()
+        let config = AIServiceConfiguration(
+            apiKey: "test-key-123",
+            provider: .claude,
+            model: "claude-sonnet-4-20250514"
+        )
+        let service = ClaudeService(configuration: config, session: session)
+
+        _ = try await service.chat(messages: [Message(role: .user, content: "hi")])
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
     }
 
     func testCustomBaseURLIsUsedForChatRequest() async throws {

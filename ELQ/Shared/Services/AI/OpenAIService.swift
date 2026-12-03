@@ -17,7 +17,8 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
     func makeChatRequest(
         messages: [Message],
         configuration: AIServiceConfiguration,
-        stream: Bool
+        stream: Bool,
+        requestKind: AIRequestKind
     ) throws -> URLRequest {
         var request = URLRequest(
             url: configuration.effectiveBaseURL.appendingPathComponent("chat/completions")
@@ -37,9 +38,12 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
         var body: [String: Any] = [
             "model": configuration.defaultModel,
             "max_tokens": configuration.maxTokens,
-            "temperature": configuration.temperature,
             "messages": chatMessages
         ]
+
+        if let temperature = configuration.effectiveTemperature(for: requestKind) {
+            body["temperature"] = temperature
+        }
 
         if stream {
             body["stream"] = true
@@ -125,10 +129,18 @@ actor OpenAIService: AIService {
     }
 
     func chat(messages: [Message]) async throws -> String {
-        try await transport.chat(messages: messages)
+        try await chat(messages: messages, kind: .chat)
+    }
+
+    func chat(messages: [Message], kind: AIRequestKind) async throws -> String {
+        try await transport.chat(messages: messages, kind: kind)
     }
 
     func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
-        try await transport.chatStreaming(messages: messages)
+        try await chatStreaming(messages: messages, kind: .chat)
+    }
+
+    func chatStreaming(messages: [Message], kind: AIRequestKind) async throws -> AsyncStream<String> {
+        try await transport.chatStreaming(messages: messages, kind: kind)
     }
 }

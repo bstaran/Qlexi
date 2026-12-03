@@ -13,7 +13,8 @@ struct OllamaWireAdapter: AIProviderWireAdapter {
     func makeChatRequest(
         messages: [Message],
         configuration: AIServiceConfiguration,
-        stream: Bool
+        stream: Bool,
+        requestKind: AIRequestKind
     ) throws -> URLRequest {
         let endpoint = configuration.effectiveBaseURL.appendingPathComponent("v1/chat/completions")
 
@@ -34,7 +35,7 @@ struct OllamaWireAdapter: AIProviderWireAdapter {
                     content: message.content
                 )
             },
-            temperature: configuration.temperature,
+            temperature: configuration.effectiveTemperature(for: requestKind),
             max_tokens: configuration.maxTokens,
             stream: stream
         )
@@ -99,11 +100,19 @@ actor OllamaService: AIService {
     }
 
     func chat(messages: [Message]) async throws -> String {
-        try await transport.chat(messages: messages)
+        try await chat(messages: messages, kind: .chat)
+    }
+
+    func chat(messages: [Message], kind: AIRequestKind) async throws -> String {
+        try await transport.chat(messages: messages, kind: kind)
     }
 
     func chatStreaming(messages: [Message]) async throws -> AsyncStream<String> {
-        try await transport.chatStreaming(messages: messages)
+        try await chatStreaming(messages: messages, kind: .chat)
+    }
+
+    func chatStreaming(messages: [Message], kind: AIRequestKind) async throws -> AsyncStream<String> {
+        try await transport.chatStreaming(messages: messages, kind: kind)
     }
 }
 
@@ -117,7 +126,7 @@ private struct OllamaRequest: Encodable {
 
     let model: String
     let messages: [Message]
-    let temperature: Double
+    let temperature: Double?
     let max_tokens: Int
     let stream: Bool
 }

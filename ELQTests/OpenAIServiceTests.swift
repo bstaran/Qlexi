@@ -195,6 +195,33 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertTrue(systemContent.hasPrefix("Translate from English (en) to Korean (ko)."))
         XCTAssertEqual(messages[1]["role"] as? String, "user")
         XCTAssertEqual(messages[1]["content"] as? String, "Hello")
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
+    func testChatAndExplainKeepDefaultTemperatureWhileTranslateUsesLowerTemperature() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "ok")
+        let session = makeCapturingSession()
+        let config = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .openai,
+            model: "gpt-4o"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+
+        _ = try await service.chat(messages: [Message(role: .user, content: "hi")])
+        let chatBody = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let chatJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: chatBody) as? [String: Any])
+        XCTAssertEqual(chatJSON["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
+
+        _ = try await service.explain(text: "Hello")
+        let explainBody = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let explainJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: explainBody) as? [String: Any])
+        XCTAssertEqual(explainJSON["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
+
+        _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+        let translateBody = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let translateJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: translateBody) as? [String: Any])
+        XCTAssertEqual(translateJSON["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
     }
 
     func testOmitsAuthorizationHeaderWhenAPIKeyEmpty() async throws {
@@ -343,6 +370,103 @@ final class OpenAIServiceTests: XCTestCase {
         let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertNil(json["reasoning"])
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.7, accuracy: 0.0001)
+    }
+
+    func testReasoningEffortOmitsTemperatureInRequestBody() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .openai,
+            model: "custom-reasoning-model",
+            reasoningEffort: "high"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+        _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertNil(json["temperature"])
+        let reasoning = try XCTUnwrap(json["reasoning"] as? [String: Any])
+        XCTAssertEqual(reasoning["effort"] as? String, "high")
+    }
+
+    func testReasoningEffortNoneAllowsTemperatureForGPT5() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .openai,
+            model: "gpt-5.2",
+            reasoningEffort: "none"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+        _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
+    func testReasoningModelsOmitTemperatureEvenWithoutReasoningEffort() async throws {
+        let reasoningModels: [(AIProvider, String)] = [
+            (.openai, "o1"),
+            (.openai, "o3-mini"),
+            (.openai, "o4-mini-2025-04-16"),
+            (.openrouter, "openai/o3"),
+            (.openai, "gpt-5"),
+            (.openrouter, "openai/gpt-5-mini")
+        ]
+
+        for (provider, model) in reasoningModels {
+            RequestCapturingProtocol.reset()
+            RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+            let session = makeCapturingSession()
+            let config = AIServiceConfiguration(
+                apiKey: "test-key",
+                provider: provider,
+                model: model
+            )
+            let service = OpenAIService(configuration: config, session: session)
+            _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+            let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertNil(json["temperature"], "Expected temperature to be omitted for \(model)")
+        }
+    }
+
+    func testNonReasoningAndChatModelsIncludeTemperature() async throws {
+        let supportedModels: [(AIProvider, String)] = [
+            (.openai, "gpt-4o"),
+            (.openai, "gpt-5-chat-latest"),
+            (.openrouter, "deepseek/deepseek-r1")
+        ]
+
+        for (provider, model) in supportedModels {
+            RequestCapturingProtocol.reset()
+            RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+            let session = makeCapturingSession()
+            let config = AIServiceConfiguration(
+                apiKey: "test-key",
+                provider: provider,
+                model: model
+            )
+            let service = OpenAIService(configuration: config, session: session)
+            _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+            let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(
+                json["temperature"] as? Double ?? -1,
+                0.2,
+                accuracy: 0.0001,
+                "Expected translation temperature for \(model)"
+            )
+        }
     }
 
     func testDecodingError() async throws {
