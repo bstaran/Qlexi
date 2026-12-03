@@ -174,19 +174,27 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
         )
+        let verifierSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderConnectionVerifier.swift"
+        )
 
         XCTAssertFalse(source.contains("SettingsCard"))
         XCTAssertTrue(source.contains("Group {"))
         XCTAssertTrue(source.contains("SettingsControlRow("))
         XCTAssertFalse(source.contains("VStack(alignment: .leading, spacing: 12)"))
-        XCTAssertTrue(source.contains(".buttonStyle(.borderedProminent)"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
-        XCTAssertTrue(source.contains("connectionTask?.cancel()"))
+        XCTAssertTrue(source.contains("SettingsSaveVerifyRow("))
+        XCTAssertTrue(source.contains("connectionVerifier.cancel()"))
+        XCTAssertTrue(verifierSource.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(verifierSource.contains(".accessibilityLabel(accessibilityLabel)"))
+        XCTAssertTrue(verifierSource.contains("connectionTask?.cancel()"))
     }
 
     func testProviderSettingsClearSensitiveStateAcrossLifecycle() throws {
         let source = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
+        )
+        let verifierSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderConnectionVerifier.swift"
         )
         let loadSettings = try sourceSlice(
             source,
@@ -200,10 +208,12 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(loadSettings.contains("showAPIKey = false"))
-        XCTAssertTrue(onDisappear.contains("connectionTask?.cancel()"))
-        XCTAssertTrue(onDisappear.contains("connectionTask = nil"))
+        XCTAssertTrue(loadSettings.contains("connectionVerifier.reset("))
+        XCTAssertTrue(onDisappear.contains("connectionVerifier.cancel()"))
         XCTAssertTrue(onDisappear.contains("showAPIKey = false"))
         XCTAssertTrue(onDisappear.contains("apiKey = \"\""))
+        XCTAssertTrue(verifierSource.contains("connectionTask?.cancel()"))
+        XCTAssertTrue(verifierSource.contains("connectionTask = nil"))
     }
 
     func testProviderSettingsExposeSecureSaveFailureWithoutConnecting() throws {
@@ -226,10 +236,20 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(saveCurrentSettings.contains("switch ProviderSettingsStore.setApiKey"))
         XCTAssertTrue(saveCurrentSettings.contains("case .failure"))
         XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsStore.setConnected(false"))
-        XCTAssertTrue(saveCurrentSettings.contains("connectionState = .failed"))
-        XCTAssertTrue(saveCurrentSettings.contains("connectionMessage ="))
+        XCTAssertTrue(saveCurrentSettings.contains("connectionVerifier.reportFailure("))
+        XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsErrorMessage.keychainSaveFailed"))
         XCTAssertTrue(saveCurrentSettings.contains("onSettingsChanged()"))
         XCTAssertTrue(saveCurrentSettings.contains("return false"))
+    }
+
+    func testOpenRouterSettingsExposeReasoningEffortField() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/OpenRouterSettingsFields.swift"
+        )
+
+        XCTAssertTrue(source.contains("SettingsReasoningEffortRow(text: $reasoningEffort)"))
+        XCTAssertTrue(source.contains("ProviderSettingsStore.reasoningEffort(for: .openrouter)"))
+        XCTAssertTrue(source.contains("ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: .openrouter)"))
     }
 
     func testGeneralSettingsPreserveQuickAccessAndStorageContracts() throws {
@@ -309,15 +329,18 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let fieldsSource = try sourceContents(
             at: "ELQ/macOS/Views/Settings/ProviderSettingsFields.swift"
         )
+        let verifierSource = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/ProviderConnectionVerifier.swift"
+        )
         let statusStrip = try sourceSlice(
             apiSource,
             from: "private var statusStrip",
             to: "// MARK: - Private Methods"
         )
         let saveButton = try sourceSlice(
-            fieldsSource,
-            from: "private var saveButton",
-            to: "// MARK: - Private Methods"
+            verifierSource,
+            from: "internal struct SettingsSaveVerifyButton",
+            to: "internal struct SettingsSaveVerifyRow"
         )
 
         XCTAssertTrue(apiSource.contains("Status") || apiSource.contains("statusStrip"))
@@ -365,8 +388,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
         // Save busy craft
         XCTAssertTrue(saveButton.contains("ProgressView"))
-        XCTAssertTrue(saveButton.contains("connectionState.isBusy") || saveButton.contains("Saving"))
-        XCTAssertTrue(fieldsSource.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(saveButton.contains("isBusy") || saveButton.contains("Saving"))
+        XCTAssertTrue(saveButton.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(fieldsSource.contains("SettingsSaveVerifyRow("))
         XCTAssertTrue(fieldsSource.contains("onConnectionStateChanged"))
 
         // Structural contracts

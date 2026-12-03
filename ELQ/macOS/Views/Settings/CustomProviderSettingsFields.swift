@@ -9,8 +9,6 @@ import SwiftUI
 // MARK: - Custom Provider Settings Fields
 
 internal struct CustomProviderSettingsFields: View {
-    @Environment(\.theme) private var theme
-
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
         category: "CustomProviderSettingsFields"
@@ -27,10 +25,9 @@ internal struct CustomProviderSettingsFields: View {
     @State private var modelName = ""
     @State private var baseURL = ""
     @State private var reasoningEffort = ""
-    @State private var connectionState = ProviderConnectionViewState.idle
-    @State private var connectionTask: Task<Void, Never>?
     @State private var showAPIKey = false
     @State private var showDeleteConfirmation = false
+    @State private var connectionVerifier = ProviderConnectionVerifier()
 
     internal var body: some View {
         Group {
@@ -38,7 +35,7 @@ internal struct CustomProviderSettingsFields: View {
             apiKeyField
             modelNameField
             baseURLField
-            reasoningEffortField
+            SettingsReasoningEffortRow(text: $reasoningEffort)
             actionRow
         }
         .onAppear {
@@ -48,8 +45,7 @@ internal struct CustomProviderSettingsFields: View {
             loadSettings()
         }
         .onDisappear {
-            connectionTask?.cancel()
-            connectionTask = nil
+            connectionVerifier.cancel()
             showAPIKey = false
             apiKey = ""
         }
@@ -107,15 +103,6 @@ internal struct CustomProviderSettingsFields: View {
         }
     }
 
-    private var reasoningEffortField: some View {
-        SettingsControlRow(
-            title: "Reasoning Effort",
-            description: "Optional. Sent as reasoning.effort in the request body"
-        ) {
-            SettingsTextField("high", text: $reasoningEffort)
-        }
-    }
-
     private var actionRow: some View {
         HStack(spacing: AppSpacing.medium) {
             Button("Delete Provider", role: .destructive) {
@@ -123,28 +110,15 @@ internal struct CustomProviderSettingsFields: View {
             }
             .buttonStyle(.bordered)
             .fixedSize()
-            .disabled(connectionState.isBusy)
+            .disabled(connectionVerifier.isBusy)
 
             Spacer(minLength: AppSpacing.medium)
 
-            Button {
-                saveAndCheckConnection()
-            } label: {
-                if connectionState.isBusy {
-                    HStack(spacing: AppSpacing.small) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Saving...")
-                    }
-                } else {
-                    Text("Save & Verify")
-                }
-            }
-            .disabled(connectionState.isBusy)
-            .buttonStyle(.borderedProminent)
-            .fixedSize()
-            .layoutPriority(1)
-            .accessibilityLabel("Save custom provider settings")
+            SettingsSaveVerifyButton(
+                isBusy: connectionVerifier.isBusy,
+                accessibilityLabel: "Save custom provider settings",
+                action: saveAndCheckConnection
+            )
         }
         .padding(.vertical, AppSpacing.xSmall)
         .elqSettingsRowSurface()
@@ -153,21 +127,17 @@ internal struct CustomProviderSettingsFields: View {
     // MARK: - Private Methods
 
     private func loadSettings() {
-        connectionTask?.cancel()
-        connectionTask = nil
         showAPIKey = false
         name = provider.name
         apiKey = CustomOpenAIProviderStore.apiKey(for: provider.id)
         modelName = provider.modelName
         baseURL = provider.baseURL
         reasoningEffort = provider.reasoningEffort ?? ""
-        connectionState = .idle
-        onConnectionStateChanged(.idle, nil)
+        connectionVerifier.reset(onStateChanged: onConnectionStateChanged)
     }
 
     private func saveAndCheckConnection() {
-        connectionTask?.cancel()
-        connectionTask = nil
+        connectionVerifier.cancel()
 
         guard saveCurrentSettings() else { return }
 
@@ -189,8 +159,10 @@ internal struct CustomProviderSettingsFields: View {
         do {
             try CustomOpenAIProviderStore.upsert(updatedProvider)
         } catch {
-            connectionState = .failed
-            onConnectionStateChanged(connectionState, error.localizedDescription)
+            connectionVerifier.reportFailure(
+                error.localizedDescription,
+                onStateChanged: onConnectionStateChanged
+            )
             onSettingsChanged()
             return false
         }
@@ -203,10 +175,9 @@ internal struct CustomProviderSettingsFields: View {
                 "Failed to save API key securely: \(error.localizedDescription, privacy: .public)"
             )
             CustomOpenAIProviderStore.setConnected(false, id: provider.id)
-            connectionState = .failed
-            onConnectionStateChanged(
-                connectionState,
-                "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요."
+            connectionVerifier.reportFailure(
+                ProviderSettingsErrorMessage.keychainSaveFailed,
+                onStateChanged: onConnectionStateChanged
             )
             onSettingsChanged()
             return false
@@ -216,47 +187,29 @@ internal struct CustomProviderSettingsFields: View {
     private func connectCurrentProvider() {
         guard let parsedBaseURL = CustomOpenAIProviderStore.validateBaseURL(baseURL) else {
             CustomOpenAIProviderStore.setConnected(false, id: provider.id)
-            connectionState = .failed
-            onConnectionStateChanged(connectionState, CustomOpenAIProviderStoreError.invalidBaseURL.localizedDescription)
+            connectionVerifier.reportFailure(
+                CustomOpenAIProviderStoreError.invalidBaseURL.localizedDescription,
+                onStateChanged: onConnectionStateChanged
+            )
             onSettingsChanged()
             return
         }
 
-        connectionState = .checking
-        onConnectionStateChanged(connectionState, "Saving settings and checking connection...")
-
-        let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let providerID = provider.id
-
-        connectionTask = Task {
-            let checker = AIProviderConnectionChecker()
-
-            do {
-                let result = try await checker.connect(
-                    provider: .openai,
-                    apiKey: trimmedAPIKey,
-                    customBaseURL: parsedBaseURL
-                )
-                guard Task.isCancelled == false else { return }
-
-                CustomOpenAIProviderStore.setConnected(true, id: providerID)
-                connectionState = .connected
-                onConnectionStateChanged(connectionState, result.message)
+        connectionVerifier.verify(
+            provider: .openai,
+            apiKey: apiKey,
+            customBaseURL: parsedBaseURL,
+            onConnectedChanged: { connected in
+                CustomOpenAIProviderStore.setConnected(connected, id: providerID)
                 onSettingsChanged()
-            } catch {
-                guard Task.isCancelled == false else { return }
-
-                CustomOpenAIProviderStore.setConnected(false, id: providerID)
-                connectionState = .failed
-                onConnectionStateChanged(connectionState, error.localizedDescription)
-                onSettingsChanged()
-            }
-        }
+            },
+            onStateChanged: onConnectionStateChanged
+        )
     }
 
     private func deleteProvider() {
-        connectionTask?.cancel()
-        connectionTask = nil
+        connectionVerifier.cancel()
         onProviderDeletionStarted(provider.id)
         CustomOpenAIProviderStore.delete(id: provider.id)
         onProviderDeleted(provider.id)

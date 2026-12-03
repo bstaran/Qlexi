@@ -12,6 +12,20 @@ enum AIRequestKind: Sendable, Equatable {
     case translation
 }
 
+// MARK: - AI Provider Options
+
+/// 프로바이더별 전용 요청 옵션.
+/// 유효하지 않은 프로바이더와 옵션 조합을 타입 수준에서 분리합니다.
+enum AIProviderOptions: Equatable, Sendable {
+    case none
+    case openAI(reasoningEffort: String? = nil)
+    case openRouter(
+        options: OpenRouterRequestOptions = OpenRouterRequestOptions(),
+        reasoningEffort: String? = nil
+    )
+    case gemini(thinkingConfig: String? = nil)
+}
+
 // MARK: - AI Service Configuration
 
 struct AIServiceConfiguration: Sendable {
@@ -22,10 +36,27 @@ struct AIServiceConfiguration: Sendable {
     let temperature: Double
     let translationTemperature: Double
     let customBaseURL: URL?
-    let openRouterOptions: OpenRouterRequestOptions?
-    let reasoningEffort: String?
-    /// Gemini 전용. `off` / `auto` / `minimal|low|medium|high` / 정수(토큰 수) 형식의 원본 입력값.
-    let geminiThinkingConfig: String?
+    let providerOptions: AIProviderOptions
+
+    init(
+        apiKey: String,
+        provider: AIProvider,
+        model: String? = nil,
+        maxTokens: Int = 4096,
+        temperature: Double = 0.7,
+        translationTemperature: Double = 0.2,
+        customBaseURL: URL? = nil,
+        providerOptions: AIProviderOptions
+    ) {
+        self.apiKey = apiKey
+        self.provider = provider
+        self.model = model
+        self.maxTokens = maxTokens
+        self.temperature = temperature
+        self.translationTemperature = translationTemperature
+        self.customBaseURL = customBaseURL
+        self.providerOptions = Self.normalizedProviderOptions(providerOptions)
+    }
 
     init(
         apiKey: String,
@@ -39,20 +70,53 @@ struct AIServiceConfiguration: Sendable {
         reasoningEffort: String? = nil,
         geminiThinkingConfig: String? = nil
     ) {
-        self.apiKey = apiKey
-        self.provider = provider
-        self.model = model
-        self.maxTokens = maxTokens
-        self.temperature = temperature
-        self.translationTemperature = translationTemperature
-        self.customBaseURL = customBaseURL
-        self.openRouterOptions = openRouterOptions
-        self.reasoningEffort = reasoningEffort.map {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedOptions: AIProviderOptions
+        switch provider {
+        case .openai:
+            resolvedOptions = .openAI(reasoningEffort: reasoningEffort)
+        case .openrouter:
+            resolvedOptions = .openRouter(
+                options: openRouterOptions ?? OpenRouterRequestOptions(),
+                reasoningEffort: reasoningEffort
+            )
+        case .gemini:
+            resolvedOptions = .gemini(thinkingConfig: geminiThinkingConfig)
+        case .claude, .ollama:
+            resolvedOptions = .none
         }
-        self.geminiThinkingConfig = geminiThinkingConfig.map {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        self.init(
+            apiKey: apiKey,
+            provider: provider,
+            model: model,
+            maxTokens: maxTokens,
+            temperature: temperature,
+            translationTemperature: translationTemperature,
+            customBaseURL: customBaseURL,
+            providerOptions: resolvedOptions
+        )
+    }
+
+    /// OpenRouter 전용 라우팅 옵션. OpenRouter가 아니면 nil.
+    nonisolated var openRouterOptions: OpenRouterRequestOptions? {
+        guard case .openRouter(let options, _) = providerOptions else { return nil }
+        return options
+    }
+
+    /// 공백이 아닌 reasoning effort 원본 값.
+    nonisolated var reasoningEffort: String? {
+        switch providerOptions {
+        case .openAI(let effort), .openRouter(_, let effort):
+            return effort
+        case .none, .gemini:
+            return nil
         }
+    }
+
+    /// Gemini 전용 thinkingConfig 원본 값.
+    nonisolated var geminiThinkingConfig: String? {
+        guard case .gemini(let config) = providerOptions else { return nil }
+        return config
     }
 
     /// 현재 프로바이더/모델/reasoning 설정이 `temperature`를 지원하는지 여부.
@@ -134,7 +198,33 @@ struct AIServiceConfiguration: Sendable {
         customBaseURL ?? provider.baseURL
     }
 
-    // MARK: - Reasoning Model Detection
+    // MARK: - Option Normalization & Reasoning Model Detection
+
+    nonisolated private static func normalizedProviderOptions(
+        _ options: AIProviderOptions
+    ) -> AIProviderOptions {
+        switch options {
+        case .none:
+            return .none
+        case .openAI(let effort):
+            return .openAI(reasoningEffort: trimmedNonEmpty(effort))
+        case .openRouter(let routing, let effort):
+            return .openRouter(
+                options: routing,
+                reasoningEffort: trimmedNonEmpty(effort)
+            )
+        case .gemini(let thinking):
+            return .gemini(thinkingConfig: trimmedNonEmpty(thinking))
+        }
+    }
+
+    nonisolated private static func trimmedNonEmpty(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              trimmed.isEmpty == false else {
+            return nil
+        }
+        return trimmed
+    }
 
     nonisolated private var normalizedModelIdentifier: String {
         let trimmed = defaultModel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

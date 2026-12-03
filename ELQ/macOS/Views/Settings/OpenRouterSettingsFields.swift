@@ -9,8 +9,6 @@ import SwiftUI
 // MARK: - OpenRouter Settings Fields
 
 internal struct OpenRouterSettingsFields: View {
-    @Environment(\.theme) private var theme
-
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
         category: "OpenRouterSettingsFields"
@@ -25,10 +23,9 @@ internal struct OpenRouterSettingsFields: View {
     @State private var modelID = ""
     @State private var routingMode: OpenRouterRoutingMode = .balanced
     @State private var preferredProvidersRaw = ""
-    @State private var connectionState = ProviderConnectionViewState.idle
-    @State private var connectionMessage: String?
-    @State private var connectionTask: Task<Void, Never>?
+    @State private var reasoningEffort = ""
     @State private var showAPIKey = false
+    @State private var connectionVerifier = ProviderConnectionVerifier()
 
     internal init(
         purpose: AIUsagePurpose = .generalTranslation,
@@ -48,6 +45,7 @@ internal struct OpenRouterSettingsFields: View {
             modelIDField
             routingModeField
             preferredProvidersField
+            SettingsReasoningEffortRow(text: $reasoningEffort)
             saveButton
         }
         .disabled(!isActive)
@@ -58,8 +56,7 @@ internal struct OpenRouterSettingsFields: View {
             loadSettings()
         }
         .onDisappear {
-            connectionTask?.cancel()
-            connectionTask = nil
+            connectionVerifier.cancel()
             showAPIKey = false
             apiKey = ""
         }
@@ -115,43 +112,16 @@ internal struct OpenRouterSettingsFields: View {
     }
 
     private var saveButton: some View {
-        HStack(alignment: .center, spacing: AppSpacing.medium) {
-            Text("Saves credentials and verifies connection")
-                .font(AppTypography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                saveAndCheckConnection()
-            } label: {
-                if connectionState.isBusy {
-                    HStack(spacing: 6) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Saving...")
-                    }
-                } else {
-                    Text("Save & Verify")
-                }
-            }
-            .disabled(connectionState.isBusy)
-            .buttonStyle(.borderedProminent)
-            .fixedSize()
-            .layoutPriority(1)
-            .accessibilityLabel("Save OpenRouter settings")
-        }
-        .padding(.vertical, AppSpacing.xSmall)
-        .elqSettingsRowSurface()
+        SettingsSaveVerifyRow(
+            isBusy: connectionVerifier.isBusy,
+            accessibilityLabel: "Save OpenRouter settings",
+            action: saveAndCheckConnection
+        )
     }
 
     // MARK: - Private Methods
 
     private func loadSettings() {
-        connectionTask?.cancel()
-        connectionTask = nil
         showAPIKey = false
         ProviderSettingsStore.migrateLegacySettingsIfNeeded(for: .openrouter)
         apiKey = ProviderSettingsStore.apiKey(for: .openrouter)
@@ -160,14 +130,12 @@ internal struct OpenRouterSettingsFields: View {
         preferredProvidersRaw = OpenRouterRequestOptions.preferredProvidersRaw(
             from: ProviderSettingsStore.openRouterPreferredProviders()
         )
-        connectionState = .idle
-        connectionMessage = nil
-        notifyConnectionStateChanged()
+        reasoningEffort = ProviderSettingsStore.reasoningEffort(for: .openrouter) ?? ""
+        connectionVerifier.reset(onStateChanged: onConnectionStateChanged)
     }
 
     private func saveAndCheckConnection() {
-        connectionTask?.cancel()
-        connectionTask = nil
+        connectionVerifier.cancel()
         guard saveCurrentSettings() else { return }
 
         ProviderSettingsStore.setConnected(false, for: .openrouter)
@@ -183,56 +151,31 @@ internal struct OpenRouterSettingsFields: View {
             ProviderSettingsStore.setOpenRouterPreferredProviders(
                 OpenRouterRequestOptions.preferredProviders(from: preferredProvidersRaw)
             )
+            ProviderSettingsStore.setReasoningEffort(reasoningEffort, for: .openrouter)
             return true
         case .failure(let error):
             Self.logger.error(
                 "Failed to save OpenRouter API key: \(error.localizedDescription, privacy: .public)"
             )
             ProviderSettingsStore.setConnected(false, for: .openrouter)
-            connectionState = .failed
-            connectionMessage = "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요."
-            notifyConnectionStateChanged()
+            connectionVerifier.reportFailure(
+                ProviderSettingsErrorMessage.keychainSaveFailed,
+                onStateChanged: onConnectionStateChanged
+            )
             onSettingsChanged()
             return false
         }
     }
 
     private func connectOpenRouter() {
-        connectionState = .checking
-        connectionMessage = "Saving settings and checking connection..."
-        notifyConnectionStateChanged()
-
-        let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        connectionTask = Task {
-            let checker = AIProviderConnectionChecker()
-
-            do {
-                let result = try await checker.connect(
-                    provider: .openrouter,
-                    apiKey: trimmedAPIKey,
-                    customBaseURL: nil
-                )
-                guard Task.isCancelled == false else { return }
-
-                ProviderSettingsStore.setConnected(true, for: .openrouter)
-                connectionState = .connected
-                connectionMessage = result.message
-                notifyConnectionStateChanged()
+        connectionVerifier.verify(
+            provider: .openrouter,
+            apiKey: apiKey,
+            onConnectedChanged: { connected in
+                ProviderSettingsStore.setConnected(connected, for: .openrouter)
                 onSettingsChanged()
-            } catch {
-                guard Task.isCancelled == false else { return }
-
-                ProviderSettingsStore.setConnected(false, for: .openrouter)
-                connectionState = .failed
-                connectionMessage = error.localizedDescription
-                notifyConnectionStateChanged()
-                onSettingsChanged()
-            }
-        }
-    }
-
-    private func notifyConnectionStateChanged() {
-        onConnectionStateChanged(connectionState, connectionMessage)
+            },
+            onStateChanged: onConnectionStateChanged
+        )
     }
 }

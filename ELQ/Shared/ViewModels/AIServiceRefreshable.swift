@@ -51,26 +51,14 @@ enum AIServiceHelper {
                 return nil
             }
 
-            let openRouterOptions = provider == .openrouter
-                ? ProviderSettingsStore.openRouterOptions()
-                : nil
-
-            let reasoningEffort = provider.supportsReasoningEffort
-                ? ProviderSettingsStore.reasoningEffort(for: provider)
-                : nil
-
-            let geminiThinkingConfig = provider == .gemini
-                ? ProviderSettingsStore.thinkingConfig(for: provider)
-                : nil
+            let providerOptions = makeProviderOptions(for: provider)
 
             let configuration = AIServiceConfiguration(
                 apiKey: apiKey,
                 provider: provider,
                 model: modelName,
                 customBaseURL: customBaseURL,
-                openRouterOptions: openRouterOptions,
-                reasoningEffort: reasoningEffort,
-                geminiThinkingConfig: geminiThinkingConfig
+                providerOptions: providerOptions
             )
             return AIServiceFactory.create(configuration: configuration)
 
@@ -94,13 +82,33 @@ enum AIServiceHelper {
                 provider: .openai,
                 model: modelName,
                 customBaseURL: baseURL,
-                reasoningEffort: custom.reasoningEffort
+                providerOptions: .openAI(reasoningEffort: custom.reasoningEffort)
             )
             return AIServiceFactory.create(configuration: configuration)
         }
     }
 
     // MARK: - Private Methods
+
+    private static func makeProviderOptions(for provider: AIProvider) -> AIProviderOptions {
+        switch provider {
+        case .openai:
+            return .openAI(
+                reasoningEffort: ProviderSettingsStore.reasoningEffort(for: provider)
+            )
+        case .openrouter:
+            return .openRouter(
+                options: ProviderSettingsStore.openRouterOptions(),
+                reasoningEffort: ProviderSettingsStore.reasoningEffort(for: provider)
+            )
+        case .gemini:
+            return .gemini(
+                thinkingConfig: ProviderSettingsStore.thinkingConfig(for: provider)
+            )
+        case .claude, .ollama:
+            return .none
+        }
+    }
 
     /// Custom Base URL을 검증합니다.
     /// - Parameter urlString: 검증할 URL 문자열
