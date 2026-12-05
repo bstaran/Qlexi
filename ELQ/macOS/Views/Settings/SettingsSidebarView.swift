@@ -37,7 +37,7 @@ internal struct SettingsSidebarView: View {
 
             Divider()
 
-            Text("ELQ v\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
+            Text("Qlexi v\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

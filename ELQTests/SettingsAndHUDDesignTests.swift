@@ -84,6 +84,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
             sidebar.contains("accessibilityLabel(\"App version\")")
                 || settings.contains("accessibilityLabel(\"App version\")")
         )
+        XCTAssertTrue(sidebar.contains("Qlexi v\\("))
+        XCTAssertFalse(general.contains("Qlexi v\\("))
         XCTAssertFalse(general.contains("ELQ v\\("))
     }
 

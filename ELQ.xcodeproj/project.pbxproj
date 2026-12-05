@@ -63,14 +63,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		15CFG0022F1CCCEE0009ABD6 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
 		153D5B8E2F1CCCEE0009ABD6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -78,6 +70,14 @@
 				15AABB002F1DDDEE00000001 /* ELQTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		15CFG0022F1CCCEE0009ABD6 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -339,6 +339,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Qlexi;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -383,6 +384,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Qlexi;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

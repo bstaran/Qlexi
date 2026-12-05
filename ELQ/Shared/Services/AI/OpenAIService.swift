@@ -102,8 +102,10 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
     private func applyOpenRouterHeadersIfNeeded(to request: inout URLRequest, provider: AIProvider) {
         guard provider == .openrouter else { return }
 
-        let siteURL = Bundle.main.bundleIdentifier.map { "https://\($0)" } ?? "https://elq.app"
-        let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "ELQ"
+        let siteURL = Bundle.main.bundleIdentifier.map { "https://\($0)" } ?? "https://github.com/bstaran/Qlexi"
+        let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? "Qlexi"
         request.setValue(siteURL, forHTTPHeaderField: "HTTP-Referer")
         request.setValue(appName, forHTTPHeaderField: "X-OpenRouter-Title")
     }

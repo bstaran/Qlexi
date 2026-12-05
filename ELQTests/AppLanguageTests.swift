@@ -85,6 +85,30 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(OpenRouterRoutingMode.balanced.displayName(in: .english), "Balanced")
     }
 
+    func testUserFacingBrandCopyUsesQlexiConsistently() throws {
+        XCTAssertEqual(HotkeyType.activateApp.displayName(in: .korean), "Qlexi 활성화")
+        XCTAssertEqual(HotkeyType.activateApp.displayName(in: .english), "Activate Qlexi")
+        XCTAssertTrue(HotkeyType.activateApp.description(in: .english).contains("Qlexi"))
+        XCTAssertTrue(DirectTranslationDisplayMode.mainWindow.description(in: .korean).contains("Qlexi"))
+        XCTAssertTrue(DirectTranslationDisplayMode.mainWindow.description(in: .english).contains("Qlexi"))
+
+        let menu = try sourceContents(at: "ELQ/AppDelegate+Menu.swift")
+        XCTAssertTrue(menu.contains("Qlexi 열기"))
+        XCTAssertTrue(menu.contains("Open Qlexi"))
+        XCTAssertTrue(menu.contains("Qlexi 종료"))
+        XCTAssertTrue(menu.contains("Quit Qlexi"))
+
+        let mainSidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
+        XCTAssertTrue(mainSidebar.contains("Section(\"Qlexi\")"))
+
+        let appDelegate = try sourceContents(at: "ELQ/AppDelegate.swift")
+        XCTAssertTrue(appDelegate.contains("window.title = \"Qlexi\""))
+
+        let infoPlist = try sourceContents(at: "ELQ/Info.plist")
+        XCTAssertTrue(infoPlist.contains("Qlexi가"))
+        XCTAssertFalse(infoPlist.contains("ELQ가"))
+    }
+
     // MARK: - Accent Color Restraint Contracts
 
     func testAccentColorIsNotOverusedOnLargeSurfacesHoverStatesOrDecorativeIcons() throws {

@@ -9,9 +9,9 @@ extension AppDelegate {
         let lang = L10n.resolvedLanguage()
         menu = NSMenu()
 
-        // ELQ 열기 (메인 윈도우)
+        // Qlexi 열기 (메인 윈도우)
         let openItem = NSMenuItem(
-            title: lang.text(ko: "ELQ 열기", en: "Open ELQ"),
+            title: lang.text(ko: "Qlexi 열기", en: "Open Qlexi"),
             action: #selector(openMainWindow),
             keyEquivalent: "o"
         )
@@ -33,7 +33,7 @@ extension AppDelegate {
 
         // 종료
         let quitItem = NSMenuItem(
-            title: lang.text(ko: "ELQ 종료", en: "Quit ELQ"),
+            title: lang.text(ko: "Qlexi 종료", en: "Quit Qlexi"),
             action: #selector(quitApp),
             keyEquivalent: "q"
         )

@@ -34,8 +34,8 @@ enum DirectTranslationDisplayMode: String, CaseIterable, Identifiable {
             )
         case .mainWindow:
             return language.text(
-                ko: "ELQ 메인 창을 열어 번역 결과를 표시합니다",
-                en: "Open ELQ and translate in the main window"
+                ko: "Qlexi 메인 창을 열어 번역 결과를 표시합니다",
+                en: "Open Qlexi and translate in the main window"
             )
         }
     }

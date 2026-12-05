@@ -3,7 +3,7 @@ import Foundation
 
 /// 단축키 타입
 enum HotkeyType: String, CaseIterable, Codable {
-    case activateApp = "activateApp"           // ELQ 활성화
+    case activateApp = "activateApp"           // Qlexi 활성화
     case translateSelection = "translateSelection" // 선택 텍스트 번역
     case captureScreen = "captureScreen"       // 화면 캡처 + OCR
     case showHistory = "showHistory"           // 히스토리 패널 토글
@@ -16,7 +16,7 @@ enum HotkeyType: String, CaseIterable, Codable {
     func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .activateApp:
-            return language.text(ko: "ELQ 활성화", en: "Activate ELQ")
+            return language.text(ko: "Qlexi 활성화", en: "Activate Qlexi")
         case .translateSelection:
             return language.text(ko: "선택 텍스트 번역", en: "Translate Selection")
         case .captureScreen:
@@ -37,7 +37,7 @@ enum HotkeyType: String, CaseIterable, Codable {
         case .activateApp:
             return language.text(
                 ko: "앱을 활성화하고 번역 창을 엽니다",
-                en: "Activate ELQ and open the translation window"
+                en: "Activate Qlexi and open the translation window"
             )
         case .translateSelection:
             return language.text(

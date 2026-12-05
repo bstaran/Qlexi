@@ -147,7 +147,7 @@ final class DirectTranslationController {
                 return .failure(
                     captureError(
                         code: 1,
-                        message: "화면 캡처 권한이 필요합니다. 시스템 환경설정 > 개인 정보 보호 > 화면 기록에서 ELQ를 허용해주세요."
+                        message: "화면 캡처 권한이 필요합니다. 시스템 환경설정 > 개인 정보 보호 > 화면 기록에서 Qlexi를 허용해주세요."
                     )
                 )
             case .invalidRect:

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="qlexi-surface" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F2F9F8"/>
+      <stop offset="100%" stop-color="#E0EFED"/>
+    </linearGradient>
+    <linearGradient id="qlexi-card" x1="236" y1="252" x2="744" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="qlexi-ear" x1="720" y1="604" x2="790" y2="806" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="qlexi-fold" x1="564" y1="580" x2="654" y2="670" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#094E4A"/>
+      <stop offset="100%" stop-color="#0B6660"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#qlexi-surface)" stroke="#0F172A" stroke-opacity="0.08" stroke-width="2"/>
+  <path fill-rule="evenodd" d="M 372 252 L 608 252 Q 744 252 744 388 L 744 580 L 564 760 L 372 760 Q 236 760 236 624 L 236 388 Q 236 252 372 252 Z M 618 490 A 144 144 0 1 0 330 490 A 144 144 0 1 0 618 490 Z" fill="url(#qlexi-card)"/>
+  <path d="M 588 736 L 756 806 Q 790 806 790 772 L 720 604 Z" fill="url(#qlexi-ear)"/>
+  <path d="M 564 760 L 564 616 Q 564 580 600 580 L 744 580 Z" fill="url(#qlexi-fold)"/>
+</svg>

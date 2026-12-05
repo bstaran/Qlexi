@@ -78,7 +78,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     /// 메뉴바용 단색 템플릿 아이콘.
-    /// Asset Catalog `MenuBarIcon` (지구본 + AI 말풍선)을 template로 렌더링한다.
+    /// Asset Catalog `MenuBarIcon` (Qlexi 심볼)을 template로 렌더링한다.
     static func makeStatusItemImage() -> NSImage? {
         guard let image = NSImage(named: "MenuBarIcon") else {
             return nil
@@ -210,7 +210,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "ELQ"
+        window.title = "Qlexi"
 
         window.isOpaque = true
         window.backgroundColor = .windowBackgroundColor

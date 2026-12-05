@@ -15,7 +15,7 @@ internal struct MainSidebarView: View {
     internal var body: some View {
         VStack(spacing: 0) {
             List(selection: primarySelection) {
-                Section("ELQ") {
+                Section("Qlexi") {
                     ForEach(MainNavigation.primaryItems) { item in
                         Label(item.tab.label(in: language), systemImage: item.systemImage)
                             .font(typography.control)

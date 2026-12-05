@@ -80,8 +80,8 @@ internal struct GeneralSettingsView: View {
                 SettingsControlRow(
                     title: language.text(ko: "로그인 시 실행", en: "Launch at Login"),
                     description: language.text(
-                        ko: "macOS에 로그인할 때 ELQ를 자동으로 시작합니다",
-                        en: "Automatically start ELQ when you log in"
+                        ko: "macOS에 로그인할 때 Qlexi를 자동으로 시작합니다",
+                        en: "Automatically start Qlexi when you log in"
                     )
                 ) {
                     Toggle("", isOn: $launchAtLogin)
@@ -136,8 +136,8 @@ internal struct GeneralSettingsView: View {
                 SettingsControlRow(
                     title: language.text(ko: "메뉴 막대에 표시", en: "Show in Menu Bar"),
                     description: language.text(
-                        ko: "상단 메뉴 막대에서 언제든 ELQ를 열 수 있습니다",
-                        en: "Keep ELQ available from the menu bar"
+                        ko: "상단 메뉴 막대에서 언제든 Qlexi를 열 수 있습니다",
+                        en: "Keep Qlexi available from the menu bar"
                     )
                 ) {
                     Toggle("", isOn: $showInMenuBar)
@@ -164,8 +164,8 @@ internal struct GeneralSettingsView: View {
                 SettingsControlRow(
                     title: language.text(ko: "전역 단축키", en: "Global Shortcut"),
                     description: language.text(
-                        ko: "어느 앱에서든 ELQ를 바로 활성화합니다",
-                        en: "Activate ELQ from anywhere"
+                        ko: "어느 앱에서든 Qlexi를 바로 활성화합니다",
+                        en: "Activate Qlexi from anywhere"
                     )
                 ) {
                     HStack(spacing: AppSpacing.small) {
