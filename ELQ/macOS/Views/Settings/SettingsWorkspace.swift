@@ -11,6 +11,7 @@ import SwiftUI
 struct SettingsWorkspace: View {
     enum Category: String, CaseIterable, Hashable, Identifiable {
         case general
+        case appearance
         case shortcuts
         case api
 
@@ -19,6 +20,7 @@ struct SettingsWorkspace: View {
         var title: String {
             switch self {
             case .general: return "General"
+            case .appearance: return "Appearance"
             case .shortcuts: return "Shortcuts"
             case .api: return "API"
             }
@@ -28,6 +30,8 @@ struct SettingsWorkspace: View {
             switch self {
             case .general:
                 return "App behavior, quick access, and translation languages"
+            case .appearance:
+                return "Customize theme, accent color, font, and text size"
             case .shortcuts:
                 return "Customize global keyboard shortcuts"
             case .api:
@@ -38,6 +42,7 @@ struct SettingsWorkspace: View {
         var systemImage: String {
             switch self {
             case .general: return "gearshape"
+            case .appearance: return "paintbrush"
             case .shortcuts: return "keyboard"
             case .api: return "key"
             }
@@ -45,6 +50,7 @@ struct SettingsWorkspace: View {
     }
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Binding var selectedCategory: Category
     var onClose: (() -> Void)?
@@ -78,11 +84,11 @@ struct SettingsWorkspace: View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
                 Text(selectedCategory.title)
-                    .font(AppTypography.workspaceTitle)
+                    .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)
 
                 Text(selectedCategory.subtitle)
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
                     .lineLimit(2)
             }
@@ -120,6 +126,8 @@ struct SettingsWorkspace: View {
         switch category {
         case .general:
             GeneralSettingsView { selectedCategory = .shortcuts }
+        case .appearance:
+            AppearanceSettingsView()
         case .shortcuts:
             ShortcutsSettingsView()
         case .api:
