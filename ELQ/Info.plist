@@ -5,8 +5,8 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Qlexi가 다른 앱에서 선택한 텍스트를 가져오기 위해 접근성 권한이 필요합니다.</string>
+	<string>Qlexi needs Accessibility access to read selected text from other apps for instant translation.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Qlexi가 화면의 텍스트를 인식하기 위해 화면 녹화 권한이 필요합니다.</string>
+	<string>Qlexi needs Screen Recording access to capture screen regions for on-device OCR translation.</string>
 </dict>
 </plist>

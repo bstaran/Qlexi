@@ -22,9 +22,22 @@
 		15CFG0012F1CCCEE0009ABD6 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		15INFO012F1CCCEE0009ABD6 /* Exceptions for "ELQ" folder in "ELQ" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 153D5B8C2F1CCCEE0009ABD6 /* ELQ */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		153D5B8F2F1CCCEE0009ABD6 /* ELQ */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				15INFO012F1CCCEE0009ABD6 /* Exceptions for "ELQ" folder in "ELQ" target */,
+			);
 			path = ELQ;
 			sourceTree = "<group>";
 		};
@@ -339,6 +352,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ELQ/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Qlexi;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -384,6 +398,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ELQ/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Qlexi;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;

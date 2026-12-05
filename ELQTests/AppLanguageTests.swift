@@ -105,8 +105,9 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertTrue(appDelegate.contains("window.title = \"Qlexi\""))
 
         let infoPlist = try sourceContents(at: "ELQ/Info.plist")
-        XCTAssertTrue(infoPlist.contains("Qlexi가"))
-        XCTAssertFalse(infoPlist.contains("ELQ가"))
+        XCTAssertTrue(infoPlist.contains("Qlexi needs Accessibility"))
+        XCTAssertTrue(infoPlist.contains("Qlexi needs Screen Recording"))
+        XCTAssertFalse(infoPlist.contains("ELQ"))
     }
 
     // MARK: - Accent Color Restraint Contracts

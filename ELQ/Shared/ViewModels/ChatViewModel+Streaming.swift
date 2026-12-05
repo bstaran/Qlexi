@@ -14,29 +14,15 @@ extension ChatViewModel {
     internal func translateStreaming(text: String, sourceLanguage: String, targetLanguage: String) {
         performStreamingTask { [weak self] service in
             guard let self else { return }
-            #if DEBUG
-            print("[DEBUG] service.translateStreaming 호출 시작")
-            #endif
             let stream = try await service.translateStreaming(
                 text: text,
                 from: sourceLanguage,
                 to: targetLanguage
             )
-            #if DEBUG
-            print("[DEBUG] AsyncStream 수신 시작")
-            var chunkCount = 0
-            #endif
             for await chunk in stream {
                 guard !Task.isCancelled else { break }
                 self.streamingText += chunk
-                #if DEBUG
-                chunkCount += 1
-                print("[DEBUG] chunk #\(chunkCount): \(chunk)")
-                #endif
             }
-            #if DEBUG
-            print("[DEBUG] 스트리밍 완료, 총 \(chunkCount)개 chunk, 전체텍스트길이=\(self.streamingText.count)")
-            #endif
             guard !Task.isCancelled else { return }
             self.lastTranslationText = self.streamingText
             self.addAssistantMessage(self.streamingText)
