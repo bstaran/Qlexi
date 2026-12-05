@@ -107,7 +107,11 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
 
     func testOpenAIServiceMaps401ToInvalidAPIKey() async throws {
         let session = makeSession()
-        let configuration = AIServiceConfiguration(apiKey: "bad-key", provider: .openai)
+        let configuration = AIServiceConfiguration(
+            apiKey: "bad-key",
+            provider: .openai,
+            model: "gpt-4o"
+        )
         let service = OpenAIService(configuration: configuration, session: session)
 
         HTTPTestURLProtocol.registerHandler { request in
@@ -129,7 +133,11 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
 
     func testClaudeServiceMaps429ToRateLimitExceeded() async throws {
         let session = makeSession()
-        let configuration = AIServiceConfiguration(apiKey: "test-key", provider: .claude)
+        let configuration = AIServiceConfiguration(
+            apiKey: "test-key",
+            provider: .claude,
+            model: "claude-sonnet-4-20250514"
+        )
         let service = ClaudeService(configuration: configuration, session: session)
 
         HTTPTestURLProtocol.registerHandler { request in
@@ -151,7 +159,11 @@ final class NetworkSecurityAndErrorMappingTests: XCTestCase {
 
     func testGeminiServiceMaps403ToInvalidAPIKey() async throws {
         let session = makeSession()
-        let configuration = AIServiceConfiguration(apiKey: "bad-key", provider: .gemini)
+        let configuration = AIServiceConfiguration(
+            apiKey: "bad-key",
+            provider: .gemini,
+            model: "gemini-2.5-flash-lite"
+        )
         let service = GeminiService(configuration: configuration, session: session)
 
         HTTPTestURLProtocol.registerHandler { request in

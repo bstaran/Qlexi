@@ -24,6 +24,13 @@ internal enum ProviderSettingsErrorMessage {
             en: "Invalid Base URL."
         )
     }
+
+    internal static var missingModelName: String {
+        L10n.text(
+            ko: "모델 이름을 입력해 주세요.",
+            en: "Please enter a model name."
+        )
+    }
 }
 
 // MARK: - Provider Connection Verifier

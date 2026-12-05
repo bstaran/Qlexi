@@ -9,6 +9,7 @@ import Foundation
 
 enum AIServiceError: LocalizedError {
     case invalidAPIKey
+    case missingModel
     case networkError(Error)
     case invalidResponse
     case rateLimitExceeded
@@ -24,6 +25,11 @@ enum AIServiceError: LocalizedError {
         switch self {
         case .invalidAPIKey:
             return "유효하지 않은 API 키입니다."
+        case .missingModel:
+            return L10n.text(
+                ko: "모델 이름이 설정되지 않았습니다. 설정에서 모델 이름을 입력해 주세요.",
+                en: "No model name is configured. Please enter a model name in Settings."
+            )
         case .networkError(let error):
             return "네트워크 오류: \(error.localizedDescription)"
         case .invalidResponse:

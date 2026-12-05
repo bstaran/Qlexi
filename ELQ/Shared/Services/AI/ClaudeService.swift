@@ -16,6 +16,7 @@ struct ClaudeWireAdapter: AIProviderWireAdapter {
         stream: Bool,
         requestKind: AIRequestKind
     ) throws -> URLRequest {
+        let model = try configuration.requireModel()
         var request = URLRequest(url: configuration.effectiveBaseURL.appendingPathComponent("messages"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -32,7 +33,7 @@ struct ClaudeWireAdapter: AIProviderWireAdapter {
         }
 
         var body: [String: Any] = [
-            "model": configuration.defaultModel,
+            "model": model,
             "max_tokens": configuration.maxTokens,
             "messages": chatMessages
         ]

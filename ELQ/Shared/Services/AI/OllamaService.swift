@@ -16,6 +16,7 @@ struct OllamaWireAdapter: AIProviderWireAdapter {
         stream: Bool,
         requestKind: AIRequestKind
     ) throws -> URLRequest {
+        let model = try configuration.requireModel()
         let endpoint = configuration.effectiveBaseURL.appendingPathComponent("v1/chat/completions")
 
         var request = URLRequest(url: endpoint)
@@ -28,7 +29,7 @@ struct OllamaWireAdapter: AIProviderWireAdapter {
         }
 
         let requestBody = OllamaRequest(
-            model: configuration.defaultModel,
+            model: model,
             messages: messages.map { message in
                 OllamaRequest.Message(
                     role: message.role.rawValue,

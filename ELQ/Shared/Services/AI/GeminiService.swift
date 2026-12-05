@@ -16,9 +16,10 @@ struct GeminiWireAdapter: AIProviderWireAdapter {
         stream: Bool,
         requestKind: AIRequestKind
     ) throws -> URLRequest {
+        let model = try configuration.requireModel()
         let action = stream ? "streamGenerateContent" : "generateContent"
         let baseURLString =
-            "\(configuration.effectiveBaseURL.absoluteString)/models/\(configuration.defaultModel):\(action)"
+            "\(configuration.effectiveBaseURL.absoluteString)/models/\(model):\(action)"
 
         let url: URL
         if stream {

@@ -20,6 +20,7 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
         stream: Bool,
         requestKind: AIRequestKind
     ) throws -> URLRequest {
+        let model = try configuration.requireModel()
         var request = URLRequest(
             url: configuration.effectiveBaseURL.appendingPathComponent("chat/completions")
         )
@@ -36,7 +37,7 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
         }
 
         var body: [String: Any] = [
-            "model": configuration.defaultModel,
+            "model": model,
             "max_tokens": configuration.maxTokens,
             "messages": chatMessages
         ]

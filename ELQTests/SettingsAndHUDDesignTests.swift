@@ -249,9 +249,25 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsStore.setConnected(false"))
         XCTAssertTrue(saveCurrentSettings.contains("connectionVerifier.reportFailure("))
         XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsErrorMessage.keychainSaveFailed"))
+        XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsErrorMessage.missingModelName"))
         XCTAssertTrue(saveCurrentSettings.contains("onSettingsChanged()"))
         XCTAssertTrue(saveCurrentSettings.contains("return false"))
         XCTAssertTrue(storeSource.contains("guard case .success = keyResult else"))
+    }
+
+    func testOpenRouterSettingsRequireModelNameBeforeSaving() throws {
+        let source = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/OpenRouterSettingsFields.swift"
+        )
+        let saveCurrentSettings = try sourceSlice(
+            source,
+            from: "private func saveCurrentSettings()",
+            to: "private func connectOpenRouter()"
+        )
+
+        XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsErrorMessage.missingModelName"))
+        XCTAssertTrue(saveCurrentSettings.contains("connectionVerifier.reportFailure("))
+        XCTAssertTrue(saveCurrentSettings.contains("ProviderSettingsStore.setConnected(false, for: .openrouter)"))
     }
 
     func testOpenRouterSettingsExposeReasoningEffortField() throws {

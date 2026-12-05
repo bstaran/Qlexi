@@ -179,24 +179,17 @@ struct AIServiceConfiguration: Sendable {
         }
     }
 
-    nonisolated var defaultModel: String {
-        if let model = model {
-            return model
+    /// Trimmed configured model identifier, or `nil` when empty or unset.
+    nonisolated var configuredModel: String? {
+        Self.trimmedNonEmpty(model)
+    }
+
+    /// Returns the configured model identifier or throws `AIServiceError.missingModel`.
+    nonisolated func requireModel() throws -> String {
+        guard let configuredModel else {
+            throw AIServiceError.missingModel
         }
-        switch provider {
-        case .claude:
-            return "claude-sonnet-4-20250514"
-        case .openai:
-            return "gpt-4o"
-        case .xai:
-            return "grok-4.7"
-        case .openrouter:
-            return "openai/gpt-4o"
-        case .gemini:
-            return "gemini-2.5-flash-lite"
-        case .ollama:
-            return "llama2"
-        }
+        return configuredModel
     }
 
     nonisolated var effectiveBaseURL: URL {
@@ -234,7 +227,7 @@ struct AIServiceConfiguration: Sendable {
     }
 
     nonisolated private var normalizedModelIdentifier: String {
-        let trimmed = defaultModel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = (configuredModel ?? "").lowercased()
         if let lastSegment = trimmed.split(separator: "/").last {
             return String(lastSegment)
         }

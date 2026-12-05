@@ -155,6 +155,18 @@ internal struct OpenRouterSettingsFields: View {
     }
 
     private func saveCurrentSettings() -> Bool {
+        let trimmedModelID = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedModelID.isEmpty == false else {
+            ProviderSettingsStore.setConnected(false, for: .openrouter)
+            connectionVerifier.reportFailure(
+                ProviderSettingsErrorMessage.missingModelName,
+                onStateChanged: onConnectionStateChanged
+            )
+            onSettingsChanged()
+            return false
+        }
+        modelID = trimmedModelID
+
         let options = OpenRouterRequestOptions(
             routingMode: routingMode,
             preferredProviders: OpenRouterRequestOptions.preferredProviders(from: preferredProvidersRaw)
@@ -163,7 +175,7 @@ internal struct OpenRouterSettingsFields: View {
             provider: .openrouter,
             purpose: purpose,
             apiKey: apiKey,
-            modelName: modelID,
+            modelName: trimmedModelID,
             options: .openRouter(options: options, reasoningEffort: reasoningEffort)
         )
 

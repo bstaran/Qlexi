@@ -243,13 +243,14 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertNil(captured?.value(forHTTPHeaderField: "Authorization"))
     }
 
-    func testXAIUsesXAIEndpointDefaultModelAndReasoningEffortField() async throws {
+    func testXAIUsesXAIEndpointAndReasoningEffortField() async throws {
         RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
         let session = makeCapturingSession()
 
         let config = AIServiceConfiguration(
             apiKey: "xai-test-key",
             provider: .xai,
+            model: "grok-4.7",
             reasoningEffort: "low"
         )
         let service = OpenAIService(configuration: config, session: session)
@@ -274,6 +275,47 @@ final class OpenAIServiceTests: XCTestCase {
 
         let resolvedProvider = await service.provider
         XCTAssertEqual(resolvedProvider, .xai)
+    }
+
+    func testAllProvidersThrowMissingModelWhenModelIsUnsetOrBlank() async {
+        let session = makeCapturingSession()
+
+        for provider in AIProvider.allCases {
+            for blankModel in [nil, "", "   "] as [String?] {
+                RequestCapturingProtocol.reset()
+                let config = AIServiceConfiguration(
+                    apiKey: "test-key",
+                    provider: provider,
+                    model: blankModel
+                )
+                let service: any AIService
+                switch provider {
+                case .claude:
+                    service = ClaudeService(configuration: config, session: session)
+                case .openai, .xai, .openrouter:
+                    service = OpenAIService(configuration: config, session: session)
+                case .gemini:
+                    service = GeminiService(configuration: config, session: session)
+                case .ollama:
+                    service = OllamaService(configuration: config, session: session)
+                }
+
+                do {
+                    _ = try await service.chat(messages: [Message(role: .user, content: "Hello")])
+                    XCTFail("Expected missingModel for \(provider) with model=\(String(describing: blankModel))")
+                } catch let error as AIServiceError {
+                    guard case .missingModel = error else {
+                        return XCTFail("Expected missingModel for \(provider), got \(error)")
+                    }
+                    XCTAssertNil(
+                        RequestCapturingProtocol.capturedRequest,
+                        "Should not send network request when model is missing for \(provider)"
+                    )
+                } catch {
+                    XCTFail("Unexpected error for \(provider): \(error)")
+                }
+            }
+        }
     }
 
     func testXAIWithoutReasoningEffortIncludesTranslationTemperature() async throws {

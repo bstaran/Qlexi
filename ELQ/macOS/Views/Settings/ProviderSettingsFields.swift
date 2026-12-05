@@ -181,11 +181,23 @@ internal struct ProviderSettingsFields: View {
     }
 
     private func saveCurrentSettings() -> Bool {
+        let trimmedModelName = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedModelName.isEmpty == false else {
+            ProviderSettingsStore.setConnected(false, for: provider)
+            connectionVerifier.reportFailure(
+                ProviderSettingsErrorMessage.missingModelName,
+                onStateChanged: onConnectionStateChanged
+            )
+            onSettingsChanged()
+            return false
+        }
+        modelName = trimmedModelName
+
         let snapshot = ProviderSettingsSnapshot(
             provider: provider,
             purpose: purpose,
             apiKey: apiKey,
-            modelName: modelName,
+            modelName: trimmedModelName,
             customBaseURL: customBaseURL,
             options: currentProviderOptions
         )
