@@ -15,12 +15,13 @@ final class MacNativeDesignTests: XCTestCase {
     func testSettingsTabsUseSystemOnlySections() {
         XCTAssertEqual(
             SettingsWorkspace.Category.allCases.map(\.rawValue),
-            ["general", "shortcuts", "api"]
+            ["general", "appearance", "shortcuts", "api"]
         )
     }
 
     func testSettingsCategoriesExposeSidebarIcons() {
         XCTAssertEqual(SettingsWorkspace.Category.general.systemImage, "gearshape")
+        XCTAssertEqual(SettingsWorkspace.Category.appearance.systemImage, "paintbrush")
         XCTAssertEqual(SettingsWorkspace.Category.shortcuts.systemImage, "keyboard")
         XCTAssertEqual(SettingsWorkspace.Category.api.systemImage, "key")
     }
@@ -73,21 +74,31 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(modal.contains("alignment: .center"))
     }
 
-    func testCustomAppearancePanelIsRemoved() {
+    func testAppearanceSettingsPanelUsesNativeForm() throws {
         let url = projectRootURL.appending(path: "ELQ/macOS/Views/Settings/AppearanceSettingsView.swift")
 
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path()))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path()))
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("Form {"))
+        XCTAssertTrue(source.contains(".elqSettingsFormStyle()"))
+        XCTAssertFalse(source.contains("SettingsCard"))
     }
 
     // MARK: - Theme Tests
 
-    func testThemeProviderDoesNotReadCustomAppearanceDefaults() throws {
+    func testThemeProviderReadsThemeSettingsWithoutLegacyGlassOverrides() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/Theme/ThemeModifiers.swift")
 
         XCTAssertFalse(source.contains("accentColorHex"))
         XCTAssertFalse(source.contains("panelTransparency"))
         XCTAssertFalse(source.contains("blurIntensity"))
-        XCTAssertFalse(source.contains("@AppStorage(\"compactMode\")"))
+        XCTAssertTrue(source.contains("ThemeSettings.Keys.appearanceMode"))
+        XCTAssertTrue(source.contains("ThemeSettings.Keys.accentColor"))
+        XCTAssertTrue(source.contains("ThemeSettings.Keys.fontFamily"))
+        XCTAssertTrue(source.contains("ThemeSettings.Keys.fontSize"))
+        XCTAssertTrue(source.contains("ThemeSettings.Keys.compactMode"))
+        XCTAssertTrue(source.contains(".environment(\\.typography, typography)"))
+        XCTAssertTrue(source.contains(".preferredColorScheme(appearanceMode.colorScheme)"))
     }
 
     func testPerplexitySidebarImplementationIsRemoved() {

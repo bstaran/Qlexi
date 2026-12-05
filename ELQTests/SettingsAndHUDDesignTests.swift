@@ -5,6 +5,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
     func testSettingsTabsUseNativeFormsAndSectionsWithoutCards() throws {
         for path in [
             "ELQ/macOS/Views/Settings/GeneralSettingsView.swift",
+            "ELQ/macOS/Views/Settings/AppearanceSettingsView.swift",
             "ELQ/macOS/Views/Settings/ShortcutsSettingsView.swift",
             "ELQ/macOS/Views/Settings/APISettingsView.swift"
         ] {
@@ -63,9 +64,11 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains(".frame(width: 720, height: 600)"))
         XCTAssertTrue(source.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"))
         XCTAssertTrue(source.contains("case general"))
+        XCTAssertTrue(source.contains("case appearance"))
         XCTAssertTrue(source.contains("case shortcuts"))
         XCTAssertTrue(source.contains("case api"))
         XCTAssertTrue(source.contains("GeneralSettingsView"))
+        XCTAssertTrue(source.contains("AppearanceSettingsView"))
         XCTAssertTrue(source.contains("ShortcutsSettingsView"))
         XCTAssertTrue(source.contains("APISettingsView"))
     }
@@ -92,8 +95,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("struct SettingsRowLabel"))
         XCTAssertTrue(source.contains("struct SettingsControlRow"))
         XCTAssertTrue(source.contains("HStack(alignment: .center"))
-        XCTAssertTrue(source.contains("AppTypography.control.weight(.medium)"))
-        XCTAssertTrue(source.contains("AppTypography.supporting"))
+        XCTAssertTrue(source.contains("typography.font(for: .control, weight: .medium)"))
+        XCTAssertTrue(source.contains("typography.supporting"))
         XCTAssertTrue(source.contains("theme.textSecondary"))
         XCTAssertFalse(source.contains(".foregroundStyle(.secondary)"))
         XCTAssertTrue(source.contains("AppSpacing.large") || source.contains("AppSpacing.medium"))
@@ -481,8 +484,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("maxHeight: DirectTranslationLayout.maximumHeight"))
         XCTAssertTrue(source.contains("width: DirectTranslationLayout.actionSize"))
         XCTAssertTrue(source.contains("height: DirectTranslationLayout.actionSize"))
-        XCTAssertTrue(source.contains("AppTypography.body"))
-        XCTAssertTrue(source.contains("AppTypography.supporting"))
+        XCTAssertTrue(source.contains("typography.body"))
+        XCTAssertTrue(source.contains("typography.supporting"))
         XCTAssertTrue(source.contains("theme.textPrimary"))
         XCTAssertTrue(source.contains(".accessibilityLabel("))
         XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
@@ -627,7 +630,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(source.contains(".listStyle(.sidebar)"))
-        XCTAssertTrue(source.contains("AppTypography.control"))
+        XCTAssertTrue(source.contains("typography.control"))
         XCTAssertTrue(source.contains("MainNavigation.settingsItem"))
         XCTAssertTrue(source.contains(".accessibilityHint("))
         XCTAssertTrue(source.contains("List(selection: primarySelection)"))

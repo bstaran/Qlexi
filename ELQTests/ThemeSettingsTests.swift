@@ -1,0 +1,201 @@
+import AppKit
+@testable import ELQ
+import SwiftUI
+import XCTest
+
+final class ThemeSettingsTests: XCTestCase {
+    private var suiteName: String!
+    private var userDefaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "ELQ.ThemeSettingsTests.\(UUID().uuidString)"
+        userDefaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        if let suiteName {
+            userDefaults?.removePersistentDomain(forName: suiteName)
+        }
+        userDefaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    // MARK: - ThemeSettings Defaults & Persistence
+
+    func testThemeSettingsUsesExpectedDefaultsWhenEmpty() {
+        let settings = ThemeSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(settings.appearanceMode, .system)
+        XCTAssertEqual(settings.accentColor, .teal)
+        XCTAssertEqual(settings.fontChoice, .system)
+        XCTAssertEqual(settings.fontSize, 13.0)
+        XCTAssertFalse(settings.compactMode)
+        XCTAssertTrue(settings.isDefault)
+    }
+
+    func testThemeSettingsLoadsPersistedValues() {
+        userDefaults.set(AppAppearanceMode.dark.rawValue, forKey: ThemeSettings.Keys.appearanceMode)
+        userDefaults.set(AppAccentColor.indigo.rawValue, forKey: ThemeSettings.Keys.accentColor)
+        userDefaults.set(AppFontChoice.serif.rawValue, forKey: ThemeSettings.Keys.fontFamily)
+        userDefaults.set(16.0, forKey: ThemeSettings.Keys.fontSize)
+        userDefaults.set(true, forKey: ThemeSettings.Keys.compactMode)
+
+        let settings = ThemeSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(settings.appearanceMode, .dark)
+        XCTAssertEqual(settings.accentColor, .indigo)
+        XCTAssertEqual(settings.fontChoice, .serif)
+        XCTAssertEqual(settings.fontSize, 16.0)
+        XCTAssertTrue(settings.compactMode)
+        XCTAssertFalse(settings.isDefault)
+    }
+
+    func testThemeSettingsFallsBackAndClampsInvalidValues() {
+        userDefaults.set("invalid_mode", forKey: ThemeSettings.Keys.appearanceMode)
+        userDefaults.set("invalid_accent", forKey: ThemeSettings.Keys.accentColor)
+        userDefaults.set("unknown_font", forKey: ThemeSettings.Keys.fontFamily)
+        userDefaults.set(99.0, forKey: ThemeSettings.Keys.fontSize)
+
+        let clampedHigh = ThemeSettings(userDefaults: userDefaults)
+        XCTAssertEqual(clampedHigh.appearanceMode, .system)
+        XCTAssertEqual(clampedHigh.accentColor, .teal)
+        XCTAssertEqual(clampedHigh.fontChoice, .system)
+        XCTAssertEqual(clampedHigh.fontSize, ThemeSettings.maxFontSize)
+
+        userDefaults.set(4.0, forKey: ThemeSettings.Keys.fontSize)
+        let clampedLow = ThemeSettings(userDefaults: userDefaults)
+        XCTAssertEqual(clampedLow.fontSize, ThemeSettings.minFontSize)
+
+        XCTAssertEqual(ThemeSettings.clampedFontSize(0), ThemeSettings.defaultFontSize)
+        XCTAssertEqual(ThemeSettings.clampedFontSize(-5), ThemeSettings.defaultFontSize)
+        XCTAssertEqual(ThemeSettings.clampedFontSize(.nan), ThemeSettings.defaultFontSize)
+        XCTAssertEqual(ThemeSettings.clampedFontSize(.infinity), ThemeSettings.defaultFontSize)
+    }
+
+    func testThemeSettingsResetRestoresDefaults() {
+        userDefaults.set(AppAppearanceMode.light.rawValue, forKey: ThemeSettings.Keys.appearanceMode)
+        userDefaults.set(AppAccentColor.rose.rawValue, forKey: ThemeSettings.Keys.accentColor)
+        userDefaults.set(AppFontChoice.custom("Helvetica Neue").rawValue, forKey: ThemeSettings.Keys.fontFamily)
+        userDefaults.set(18.0, forKey: ThemeSettings.Keys.fontSize)
+        userDefaults.set(true, forKey: ThemeSettings.Keys.compactMode)
+
+        ThemeSettings.reset(in: userDefaults)
+        let restored = ThemeSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(restored, .default)
+        XCTAssertTrue(restored.isDefault)
+    }
+
+    // MARK: - Appearance Mode & Accent Color
+
+    func testAppearanceModeMapsColorSchemeAndNSAppearance() {
+        XCTAssertNil(AppAppearanceMode.system.colorScheme)
+        XCTAssertEqual(AppAppearanceMode.light.colorScheme, .light)
+        XCTAssertEqual(AppAppearanceMode.dark.colorScheme, .dark)
+
+        XCTAssertNil(AppAppearanceMode.system.nsAppearanceName)
+        XCTAssertEqual(AppAppearanceMode.light.nsAppearanceName, .aqua)
+        XCTAssertEqual(AppAppearanceMode.dark.nsAppearanceName, .darkAqua)
+    }
+
+    func testAccentColorsProvideNonEmptyTitles() {
+        XCTAssertGreaterThanOrEqual(AppAccentColor.allCases.count, 6)
+        for accent in AppAccentColor.allCases {
+            XCTAssertFalse(accent.title.isEmpty)
+        }
+    }
+
+    // MARK: - AppFontChoice
+
+    func testFontChoiceRoundTripsPresetsAndCustomFamilies() {
+        for preset in AppFontChoice.presetCases {
+            let decoded = AppFontChoice(rawValue: preset.rawValue)
+            XCTAssertEqual(decoded, preset)
+            XCTAssertNotNil(preset.systemDesign)
+            XCTAssertFalse(preset.displayName.isEmpty)
+        }
+
+        let custom = AppFontChoice.custom("Helvetica Neue")
+        XCTAssertEqual(custom.rawValue, "custom:Helvetica Neue")
+        XCTAssertEqual(AppFontChoice(rawValue: custom.rawValue), custom)
+        XCTAssertEqual(custom.displayName, "Helvetica Neue")
+        XCTAssertNil(custom.systemDesign)
+
+        XCTAssertEqual(AppFontChoice(rawValue: "custom:   "), .system)
+        XCTAssertEqual(AppFontChoice(rawValue: "custom:"), .system)
+        XCTAssertEqual(AppFontChoice(rawValue: "garbage"), .system)
+    }
+
+    // MARK: - ThemeTypography
+
+    func testDefaultTypographyUsesSemanticAppTypographyFonts() {
+        let typography = ThemeTypography.default
+
+        XCTAssertTrue(typography.usesDefaultSystemFonts)
+        XCTAssertEqual(typography.scaleFactor, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(typography.workspaceTitle, AppTypography.workspaceTitle)
+        XCTAssertEqual(typography.sectionTitle, AppTypography.sectionTitle)
+        XCTAssertEqual(typography.body, AppTypography.body)
+        XCTAssertEqual(typography.supporting, AppTypography.supporting)
+        XCTAssertEqual(typography.control, AppTypography.control)
+        XCTAssertEqual(typography.metadata, AppTypography.metadata)
+    }
+
+    func testTypographyScalesPointSizesProportionallyAndRespectsFloors() {
+        let large = ThemeTypography(fontChoice: .system, baseFontSize: 18.0)
+        let small = ThemeTypography(fontChoice: .system, baseFontSize: 11.0)
+        let baseline = ThemeTypography.default
+
+        XCTAssertFalse(large.usesDefaultSystemFonts)
+        XCTAssertGreaterThan(large.pointSize(for: .body), baseline.pointSize(for: .body))
+        XCTAssertGreaterThan(large.pointSize(for: .workspaceTitle), baseline.pointSize(for: .workspaceTitle))
+        XCTAssertGreaterThan(large.pointSize(for: .metadata), baseline.pointSize(for: .metadata))
+        XCTAssertGreaterThan(large.pointSize(for: .code), baseline.pointSize(for: .code))
+
+        XCTAssertEqual(small.pointSize(for: .body), 11.0)
+        XCTAssertGreaterThanOrEqual(small.pointSize(for: .metadata), 9.0)
+        XCTAssertGreaterThanOrEqual(small.pointSize(for: .supporting), 10.5)
+    }
+
+    func testTypographyResolvesInstalledAndMissingCustomFontsSafely() {
+        let families = ThemeTypography.availableSystemFontFamilies()
+        XCTAssertFalse(families.isEmpty)
+        XCTAssertTrue(families.allSatisfy { !$0.hasPrefix(".") })
+
+        if let firstFamily = families.first {
+            let custom = ThemeTypography(fontChoice: .custom(firstFamily), baseFontSize: 15.0)
+            XCTAssertFalse(custom.usesDefaultSystemFonts)
+            _ = custom.font(for: .body)
+            _ = custom.font(for: .workspaceTitle, weight: .bold)
+        }
+
+        let missing = ThemeTypography(
+            fontChoice: .custom("NonExistentFontFamily_ELQ_Test"),
+            baseFontSize: 15.0
+        )
+        let expectedFallback = Font.system(size: missing.pointSize(for: .body), weight: .regular, design: .default)
+        XCTAssertEqual(missing.body, expectedFallback)
+    }
+
+    // MARK: - Appearance Settings UI Contracts
+
+    func testAppearanceSettingsViewFollowsThemeAndAccessibilityContracts() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "ELQ/macOS/Views/Settings/AppearanceSettingsView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+
+        XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.appearanceMode)"))
+        XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.accentColor)"))
+        XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.fontFamily)"))
+        XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.fontSize)"))
+        XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.compactMode)"))
+        XCTAssertTrue(source.contains("Reset to Defaults"))
+        XCTAssertTrue(source.contains("Section(\"Preview\")"))
+        XCTAssertFalse(source.contains("Color.accentColor"))
+        XCTAssertFalse(source.contains("Color.secondary"))
+    }
+}

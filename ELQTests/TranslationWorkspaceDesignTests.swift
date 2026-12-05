@@ -276,7 +276,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         for path in paths {
             let source = try sourceContents(at: path)
 
-            XCTAssertTrue(source.contains("AppTypography"), "Missing semantic typography in \(path)")
+            XCTAssertTrue(
+                source.contains("@Environment(\\.typography)"),
+                "Missing dynamic typography environment in \(path)"
+            )
+            XCTAssertTrue(source.contains("typography."), "Missing semantic typography in \(path)")
             XCTAssertFalse(source.contains(".system(size: 8"), "Found 8pt text in \(path)")
             XCTAssertFalse(source.contains(".system(size: 9"), "Found 9pt text in \(path)")
             XCTAssertFalse(source.contains(".system(size: 10"), "Found 10pt text in \(path)")
