@@ -10,6 +10,7 @@ struct WordTokenizedView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let text: String
     let savedWords: Set<String>
     let selectedWord: String?
@@ -74,8 +75,8 @@ struct WordTokenizedView: View {
                 .background(
                     RoundedRectangle(cornerRadius: 4)
                         .fill(
-                            isSelected ? theme.primaryColor.opacity(0.2) :
-                            isHovered ? theme.primaryColor.opacity(0.15) :
+                            isSelected ? theme.brandPrimaryMuted :
+                            isHovered ? theme.hoverOverlay :
                             Color.clear
                         )
                         .animation(AppMotion.feedbackAnimation, value: isSelected)
@@ -87,7 +88,7 @@ struct WordTokenizedView: View {
         }
         .accessibilityLabel(cleanWord)
         .accessibilityValue(Self.accessibilityValue(isSaved: isSaved, isSelected: isSelected))
-        .accessibilityHint("Look up word")
+        .accessibilityHint(language.text(ko: "단어 뜻 조회", en: "Look up word"))
     }
 
     // MARK: - Accessibility

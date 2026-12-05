@@ -11,13 +11,14 @@ struct InputPaneView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
+    @Environment(\.appLanguage) private var language
     @Binding var inputText: String
     let hasMessages: Bool
     var onClear: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text("원문")
+            Text(language.text(ko: "원문", en: "Source"))
                 .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
@@ -25,8 +26,13 @@ struct InputPaneView: View {
                 TextEditor(text: $inputText)
                     .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
-                    .accessibilityLabel("Source text")
-                    .accessibilityHint("Enter or paste text to translate")
+                    .accessibilityLabel(language.text(ko: "원문", en: "Source text"))
+                    .accessibilityHint(
+                        language.text(
+                            ko: "번역할 텍스트를 입력하거나 붙여넣으세요",
+                            en: "Enter or paste text to translate"
+                        )
+                    )
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.never)
                     .background(Color.clear)
@@ -34,7 +40,12 @@ struct InputPaneView: View {
                     .padding(.vertical, AppSpacing.small)
 
                 if inputText.isEmpty {
-                    Text("번역할 텍스트를 입력하거나 붙여넣으세요…")
+                    Text(
+                        language.text(
+                            ko: "번역할 텍스트를 입력하거나 붙여넣으세요…",
+                            en: "Enter or paste text to translate…"
+                        )
+                    )
                         .font(typography.body)
                         .foregroundStyle(theme.textPlaceholder)
                         .padding(.horizontal, 13)
@@ -46,20 +57,25 @@ struct InputPaneView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack {
-                Text("\(inputText.count)자")
+                Text(
+                    language.text(
+                        ko: "\(inputText.count)자",
+                        en: "\(inputText.count) chars"
+                    )
+                )
                     .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
                 Spacer()
 
                 if !inputText.isEmpty || hasMessages {
                     Button(action: onClear) {
-                        Label("지우기", systemImage: "trash")
+                        Label(language.text(ko: "지우기", en: "Clear"), systemImage: "trash")
                             .font(typography.control)
                     }
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("원문 지우기")
-                    .accessibilityLabel("Clear source text")
+                    .help(language.text(ko: "원문 지우기", en: "Clear source text"))
+                    .accessibilityLabel(language.text(ko: "원문 지우기", en: "Clear source text"))
                 }
             }
         }

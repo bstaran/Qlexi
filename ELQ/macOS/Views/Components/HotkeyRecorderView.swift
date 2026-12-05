@@ -198,7 +198,7 @@ struct HotkeyButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                     .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: 2)
             )
-            .foregroundStyle(isRecording ? theme.brandPrimary : theme.textSecondary)
+            .foregroundStyle(isRecording ? theme.textPrimary : theme.textSecondary)
     }
 }
 

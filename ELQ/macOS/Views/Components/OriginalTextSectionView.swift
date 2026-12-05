@@ -8,6 +8,7 @@ import SwiftUI
 struct OriginalTextSectionView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let originalText: String?
     let hasTranslation: Bool
     let savedWords: Set<String>
@@ -61,7 +62,7 @@ struct OriginalTextSectionView: View {
 
     private var headerRow: some View {
         HStack(spacing: 6) {
-            Text("Original text")
+            Text(language.text(ko: "원문", en: "Original text"))
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
 
@@ -71,8 +72,16 @@ struct OriginalTextSectionView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help(isPlayingOriginal ? "Stop speaking" : "Speak original text")
-            .accessibilityLabel(isPlayingOriginal ? "Stop speaking" : "Speak original text")
+            .help(
+                isPlayingOriginal
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "원문 읽기", en: "Speak original text")
+            )
+            .accessibilityLabel(
+                isPlayingOriginal
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "원문 읽기", en: "Speak original text")
+            )
         }
     }
 

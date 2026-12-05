@@ -11,6 +11,7 @@ import SwiftUI
 /// Thin main-window shell: sidebar + content slot driven by MainWindowCoordinator.
 struct MainPopoverView: View {
     @Environment(\.theme) var theme
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State var coordinator: MainWindowCoordinator
     @State var translationWorkspace = TranslationSessionWorkspace()
@@ -120,11 +121,12 @@ struct MainPopoverView: View {
 
     func selectSessionAction(_ session: TranslationSession) {
         translationWorkspace.loadSession(session)
-        translationWorkspace.sessionRestoreFeedback = "기록을 불러왔습니다"
+        let message = language.text(ko: "기록을 불러왔습니다", en: "Loaded from history")
+        translationWorkspace.sessionRestoreFeedback = message
         coordinator.selectTab(.translate)
         Task {
             try? await Task.sleep(for: .seconds(1.5))
-            if translationWorkspace.sessionRestoreFeedback == "기록을 불러왔습니다" {
+            if translationWorkspace.sessionRestoreFeedback == message {
                 translationWorkspace.sessionRestoreFeedback = nil
             }
         }

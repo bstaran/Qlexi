@@ -11,6 +11,7 @@ struct TranslationFooterView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
+    @Environment(\.appLanguage) private var language
     let inputText: String
     let isLoading: Bool
     var isStreaming: Bool = false
@@ -25,17 +26,17 @@ struct TranslationFooterView: View {
                 Button(
                     action: { onCancel?() },
                     label: {
-                        Label("중지", systemImage: "stop.circle.fill")
+                        Label(language.text(ko: "중지", en: "Stop"), systemImage: "stop.circle.fill")
                             .font(typography.control)
                     }
                 )
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(theme.statusError)
-                .help("스트리밍 중지")
+                .help(language.text(ko: "스트리밍 중지", en: "Stop streaming"))
             } else {
                 Button(action: onTranslate) {
-                    Label("번역", systemImage: "sparkles")
+                    Label(language.text(ko: "번역", en: "Translate"), systemImage: "sparkles")
                         .font(typography.control)
                 }
                 .buttonStyle(.borderedProminent)
@@ -43,7 +44,7 @@ struct TranslationFooterView: View {
                 .tint(theme.primaryColor)
                 .disabled(inputText.isEmpty || isLoading)
                 .keyboardShortcut(.return, modifiers: .command)
-                .help("번역 (Cmd+Return)")
+                .help(language.text(ko: "번역 (Cmd+Return)", en: "Translate (Cmd+Return)"))
             }
         }
         .padding(.horizontal, compactMode ? AppSpacing.small + 2 : AppSpacing.large)

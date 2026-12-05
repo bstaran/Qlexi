@@ -4,6 +4,7 @@ import SwiftUI
 struct OCRLanguagePickerView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     @State private var recognitionPreset: OCRRecognitionPreset
     @State private var targetLanguage: String
@@ -28,11 +29,11 @@ struct OCRLanguagePickerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.large) {
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                Text(mode.title)
+                Text(mode.title(in: language))
                     .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
 
-                if let subtitle = mode.subtitle {
+                if let subtitle = mode.subtitle(in: language) {
                     Text(subtitle)
                         .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
@@ -41,10 +42,10 @@ struct OCRLanguagePickerView: View {
             }
 
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                pickerRow(title: "Recognition Language") {
+                pickerRow(title: language.text(ko: "인식 언어", en: "Recognition Language")) {
                     Picker("", selection: $recognitionPreset) {
                         ForEach(OCRRecognitionPreset.allCases) { preset in
-                            Text(preset.displayName).tag(preset)
+                            Text(preset.displayName(in: language)).tag(preset)
                         }
                     }
                     .labelsHidden()
@@ -52,10 +53,10 @@ struct OCRLanguagePickerView: View {
                     .fixedSize()
                 }
 
-                pickerRow(title: "Translation Target") {
+                pickerRow(title: language.text(ko: "번역 언어", en: "Translation Target")) {
                     Picker("", selection: $targetLanguage) {
                         ForEach(LanguageConstants.targetOptions) { option in
-                            Text(option.label).tag(option.id)
+                            Text(option.label(in: language)).tag(option.id)
                         }
                     }
                     .labelsHidden()
@@ -67,16 +68,16 @@ struct OCRLanguagePickerView: View {
             HStack(spacing: AppSpacing.small) {
                 Spacer(minLength: 0)
 
-                Button("Cancel") {
+                Button(language.text(ko: "취소", en: "Cancel")) {
                     onCancel()
                 }
                 .keyboardShortcut(.cancelAction)
                 .buttonStyle(.bordered)
                 .controlSize(.large)
                 .font(typography.control)
-                .accessibilityLabel("Cancel")
+                .accessibilityLabel(language.text(ko: "취소", en: "Cancel"))
 
-                Button(mode.continueTitle) {
+                Button(mode.continueTitle(in: language)) {
                     onContinue(
                         OCRTranslationSessionLanguages(
                             recognitionPreset: recognitionPreset,
@@ -89,7 +90,7 @@ struct OCRLanguagePickerView: View {
                 .tint(theme.brandPrimary)
                 .controlSize(.large)
                 .font(typography.control)
-                .accessibilityLabel(mode.continueTitle)
+                .accessibilityLabel(mode.continueTitle(in: language))
             }
         }
         .padding(AppSpacing.xLarge)

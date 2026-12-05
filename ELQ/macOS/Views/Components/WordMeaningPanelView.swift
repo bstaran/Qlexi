@@ -10,6 +10,7 @@ import SwiftUI
 struct WordMeaningPanelView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     let word: String
     let selectedWordMeaning: WordMeaningInfo?
@@ -37,7 +38,7 @@ struct WordMeaningPanelView: View {
             }
         }
         .padding(AppSpacing.small + 2)
-        .background(theme.brandTintSurface)
+        .background(theme.cardBackground)
         .cornerRadius(GlassRadius.small)
         .overlay(
             RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
@@ -77,8 +78,8 @@ struct WordMeaningPanelView: View {
                     }
                 )
                 .buttonStyle(.borderless)
-                .help("\(word) 발음 듣기")
-                .accessibilityLabel("\(word) 발음 듣기")
+                .help(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
+                .accessibilityLabel(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
 
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
@@ -110,34 +111,34 @@ struct WordMeaningPanelView: View {
     private var actionButton: some View {
         if isSavedWord {
             Button(action: onOpenVocab) {
-                Label("단어장", systemImage: "character.book.closed")
+                Label(language.text(ko: "단어장", en: "Vocabulary"), systemImage: "character.book.closed")
                     .font(typography.control)
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
-            .help("단어장에서 보기")
-            .accessibilityLabel("\(word) 단어장에서 보기")
+            .help(language.text(ko: "단어장에서 보기", en: "View in Vocabulary"))
+            .accessibilityLabel(language.text(ko: "\(word) 단어장에서 보기", en: "View \(word) in Vocabulary"))
         } else {
             Button(action: onSave) {
-                Label("저장", systemImage: "square.and.arrow.down")
+                Label(language.text(ko: "저장", en: "Save"), systemImage: "square.and.arrow.down")
                     .font(typography.control)
                     .lineLimit(1)
             }
-            .buttonStyle(.borderless)
-            .foregroundStyle(theme.brandPrimary)
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .tint(theme.brandPrimary)
             .disabled(isAddingWord)
-            .help("단어장에 저장")
-            .accessibilityLabel("\(word) 단어장에 저장")
+            .help(language.text(ko: "단어장에 저장", en: "Save to Vocabulary"))
+            .accessibilityLabel(language.text(ko: "\(word) 단어장에 저장", en: "Save \(word) to Vocabulary"))
         }
     }
 
     // MARK: - Loading Indicator
 
     private var loadingIndicator: some View {
-        ProgressView("조회 중…")
+        ProgressView(language.text(ko: "조회 중…", en: "Looking up…"))
             .font(typography.supporting)
             .controlSize(.small)
-            .tint(theme.primaryColor)
             .foregroundStyle(theme.textSecondary)
     }
 
@@ -145,10 +146,10 @@ struct WordMeaningPanelView: View {
 
     private func meaningContent(_ info: WordMeaningInfo) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 2) {
-            meaningSection(label: "의미", content: info.meaning)
+            meaningSection(label: language.text(ko: "의미", en: "Meaning"), content: info.meaning)
 
             if !info.usage.isEmpty {
-                meaningSection(label: "용법", content: info.usage)
+                meaningSection(label: language.text(ko: "용법", en: "Usage"), content: info.usage)
             }
         }
     }
@@ -175,10 +176,10 @@ struct WordMeaningPanelView: View {
         HStack(spacing: 3) {
             Text(entry.label)
                 .font(typography.metadata)
-                .foregroundStyle(theme.brandPrimary)
+                .foregroundStyle(theme.textSecondary)
                 .padding(.horizontal, AppSpacing.xSmall)
                 .padding(.vertical, 1)
-                .background(theme.brandPrimaryMuted)
+                .background(theme.hoverOverlay)
                 .cornerRadius(3)
                 .lineLimit(1)
 

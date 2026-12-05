@@ -8,6 +8,7 @@ import SwiftUI
 struct OutputStatusBarView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let aiProviderDisplayName: String
     let hasTranslation: Bool
     let isPlayingTranslation: Bool
@@ -17,7 +18,12 @@ struct OutputStatusBarView: View {
     var body: some View {
         HStack(spacing: AppSpacing.small) {
             if hasTranslation {
-                Text("\(aiProviderDisplayName)로 번역됨")
+                Text(
+                    language.text(
+                        ko: "\(aiProviderDisplayName)로 번역됨",
+                        en: "Translated by \(aiProviderDisplayName)"
+                    )
+                )
                     .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
             }
@@ -40,8 +46,8 @@ struct OutputStatusBarView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help("번역 복사")
-            .accessibilityLabel("번역 복사")
+            .help(language.text(ko: "번역 복사", en: "Copy translation"))
+            .accessibilityLabel(language.text(ko: "번역 복사", en: "Copy translation"))
 
             Button(action: onSpeakTranslation) {
                 Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
@@ -49,8 +55,16 @@ struct OutputStatusBarView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help(isPlayingTranslation ? "읽기 중지" : "번역 읽기")
-            .accessibilityLabel(isPlayingTranslation ? "읽기 중지" : "번역 읽기")
+            .help(
+                isPlayingTranslation
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "번역 읽기", en: "Speak translation")
+            )
+            .accessibilityLabel(
+                isPlayingTranslation
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "번역 읽기", en: "Speak translation")
+            )
         }
     }
 }

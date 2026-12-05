@@ -29,6 +29,7 @@ internal enum TranslationResultPhase: Equatable {
 struct TranslationResultSectionView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let isStreaming: Bool
     let streamingText: String
     let lastTranslationText: String?
@@ -73,7 +74,7 @@ struct TranslationResultSectionView: View {
             }
         case .ready:
             ContentUnavailableView(
-                "Ready to Translate",
+                language.text(ko: "번역 준비 완료", en: "Ready to Translate"),
                 systemImage: "text.bubble"
             )
             .frame(maxWidth: .infinity, minHeight: 160)
@@ -94,15 +95,14 @@ struct TranslationResultSectionView: View {
             HStack(spacing: 6) {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(theme.primaryColor)
 
                 Button(action: onCancel) {
-                    Label("Stop", systemImage: "stop.circle")
+                    Label(language.text(ko: "중지", en: "Stop"), systemImage: "stop.circle")
                         .font(typography.control)
                 }
                 .buttonStyle(.borderless)
-                .help("Stop translating")
-                .accessibilityLabel("Stop translating")
+                .help(language.text(ko: "번역 중지", en: "Stop translating"))
+                .accessibilityLabel(language.text(ko: "번역 중지", en: "Stop translating"))
             }
         }
     }
@@ -110,9 +110,8 @@ struct TranslationResultSectionView: View {
     // MARK: - Loading Section
 
     private var loadingSection: some View {
-        ProgressView("Translating…")
+        ProgressView(language.text(ko: "번역 중…", en: "Translating…"))
             .font(typography.supporting)
-            .tint(theme.primaryColor)
             .foregroundStyle(theme.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

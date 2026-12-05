@@ -56,7 +56,7 @@ struct TranslationWorkspaceView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppSpacing.large)
                     .padding(.vertical, AppSpacing.xSmall)
-                    .background(theme.brandPrimaryMuted.opacity(0.5))
+                    .background(theme.hoverOverlay)
                     .accessibilityLabel(feedback)
             }
 

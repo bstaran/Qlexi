@@ -7,6 +7,7 @@ import SwiftUI
 
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     @Binding var selectedTab: NavigationTab
     var isSettingsPresented = false
     var onShowSettings: (() -> Void)?
@@ -23,7 +24,12 @@ struct IconNavigationBar: View {
             Spacer()
 
             settingsButton
-                .accessibilityHint("Opens Settings modal in the main window")
+                .accessibilityHint(
+                    language.text(
+                        ko: "메인 창에서 설정 모달을 엽니다",
+                        en: "Opens Settings modal in the main window"
+                    )
+                )
                 .padding(.bottom, AppSpacing.medium)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
@@ -63,6 +69,7 @@ struct IconNavigationBar: View {
 
 private struct IconNavButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     let tab: NavigationTab
     let isSelected: Bool
     let action: () -> Void
@@ -82,8 +89,8 @@ private struct IconNavButton: View {
             selectionBackground,
             in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
         )
-        .help(tab.label)
-        .accessibilityLabel(tab.label)
+        .help(tab.label(in: language))
+        .accessibilityLabel(tab.label(in: language))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isHovered = $0 }
         .padding(.vertical, AppSpacing.xSmall)

@@ -10,37 +10,75 @@ import SwiftUI
 // MARK: - Language Option Model
 struct LanguageOption: Identifiable {
     let id: String
-    let label: String
-    let shortLabel: String
+    let labelKo: String
+    let labelEn: String
+    let shortLabelKo: String
+    let shortLabelEn: String
 
-    init(id: String, label: String, shortLabel: String? = nil) {
+    var label: String {
+        label(in: L10n.resolvedLanguage())
+    }
+
+    var shortLabel: String {
+        shortLabel(in: L10n.resolvedLanguage())
+    }
+
+    func label(in language: ResolvedAppLanguage) -> String {
+        language.text(ko: labelKo, en: labelEn)
+    }
+
+    func shortLabel(in language: ResolvedAppLanguage) -> String {
+        language.text(ko: shortLabelKo, en: shortLabelEn)
+    }
+
+    init(
+        id: String,
+        labelKo: String,
+        labelEn: String,
+        shortLabelKo: String? = nil,
+        shortLabelEn: String? = nil
+    ) {
         self.id = id
-        self.label = label
-        self.shortLabel = shortLabel ?? label
+        self.labelKo = labelKo
+        self.labelEn = labelEn
+        self.shortLabelKo = shortLabelKo ?? labelKo
+        self.shortLabelEn = shortLabelEn ?? labelEn
     }
 }
 
 // MARK: - Language Constants
 enum LanguageConstants {
     static let sourceOptions: [LanguageOption] = [
-        LanguageOption(id: "auto", label: "자동 감지", shortLabel: "자동"),
-        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어"),
-        LanguageOption(id: "en", label: "영어", shortLabel: "영어"),
-        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어"),
-        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어"),
-        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어"),
-        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어"),
-        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어")
+        LanguageOption(id: "auto", labelKo: "자동 감지", labelEn: "Auto Detect", shortLabelKo: "자동", shortLabelEn: "Auto"),
+        LanguageOption(id: "ko", labelKo: "한국어", labelEn: "Korean"),
+        LanguageOption(id: "en", labelKo: "영어", labelEn: "English"),
+        LanguageOption(id: "ja", labelKo: "일본어", labelEn: "Japanese"),
+        LanguageOption(
+            id: "zh-Hans",
+            labelKo: "중국어 (간체)",
+            labelEn: "Chinese (Simplified)",
+            shortLabelKo: "중국어",
+            shortLabelEn: "Chinese"
+        ),
+        LanguageOption(id: "es", labelKo: "스페인어", labelEn: "Spanish"),
+        LanguageOption(id: "fr", labelKo: "프랑스어", labelEn: "French"),
+        LanguageOption(id: "de", labelKo: "독일어", labelEn: "German")
     ]
 
     static let targetOptions: [LanguageOption] = [
-        LanguageOption(id: "ko", label: "한국어", shortLabel: "한국어"),
-        LanguageOption(id: "en", label: "영어", shortLabel: "영어"),
-        LanguageOption(id: "ja", label: "일본어", shortLabel: "일본어"),
-        LanguageOption(id: "zh-Hans", label: "중국어 (간체)", shortLabel: "중국어"),
-        LanguageOption(id: "es", label: "스페인어", shortLabel: "스페인어"),
-        LanguageOption(id: "fr", label: "프랑스어", shortLabel: "프랑스어"),
-        LanguageOption(id: "de", label: "독일어", shortLabel: "독일어")
+        LanguageOption(id: "ko", labelKo: "한국어", labelEn: "Korean"),
+        LanguageOption(id: "en", labelKo: "영어", labelEn: "English"),
+        LanguageOption(id: "ja", labelKo: "일본어", labelEn: "Japanese"),
+        LanguageOption(
+            id: "zh-Hans",
+            labelKo: "중국어 (간체)",
+            labelEn: "Chinese (Simplified)",
+            shortLabelKo: "중국어",
+            shortLabelEn: "Chinese"
+        ),
+        LanguageOption(id: "es", labelKo: "스페인어", labelEn: "Spanish"),
+        LanguageOption(id: "fr", labelKo: "프랑스어", labelEn: "French"),
+        LanguageOption(id: "de", labelKo: "독일어", labelEn: "German")
     ]
 
     static let directTranslationOptions: [LanguageOption] = targetOptions
@@ -48,6 +86,8 @@ enum LanguageConstants {
 
 // MARK: - Translation Header View
 struct TranslationHeaderView: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     @Binding var sourceLanguage: String
     @Binding var targetLanguage: String
     @Binding var isInsightsPresented: Bool
@@ -67,8 +107,9 @@ struct TranslationHeaderView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .help("언어 바꾸기")
-                .accessibilityLabel("언어 바꾸기")
+                .foregroundStyle(theme.textSecondary)
+                .help(language.text(ko: "언어 바꾸기", en: "Swap languages"))
+                .accessibilityLabel(language.text(ko: "언어 바꾸기", en: "Swap languages"))
                 .disabled(sourceLanguage == "auto")
 
                 LanguageMenuButton(
@@ -81,12 +122,21 @@ struct TranslationHeaderView: View {
             Button {
                 isInsightsPresented.toggle()
             } label: {
-                Label("인사이트", systemImage: "sidebar.right")
+                Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("인사이트")
-            .accessibilityValue(isInsightsPresented ? "표시됨" : "숨김")
-            .help(isInsightsPresented ? "인사이트 숨기기" : "인사이트 보기")
+            .foregroundStyle(isInsightsPresented ? theme.textPrimary : theme.textSecondary)
+            .accessibilityLabel(language.text(ko: "인사이트", en: "Insights"))
+            .accessibilityValue(
+                isInsightsPresented
+                    ? language.text(ko: "표시됨", en: "Shown")
+                    : language.text(ko: "숨김", en: "Hidden")
+            )
+            .help(
+                isInsightsPresented
+                    ? language.text(ko: "인사이트 숨기기", en: "Hide insights")
+                    : language.text(ko: "인사이트 보기", en: "Show insights")
+            )
         }
     }
 
@@ -104,6 +154,7 @@ struct TranslationHeaderView: View {
 struct LanguageMenuButton: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let options: [LanguageOption]
     @Binding var selection: String
     let isPrimary: Bool
@@ -117,28 +168,28 @@ struct LanguageMenuButton: View {
                     selection = option.id
                 } label: {
                     if option.id == selection {
-                        Label(option.label, systemImage: "checkmark")
+                        Label(option.label(in: language), systemImage: "checkmark")
                     } else {
-                        Text(option.label)
+                        Text(option.label(in: language))
                     }
                 }
             }
         } label: {
             HStack(spacing: AppSpacing.xSmall) {
                 Text(currentLabel)
-                    .font(typography.control)
+                    .font(isPrimary ? typography.font(for: .control, weight: .semibold) : typography.control)
                     .tracking(0.5)
-                    .foregroundColor(isPrimary ? theme.primaryColor : theme.textSecondary)
+                    .foregroundColor(isPrimary ? theme.textPrimary : theme.textSecondary)
                 Image(systemName: "chevron.down")
                     .font(typography.metadata)
-                    .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
+                    .foregroundColor(isPrimary ? theme.textSecondary : theme.textTertiary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, AppSpacing.small)
             .padding(.vertical, AppSpacing.xSmall)
             .background(
                 RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                    .fill(isHovered ? theme.brandPrimaryMuted : Color.clear)
+                    .fill(isHovered ? theme.hoverOverlay : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -153,15 +204,19 @@ struct LanguageMenuButton: View {
     // MARK: - Private Properties
 
     private var accessibilityLabel: String {
-        isPrimary ? "도착 언어" : "출발 언어"
+        isPrimary
+            ? language.text(ko: "도착 언어", en: "Target language")
+            : language.text(ko: "출발 언어", en: "Source language")
     }
 
     private var accessibilityValue: String {
-        options.first { $0.id == selection }?.label ?? "선택 안 됨"
+        options.first { $0.id == selection }?.label(in: language)
+            ?? language.text(ko: "선택 안 됨", en: "Not selected")
     }
 
     private var currentLabel: String {
-        options.first(where: { $0.id == selection })?.shortLabel ?? "선택"
+        options.first(where: { $0.id == selection })?.shortLabel(in: language)
+            ?? language.text(ko: "선택", en: "Select")
     }
 }
 

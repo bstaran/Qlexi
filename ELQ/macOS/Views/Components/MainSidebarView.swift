@@ -8,6 +8,7 @@ internal struct MainSidebarView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     @State private var isSettingsHovered = false
 
@@ -16,7 +17,7 @@ internal struct MainSidebarView: View {
             List(selection: primarySelection) {
                 Section("ELQ") {
                     ForEach(MainNavigation.primaryItems) { item in
-                        Label(item.title, systemImage: item.systemImage)
+                        Label(item.tab.label(in: language), systemImage: item.systemImage)
                             .font(typography.control)
                             .tag(item.tab)
                     }
@@ -57,6 +58,7 @@ internal struct MainSidebarView: View {
 
     private var settingsFooter: some View {
         let settings = MainNavigation.settingsItem
+        let settingsTitle = settings.tab.label(in: language)
         let isSelected = isSettingsPresented || selectedTab == settings.tab
 
         return Button {
@@ -66,7 +68,7 @@ internal struct MainSidebarView: View {
                 selectedTab = settings.tab
             }
         } label: {
-            Label(settings.title, systemImage: settings.systemImage)
+            Label(settingsTitle, systemImage: settings.systemImage)
                 .font(typography.control)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(minHeight: 28)
@@ -74,15 +76,20 @@ internal struct MainSidebarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isSelected ? theme.brandPrimary : theme.textPrimary)
+        .foregroundStyle(theme.textPrimary)
         .background(
             settingsFooterBackground(isSelected: isSelected),
             in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
         .contentShape(Rectangle())
-        .help(settings.title)
-        .accessibilityLabel(settings.title)
-        .accessibilityHint("Opens Settings modal in the main window")
+        .help(settingsTitle)
+        .accessibilityLabel(settingsTitle)
+        .accessibilityHint(
+            language.text(
+                ko: "메인 창에서 설정 모달을 엽니다",
+                en: "Opens Settings modal in the main window"
+            )
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isSettingsHovered = $0 }
         .padding(.horizontal, AppSpacing.xSmall + 2)

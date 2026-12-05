@@ -11,11 +11,12 @@ import SwiftUI
 struct InsightsPaneView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let viewModel: ChatViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Label("인사이트", systemImage: "sparkles")
+            Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sparkles")
                 .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
                 .padding(.horizontal, AppSpacing.xSmall)
@@ -26,8 +27,8 @@ struct InsightsPaneView: View {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
-                                iconColor: theme.primaryColor,
-                                title: "문법 팁",
+                                iconColor: theme.textSecondary,
+                                title: language.text(ko: "문법 팁", en: "Grammar Tips"),
                                 content: grammar
                             )
                         }
@@ -36,7 +37,7 @@ struct InsightsPaneView: View {
                             InsightCard(
                                 icon: "sparkles",
                                 iconColor: theme.statusInfo,
-                                title: "일상 표현",
+                                title: language.text(ko: "일상 표현", en: "Alternatives"),
                                 content: alternatives
                             )
                         }
@@ -45,17 +46,16 @@ struct InsightsPaneView: View {
                             InsightCard(
                                 icon: "character.book.closed",
                                 iconColor: theme.statusWarning,
-                                title: "어휘",
+                                title: language.text(ko: "어휘", en: "Vocabulary"),
                                 content: vocabulary
                             )
                         }
                     }
                 }
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
-                ProgressView("인사이트 생성 중…")
+                ProgressView(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
                     .font(typography.supporting)
                     .controlSize(.small)
-                    .tint(theme.primaryColor)
                     .foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, AppSpacing.small)
@@ -63,9 +63,14 @@ struct InsightsPaneView: View {
                 insightFollowUpButtons
             } else {
                 ContentUnavailableView(
-                    "아직 인사이트가 없습니다",
+                    language.text(ko: "아직 인사이트가 없습니다", en: "No Insights Yet"),
                     systemImage: "sparkles",
-                    description: Text("번역 후 문법·표현 팁이 여기에 표시됩니다.")
+                    description: Text(
+                        language.text(
+                            ko: "번역 후 문법과 표현 팁이 여기에 표시됩니다.",
+                            en: "Grammar and expression tips will appear here after translation."
+                        )
+                    )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -81,22 +86,22 @@ struct InsightsPaneView: View {
         VStack(spacing: AppSpacing.small) {
             InsightActionButton(
                 icon: "lightbulb",
-                title: "문법 팁",
-                description: "문법 패턴 설명",
+                title: language.text(ko: "문법 팁", en: "Grammar Tips"),
+                description: language.text(ko: "문법 패턴 설명", en: "Explain grammar patterns"),
                 action: { viewModel.explainGrammar() }
             )
 
             InsightActionButton(
                 icon: "sparkles",
-                title: "다른 표현",
-                description: "비슷한 말 제안",
+                title: language.text(ko: "다른 표현", en: "Alternative Expressions"),
+                description: language.text(ko: "비슷한 말 제안", en: "Suggest similar phrasing"),
                 action: { viewModel.suggestAlternatives() }
             )
 
             InsightActionButton(
                 icon: "character.book.closed",
-                title: "어휘",
-                description: "단어 설명",
+                title: language.text(ko: "어휘", en: "Vocabulary"),
+                description: language.text(ko: "단어 설명", en: "Explain key words"),
                 action: { viewModel.explainVocabulary() }
             )
         }
@@ -117,7 +122,7 @@ struct InsightActionButton: View {
             HStack(spacing: AppSpacing.small + 2) {
                 Image(systemName: icon)
                     .font(typography.supporting)
-                    .foregroundStyle(theme.primaryColor)
+                    .foregroundStyle(theme.textSecondary)
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {

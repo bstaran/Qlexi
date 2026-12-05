@@ -12,6 +12,7 @@ struct OutputPaneView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
+    @Environment(\.appLanguage) private var language
     let viewModel: ChatViewModel
     let vocabularyViewModel: VocabularyViewModel
     @Binding var selectedWordForSave: String?
@@ -29,7 +30,7 @@ struct OutputPaneView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text("번역")
+            Text(language.text(ko: "번역", en: "Translation"))
                 .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
@@ -165,7 +166,7 @@ struct OutputPaneView: View {
                 guard !Task.isCancelled else { return }
                 completeWordLookup(
                     WordMeaningInfo(
-                        meaning: "의미를 찾지 못했습니다",
+                        meaning: language.text(ko: "의미를 찾지 못했습니다", en: "Could not find meaning"),
                         usage: "",
                         forms: nil,
                         baseForm: nil
@@ -206,9 +207,9 @@ struct OutputPaneView: View {
 
             switch result {
             case .saved:
-                addedWordFeedback = "'\(word)' 저장됨"
+                addedWordFeedback = language.text(ko: "'\(word)' 저장됨", en: "Saved '\(word)'")
             case .alreadySaved:
-                addedWordFeedback = "'\(word)' 이미 저장됨"
+                addedWordFeedback = language.text(ko: "'\(word)' 이미 저장됨", en: "'\(word)' is already saved")
             case .failed(let message):
                 addedWordFeedback = message
             }

@@ -24,6 +24,7 @@ internal enum DirectTranslationPhase: Equatable {
 struct DirectTranslationView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPinned = false
 
@@ -76,7 +77,7 @@ struct DirectTranslationView: View {
 
     private var ocrLanguageControls: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            ocrLanguagePickerRow(title: "Recognition Language") {
+            ocrLanguagePickerRow(title: language.text(ko: "인식 언어", en: "Recognition Language")) {
                 Picker(
                     "",
                     selection: Binding(
@@ -88,16 +89,16 @@ struct DirectTranslationView: View {
                     )
                 ) {
                     ForEach(OCRRecognitionPreset.allCases) { preset in
-                        Text(preset.displayName).tag(preset)
+                        Text(preset.displayName(in: language)).tag(preset)
                     }
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .fixedSize()
-                .accessibilityLabel("Recognition Language")
+                .accessibilityLabel(language.text(ko: "인식 언어", en: "Recognition Language"))
             }
 
-            ocrLanguagePickerRow(title: "Translation Target") {
+            ocrLanguagePickerRow(title: language.text(ko: "번역 언어", en: "Translation Target")) {
                 Picker(
                     "",
                     selection: Binding(
@@ -106,13 +107,13 @@ struct DirectTranslationView: View {
                     )
                 ) {
                     ForEach(LanguageConstants.targetOptions) { option in
-                        Text(option.label).tag(option.id)
+                        Text(option.label(in: language)).tag(option.id)
                     }
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .fixedSize()
-                .accessibilityLabel("Translation Target")
+                .accessibilityLabel(language.text(ko: "번역 언어", en: "Translation Target"))
             }
         }
     }
@@ -139,8 +140,7 @@ struct DirectTranslationView: View {
             HStack(spacing: AppSpacing.small) {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(theme.primaryColor)
-                Text("번역 중...")
+                Text(language.text(ko: "번역 중...", en: "Translating..."))
                     .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
             }
@@ -208,7 +208,7 @@ struct DirectTranslationView: View {
 
     private var headerRow: some View {
         HStack(spacing: 6) {
-            Text("Original text")
+            Text(language.text(ko: "원문", en: "Original text"))
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
 
@@ -218,8 +218,16 @@ struct DirectTranslationView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
-            .help(isPlayingOriginal ? "Stop speaking" : "Speak original text")
-            .accessibilityLabel(isPlayingOriginal ? "Stop speaking" : "Speak original text")
+            .help(
+                isPlayingOriginal
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "원문 읽기", en: "Speak original text")
+            )
+            .accessibilityLabel(
+                isPlayingOriginal
+                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
+                    : language.text(ko: "원문 읽기", en: "Speak original text")
+            )
         }
     }
 
@@ -241,7 +249,11 @@ struct DirectTranslationView: View {
     private var actionButtons: some View {
         HStack(spacing: AppSpacing.xSmall) {
             if viewModel.isLoading {
-                HUDIconButton(icon: "xmark.circle", help: "번역 취소", theme: theme) {
+                HUDIconButton(
+                    icon: "xmark.circle",
+                    help: language.text(ko: "번역 취소", en: "Cancel translation"),
+                    theme: theme
+                ) {
                     viewModel.cancelRequest()
                 }
                 .transition(AppMotion.opacityTransition)
@@ -252,7 +264,9 @@ struct DirectTranslationView: View {
             if allowsPin {
                 HUDIconButton(
                     icon: isPinned ? "pin.fill" : "pin",
-                    help: isPinned ? "고정 해제" : "계속 열기",
+                    help: isPinned
+                        ? language.text(ko: "고정 해제", en: "Unpin")
+                        : language.text(ko: "계속 열기", en: "Pin open"),
                     theme: theme
                 ) {
                     isPinned.toggle()
@@ -265,7 +279,9 @@ struct DirectTranslationView: View {
                     if canShowOriginalText {
                         HUDIconButton(
                             icon: viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
-                            help: viewModel.isOriginalTextExpanded ? "원문 숨기기" : "원문 보기",
+                            help: viewModel.isOriginalTextExpanded
+                                ? language.text(ko: "원문 숨기기", en: "Hide original text")
+                                : language.text(ko: "원문 보기", en: "Show original text"),
                             theme: theme,
                             isActive: viewModel.isOriginalTextExpanded
                         ) {
@@ -273,17 +289,25 @@ struct DirectTranslationView: View {
                         }
                     }
 
-                    HUDIconButton(icon: "speaker.wave.2", help: "번역 읽기", theme: theme) {
+                    HUDIconButton(
+                        icon: "speaker.wave.2",
+                        help: language.text(ko: "번역 읽기", en: "Speak translation"),
+                        theme: theme
+                    ) {
                         speakTranslation()
                     }
 
-                    HUDIconButton(icon: "doc.on.doc", help: "번역 복사", theme: theme) {
+                    HUDIconButton(
+                        icon: "doc.on.doc",
+                        help: language.text(ko: "번역 복사", en: "Copy translation"),
+                        theme: theme
+                    ) {
                         viewModel.copyToClipboard()
                     }
 
                     HUDIconButton(
                         icon: "arrow.up.left.and.arrow.down.right",
-                        help: "메인 창에서 열기",
+                        help: language.text(ko: "메인 창에서 열기", en: "Open in main window"),
                         theme: theme
                     ) {
                         onExpand()
@@ -292,7 +316,11 @@ struct DirectTranslationView: View {
                 .transition(AppMotion.opacityTransition)
             }
 
-            HUDIconButton(icon: "xmark", help: "닫기", theme: theme) {
+            HUDIconButton(
+                icon: "xmark",
+                help: language.text(ko: "닫기", en: "Close"),
+                theme: theme
+            ) {
                 onDismiss()
             }
         }
@@ -380,7 +408,9 @@ private struct HUDIconButton: View {
                     height: DirectTranslationLayout.actionSize
                 )
                 .background(
-                    isHovered || isActive ? theme.brandPrimaryMuted : theme.buttonSecondaryBackground
+                    isActive
+                        ? theme.brandPrimaryMuted
+                        : (isHovered ? theme.hoverOverlay : theme.buttonSecondaryBackground)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)

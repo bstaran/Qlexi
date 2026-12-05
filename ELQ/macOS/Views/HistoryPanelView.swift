@@ -36,6 +36,7 @@ struct HistoryPanelView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
@@ -69,30 +70,43 @@ struct HistoryPanelView: View {
         .task {
             await historyViewModel.loadSessions()
         }
-        .alert("Clear All History", isPresented: $showClearConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Clear All", role: .destructive) {
+        .alert(
+            language.text(ko: "모든 기록 삭제", en: "Clear All History"),
+            isPresented: $showClearConfirmation
+        ) {
+            Button(language.text(ko: "취소", en: "Cancel"), role: .cancel) {}
+            Button(language.text(ko: "모두 삭제", en: "Clear All"), role: .destructive) {
                 Task { await historyViewModel.deleteAllSessions() }
             }
         } message: {
-            Text("All translation history will be deleted. This action cannot be undone.")
+            Text(
+                language.text(
+                    ko: "모든 번역 기록이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+                    en: "All translation history will be deleted. This action cannot be undone."
+                )
+            )
         }
         .confirmationDialog(
-            "Delete Translation?",
+            language.text(ko: "번역 기록을 삭제할까요?", en: "Delete Translation?"),
             isPresented: sessionDeletionConfirmationBinding,
             presenting: sessionPendingDeletion
         ) { session in
-            Button("Delete Translation", role: .destructive) {
+            Button(language.text(ko: "기록 삭제", en: "Delete Translation"), role: .destructive) {
                 sessionPendingDeletion = nil
                 Task {
                     await historyViewModel.deleteSession(id: session.id)
                 }
             }
-            Button("Cancel", role: .cancel) {
+            Button(language.text(ko: "취소", en: "Cancel"), role: .cancel) {
                 sessionPendingDeletion = nil
             }
         } message: { _ in
-            Text("This translation will be permanently removed from your history.")
+            Text(
+                language.text(
+                    ko: "이 번역 기록이 영구적으로 삭제됩니다.",
+                    en: "This translation will be permanently removed from your history."
+                )
+            )
         }
     }
 
@@ -100,14 +114,17 @@ struct HistoryPanelView: View {
 
     private var historyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text("기록")
+            Text(language.text(ko: "기록", en: "History"))
                 .font(typography.workspaceTitle)
         } trailing: {
             HStack(spacing: AppSpacing.small) {
-                TextField("기록 검색", text: $historyViewModel.searchText)
+                TextField(
+                    language.text(ko: "기록 검색", en: "Search history"),
+                    text: $historyViewModel.searchText
+                )
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
-                    .accessibilityLabel("기록 검색")
+                    .accessibilityLabel(language.text(ko: "기록 검색", en: "Search history"))
 
                 sortOrderPicker
 
@@ -119,22 +136,22 @@ struct HistoryPanelView: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(historyViewModel.sessions.isEmpty)
-                .help("Delete all translation history")
-                .accessibilityLabel("Clear History")
+                .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
+                .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))
             }
         }
     }
 
     private var sortOrderPicker: some View {
-        Picker("Sort History", selection: historySortOrderBinding) {
+        Picker(language.text(ko: "기록 정렬", en: "Sort History"), selection: historySortOrderBinding) {
             ForEach(HistorySortOrder.allCases) { order in
-                Text(order.displayName).tag(order.rawValue)
+                Text(order.displayName(in: language)).tag(order.rawValue)
             }
         }
         .pickerStyle(.menu)
         .labelsHidden()
         .frame(width: 110)
-        .help("Sort translation history")
+        .help(language.text(ko: "번역 기록 정렬", en: "Sort translation history"))
     }
 
     // MARK: - Session List
@@ -155,7 +172,6 @@ struct HistoryPanelView: View {
             }
         }
         .listStyle(.inset)
-        .tint(theme.brandPrimary)
         .onChange(of: selectedSessionID) { _, id in
             guard let id,
                   let session = displayedSessions.first(where: { $0.id == id }) else {
@@ -174,7 +190,7 @@ struct HistoryPanelView: View {
         let rawAssistantMessage = session.messages.first { $0.role == .assistant }?.content ?? ""
         let userMessage = rawUserMessage.isEmpty ? session.title : rawUserMessage
         let assistantMessage = rawAssistantMessage.isEmpty
-            ? "No translation available"
+            ? language.text(ko: "번역 결과 없음", en: "No translation available")
             : rawAssistantMessage
 
         return HStack(alignment: .top, spacing: 12) {
@@ -196,8 +212,18 @@ struct HistoryPanelView: View {
             .contentShape(Rectangle())
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Original: \(userMessage). Translation: \(assistantMessage)")
-            .accessibilityHint("Loads this translation in the Translate workspace")
+            .accessibilityLabel(
+                language.text(
+                    ko: "원문: \(userMessage). 번역: \(assistantMessage)",
+                    en: "Original: \(userMessage). Translation: \(assistantMessage)"
+                )
+            )
+            .accessibilityHint(
+                language.text(
+                    ko: "번역 화면에서 이 기록을 불러옵니다",
+                    en: "Loads this translation in the Translate workspace"
+                )
+            )
             .accessibilityAction {
                 selectedSessionID = session.id
             }
@@ -211,7 +237,9 @@ struct HistoryPanelView: View {
                 }
             } label: {
                 Label(
-                    session.isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                    session.isFavorite
+                        ? language.text(ko: "즐겨찾기 해제", en: "Remove from Favorites")
+                        : language.text(ko: "즐겨찾기 추가", en: "Add to Favorites"),
                     systemImage: session.isFavorite ? "star.slash" : "star"
                 )
             }
@@ -221,7 +249,7 @@ struct HistoryPanelView: View {
             Button(role: .destructive) {
                 sessionPendingDeletion = session
             } label: {
-                Label("Delete Translation", systemImage: "trash")
+                Label(language.text(ko: "기록 삭제", en: "Delete Translation"), systemImage: "trash")
             }
         }
     }
@@ -245,12 +273,20 @@ struct HistoryPanelView: View {
             }
         } label: {
             Image(systemName: session.isFavorite ? "star.fill" : "star")
-                .foregroundStyle(session.isFavorite ? theme.brandPrimary : theme.textSecondary)
+                .foregroundStyle(session.isFavorite ? theme.statusWarning : theme.textSecondary)
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.borderless)
-        .help(session.isFavorite ? "즐겨찾기 해제" : "즐겨찾기")
-        .accessibilityLabel(session.isFavorite ? "즐겨찾기 해제" : "즐겨찾기")
+        .help(
+            session.isFavorite
+                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
+                : language.text(ko: "즐겨찾기", en: "Add to favorites")
+        )
+        .accessibilityLabel(
+            session.isFavorite
+                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
+                : language.text(ko: "즐겨찾기", en: "Add to favorites")
+        )
     }
 
     // MARK: - Panel State
@@ -273,7 +309,7 @@ struct HistoryPanelView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Dismiss history error")
+                .accessibilityLabel(language.text(ko: "기록 오류 닫기", en: "Dismiss history error"))
             }
             .padding(.leading, 12)
             .padding(.trailing, 6)
@@ -292,40 +328,51 @@ struct HistoryPanelView: View {
     private var panelStateOverlay: some View {
         switch panelPhase {
         case .loading:
-            ProgressView("기록 불러오는 중")
-                .tint(theme.brandPrimary)
+            ProgressView(language.text(ko: "기록 불러오는 중", en: "Loading history"))
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage = historyViewModel.errorMessage {
                 ContentUnavailableView {
-                    Label("기록을 불러오지 못했습니다", systemImage: "exclamationmark.triangle")
+                    Label(
+                        language.text(ko: "기록을 불러오지 못했습니다", en: "Failed to Load History"),
+                        systemImage: "exclamationmark.triangle"
+                    )
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button("다시 시도") {
+                    Button(language.text(ko: "다시 시도", en: "Retry")) {
                         Task {
                             await historyViewModel.loadSessions()
                         }
                     }
+                    .buttonStyle(.borderedProminent)
                     .tint(theme.brandPrimary)
                 }
                 .transition(AppMotion.opacityTransition)
             }
         case .empty:
             ContentUnavailableView(
-                "번역 기록 없음",
+                language.text(ko: "번역 기록 없음", en: "No Translation History"),
                 systemImage: "clock",
-                description: Text("번역한 내용이 여기에 쌓입니다.")
+                description: Text(
+                    language.text(
+                        ko: "번역한 내용이 여기에 쌓입니다.",
+                        en: "Your translated history will appear here."
+                    )
+                )
             )
-            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .noResults:
             ContentUnavailableView(
-                "검색 결과 없음",
+                language.text(ko: "검색 결과 없음", en: "No Matching Results"),
                 systemImage: "magnifyingglass",
-                description: Text("다른 검색어로 다시 시도해 보세요.")
+                description: Text(
+                    language.text(
+                        ko: "다른 검색어로 다시 시도해 보세요.",
+                        en: "Try searching with a different keyword."
+                    )
+                )
             )
-            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .hidden:
             EmptyView()

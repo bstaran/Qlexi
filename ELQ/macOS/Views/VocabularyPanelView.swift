@@ -35,6 +35,7 @@ struct VocabularyPanelView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
@@ -65,32 +66,45 @@ struct VocabularyPanelView: View {
                     panelStateOverlay
                 }
         }
-        .alert("Clear Vocabulary", isPresented: $showClearConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Clear All", role: .destructive) {
+        .alert(
+            language.text(ko: "단어장 비우기", en: "Clear Vocabulary"),
+            isPresented: $showClearConfirmation
+        ) {
+            Button(language.text(ko: "취소", en: "Cancel"), role: .cancel) {}
+            Button(language.text(ko: "모두 삭제", en: "Clear All"), role: .destructive) {
                 Task {
                     await vocabularyViewModel.deleteAllWords()
                 }
             }
         } message: {
-            Text("All saved words will be deleted. This action cannot be undone.")
+            Text(
+                language.text(
+                    ko: "저장된 모든 단어가 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+                    en: "All saved words will be deleted. This action cannot be undone."
+                )
+            )
         }
         .confirmationDialog(
-            "Delete Word?",
+            language.text(ko: "단어를 삭제할까요?", en: "Delete Word?"),
             isPresented: wordDeletionConfirmationBinding,
             presenting: wordPendingDeletion
         ) { word in
-            Button("Delete Word", role: .destructive) {
+            Button(language.text(ko: "단어 삭제", en: "Delete Word"), role: .destructive) {
                 wordPendingDeletion = nil
                 Task {
                     await vocabularyViewModel.deleteWord(id: word.id)
                 }
             }
-            Button("Cancel", role: .cancel) {
+            Button(language.text(ko: "취소", en: "Cancel"), role: .cancel) {
                 wordPendingDeletion = nil
             }
         } message: { word in
-            Text("\(word.word) will be permanently removed from your vocabulary.")
+            Text(
+                language.text(
+                    ko: "\(word.word) 단어가 단어장에서 영구적으로 삭제됩니다.",
+                    en: "\(word.word) will be permanently removed from your vocabulary."
+                )
+            )
         }
     }
 
@@ -98,14 +112,17 @@ struct VocabularyPanelView: View {
 
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text("단어장")
+            Text(language.text(ko: "단어장", en: "Vocabulary"))
                 .font(typography.workspaceTitle)
         } trailing: {
             HStack(spacing: AppSpacing.small) {
-                TextField("단어 검색", text: $vocabularyViewModel.searchText)
+                TextField(
+                    language.text(ko: "단어 검색", en: "Search words"),
+                    text: $vocabularyViewModel.searchText
+                )
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
-                    .accessibilityLabel("단어 검색")
+                    .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
 
                 filterPicker
 
@@ -117,8 +134,8 @@ struct VocabularyPanelView: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(vocabularyViewModel.words.isEmpty)
-                .help("저장된 단어 모두 삭제")
-                .accessibilityLabel("단어장 비우기")
+                .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
+                .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
             }
         }
     }
@@ -126,17 +143,17 @@ struct VocabularyPanelView: View {
     // MARK: - Filter
 
     private var filterPicker: some View {
-        Picker("단어 필터", selection: $vocabularyViewModel.filterStatus) {
-            Text("전체").tag(nil as MemorizationStatus?)
+        Picker(language.text(ko: "단어 필터", en: "Filter words"), selection: $vocabularyViewModel.filterStatus) {
+            Text(language.text(ko: "전체", en: "All")).tag(nil as MemorizationStatus?)
 
             ForEach(MemorizationStatus.allCases, id: \.self) { status in
-                Text(status.displayName).tag(status as MemorizationStatus?)
+                Text(status.displayName(in: language)).tag(status as MemorizationStatus?)
             }
         }
         .pickerStyle(.menu)
         .labelsHidden()
         .frame(width: 110)
-        .help("암기 상태로 필터")
+        .help(language.text(ko: "암기 상태로 필터", en: "Filter by memorization status"))
     }
 
     // MARK: - Word List
@@ -157,9 +174,14 @@ struct VocabularyPanelView: View {
                 }
             } header: {
                 Text(
-                    "New \(vocabularyViewModel.newCount) · "
-                        + "Learning \(vocabularyViewModel.learningCount) · "
-                        + "Memorized \(vocabularyViewModel.memorizedCount)"
+                    language.text(
+                        ko: "새 단어 \(vocabularyViewModel.newCount), "
+                            + "학습 중 \(vocabularyViewModel.learningCount), "
+                            + "암기 완료 \(vocabularyViewModel.memorizedCount)",
+                        en: "New \(vocabularyViewModel.newCount), "
+                            + "Learning \(vocabularyViewModel.learningCount), "
+                            + "Memorized \(vocabularyViewModel.memorizedCount)"
+                    )
                 )
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
@@ -167,7 +189,6 @@ struct VocabularyPanelView: View {
             }
         }
         .listStyle(.inset)
-        .tint(theme.brandPrimary)
     }
 
     // MARK: - Word Row
@@ -207,9 +228,22 @@ struct VocabularyPanelView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(word.word)
-                .accessibilityValue(isExpanded ? "펼침" : "접힘")
-                .accessibilityHint("문장과 용법 보기/숨기기")
-                .help(isExpanded ? "상세 숨기기" : "상세 보기")
+                .accessibilityValue(
+                    isExpanded
+                        ? language.text(ko: "펼침", en: "Expanded")
+                        : language.text(ko: "접힘", en: "Collapsed")
+                )
+                .accessibilityHint(
+                    language.text(
+                        ko: "문장과 용법 보기/숨기기",
+                        en: "Show or hide example sentence and usage"
+                    )
+                )
+                .help(
+                    isExpanded
+                        ? language.text(ko: "상세 숨기기", en: "Hide details")
+                        : language.text(ko: "상세 보기", en: "Show details")
+                )
 
                 statusMenu(for: word)
             }
@@ -244,7 +278,10 @@ struct VocabularyPanelView: View {
                 }
             } label: {
                 Label(
-                    "Mark as \(word.status.next.displayName)",
+                    language.text(
+                        ko: "\(word.status.next.displayName(in: language)) 상태로 변경",
+                        en: "Mark as \(word.status.next.displayName(in: language))"
+                    ),
                     systemImage: word.status.next.iconName
                 )
             }
@@ -253,7 +290,10 @@ struct VocabularyPanelView: View {
                 Button {
                     onRetranslate?(word.originalSentence)
                 } label: {
-                    Label("문장 다시 번역", systemImage: "arrow.triangle.2.circlepath")
+                    Label(
+                        language.text(ko: "문장 다시 번역", en: "Retranslate Sentence"),
+                        systemImage: "arrow.triangle.2.circlepath"
+                    )
                 }
             }
 
@@ -262,7 +302,7 @@ struct VocabularyPanelView: View {
             Button(role: .destructive) {
                 wordPendingDeletion = word
             } label: {
-                Label("Delete Word", systemImage: "trash")
+                Label(language.text(ko: "단어 삭제", en: "Delete Word"), systemImage: "trash")
             }
         }
     }
@@ -281,10 +321,10 @@ struct VocabularyPanelView: View {
                     HStack(spacing: AppSpacing.xSmall) {
                         Text(segment.label)
                             .font(typography.metadata)
-                            .foregroundStyle(theme.brandPrimary)
+                            .foregroundStyle(theme.textSecondary)
                             .padding(.horizontal, AppSpacing.xSmall)
                             .padding(.vertical, 2)
-                            .background(theme.brandPrimaryMuted)
+                            .background(theme.hoverOverlay)
                             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
 
                         Text(segment.value)
@@ -319,18 +359,21 @@ struct VocabularyPanelView: View {
                 }
             } label: {
                 Label(
-                    "Mark as \(word.status.next.displayName)",
+                    language.text(
+                        ko: "\(word.status.next.displayName(in: language)) 상태로 변경",
+                        en: "Mark as \(word.status.next.displayName(in: language))"
+                    ),
                     systemImage: word.status.next.iconName
                 )
             }
         } label: {
-            Label(word.status.displayName, systemImage: word.status.iconName)
+            Label(word.status.displayName(in: language), systemImage: word.status.iconName)
                 .font(typography.control)
                 .foregroundStyle(statusColor(word.status))
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("Change memorization status")
+        .help(language.text(ko: "암기 상태 변경", en: "Change memorization status"))
     }
 
     private func statusColor(_ status: MemorizationStatus) -> Color {
@@ -361,8 +404,8 @@ struct VocabularyPanelView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .help("오류 닫기")
-                .accessibilityLabel("단어장 오류 닫기")
+                .help(language.text(ko: "오류 닫기", en: "Dismiss error"))
+                .accessibilityLabel(language.text(ko: "단어장 오류 닫기", en: "Dismiss vocabulary error"))
             }
             .padding(.leading, 12)
             .padding(.trailing, 6)
@@ -381,45 +424,60 @@ struct VocabularyPanelView: View {
     private var panelStateOverlay: some View {
         switch panelPhase {
         case .loading:
-            ProgressView("단어장 불러오는 중")
-                .tint(theme.brandPrimary)
+            ProgressView(language.text(ko: "단어장 불러오는 중", en: "Loading vocabulary"))
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage = vocabularyViewModel.errorMessage {
                 ContentUnavailableView {
-                    Label("단어장을 불러오지 못했습니다", systemImage: "exclamationmark.triangle")
+                    Label(
+                        language.text(ko: "단어장을 불러오지 못했습니다", en: "Failed to Load Vocabulary"),
+                        systemImage: "exclamationmark.triangle"
+                    )
                 } description: {
                     Text(errorMessage)
                 } actions: {
-                    Button("다시 시도") {
+                    Button(language.text(ko: "다시 시도", en: "Retry")) {
                         Task {
                             await vocabularyViewModel.loadWords()
                         }
                     }
+                    .buttonStyle(.borderedProminent)
                     .tint(theme.brandPrimary)
                 }
                 .transition(AppMotion.opacityTransition)
             }
         case .empty:
             ContentUnavailableView {
-                Label("저장된 단어 없음", systemImage: "character.book.closed")
+                Label(
+                    language.text(ko: "저장된 단어 없음", en: "No Saved Words"),
+                    systemImage: "character.book.closed"
+                )
             } description: {
-                Text("번역 결과에서 단어를 클릭해 저장")
+                Text(
+                    language.text(
+                        ko: "번역 결과에서 단어를 클릭해 저장하세요.",
+                        en: "Click any word in a translation to save it."
+                    )
+                )
             } actions: {
-                Button("번역으로 이동") {
+                Button(language.text(ko: "번역으로 이동", en: "Go to Translate")) {
                     onGoToTranslate?()
                 }
+                .buttonStyle(.borderedProminent)
                 .tint(theme.brandPrimary)
             }
-            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .noResults:
             ContentUnavailableView(
-                "검색 결과 없음",
+                language.text(ko: "검색 결과 없음", en: "No Matching Words"),
                 systemImage: "magnifyingglass",
-                description: Text("다른 검색어나 암기 필터로 다시 시도해 보세요.")
+                description: Text(
+                    language.text(
+                        ko: "다른 검색어나 암기 필터로 다시 시도해 보세요.",
+                        en: "Try another keyword or memorization filter."
+                    )
+                )
             )
-            .background(theme.brandTintSurface)
             .transition(AppMotion.opacityTransition)
         case .hidden:
             EmptyView()

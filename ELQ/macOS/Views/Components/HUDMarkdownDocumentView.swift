@@ -44,7 +44,7 @@ private extension HUDMarkdownDocumentView {
         case .blockquote:
             HStack(alignment: .top, spacing: AppSpacing.small) {
                 RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                    .fill(theme.brandPrimary)
+                    .fill(theme.borderColorHover)
                     .frame(width: AppSpacing.xSmall)
                 textView(block.text, font: typography.supporting)
             }
@@ -90,7 +90,7 @@ private extension HUDMarkdownDocumentView {
         }
         .padding(AppSpacing.small)
         .background(
-            theme.brandTintSurface,
+            theme.hoverOverlay,
             in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
     }
