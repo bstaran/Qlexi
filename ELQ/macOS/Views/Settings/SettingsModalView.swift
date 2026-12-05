@@ -33,6 +33,7 @@ internal struct SettingsModalView: View {
     internal let onClose: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
@@ -64,7 +65,7 @@ internal struct SettingsModalView: View {
             }
             .transition(.opacity)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Dismiss Settings")
+            .accessibilityLabel(language.text(ko: "설정 닫기", en: "Dismiss Settings"))
     }
 
     // MARK: - Modal Card

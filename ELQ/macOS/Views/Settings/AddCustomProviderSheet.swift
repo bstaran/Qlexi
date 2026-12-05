@@ -11,6 +11,7 @@ internal struct AddCustomProviderSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     @Binding private var selectedProviderRaw: String
 
@@ -41,17 +42,23 @@ internal struct AddCustomProviderSheet: View {
             Divider()
 
             Form {
-                Section("Provider Details") {
+                Section(language.text(ko: "프로바이더 정보", en: "Provider Details")) {
                     SettingsControlRow(
-                        title: "Name",
-                        description: "Name shown in the provider picker"
+                        title: language.text(ko: "이름", en: "Name"),
+                        description: language.text(
+                            ko: "프로바이더 목록에 표시될 이름입니다",
+                            en: "Name shown in the provider picker"
+                        )
                     ) {
-                        SettingsTextField("My Provider", text: $name)
+                        SettingsTextField(language.text(ko: "내 프로바이더", en: "My Provider"), text: $name)
                     }
 
                     SettingsControlRow(
                         title: "Base URL",
-                        description: "API root ending in /v1. Do not include /chat/completions"
+                        description: language.text(
+                            ko: "/v1로 끝나는 API 루트 주소입니다. /chat/completions는 제외하세요",
+                            en: "API root ending in /v1. Do not include /chat/completions"
+                        )
                     ) {
                         SettingsTextField(
                             "https://api.groq.com/openai/v1",
@@ -63,10 +70,13 @@ internal struct AddCustomProviderSheet: View {
                     apiKeyField
 
                     SettingsControlRow(
-                        title: "Model Name",
-                        description: "Model identifier used for translation requests"
+                        title: language.text(ko: "모델 이름", en: "Model Name"),
+                        description: language.text(
+                            ko: "번역 요청에 사용할 모델 식별자입니다",
+                            en: "Model identifier used for translation requests"
+                        )
                     ) {
-                        SettingsTextField("Enter model name", text: $modelName)
+                        SettingsTextField(language.text(ko: "모델 이름 입력", en: "Enter model name"), text: $modelName)
                     }
 
                     reasoningEffortField
@@ -85,19 +95,18 @@ internal struct AddCustomProviderSheet: View {
             .contentMargins(.horizontal, AppSpacing.large, for: .scrollContent)
             .contentMargins(.vertical, AppSpacing.small, for: .scrollContent)
             .background(theme.stageBackground)
-            .tint(theme.brandPrimary)
 
             Divider()
 
             HStack(spacing: AppSpacing.small) {
                 Spacer()
 
-                Button("Cancel") {
+                Button(language.text(ko: "취소", en: "Cancel")) {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
 
-                Button("Save") {
+                Button(language.text(ko: "저장", en: "Save")) {
                     saveProvider()
                 }
                 .buttonStyle(.borderedProminent)
@@ -117,19 +126,24 @@ internal struct AddCustomProviderSheet: View {
         HStack(spacing: AppSpacing.medium) {
             Image(systemName: "server.rack")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(theme.brandPrimary)
+                .foregroundStyle(theme.textPrimary)
                 .frame(width: 36, height: 36)
                 .background(
-                    theme.brandPrimaryMuted,
+                    theme.hoverOverlay,
                     in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Add Custom Provider")
+                Text(language.text(ko: "커스텀 프로바이더 추가", en: "Add Custom Provider"))
                     .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)
 
-                Text("Connect an OpenAI-compatible API endpoint")
+                Text(
+                    language.text(
+                        ko: "OpenAI 호환 API 엔드포인트를 연결합니다",
+                        en: "Connect an OpenAI-compatible API endpoint"
+                    )
+                )
                     .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
                     .multilineTextAlignment(.leading)
@@ -148,11 +162,14 @@ internal struct AddCustomProviderSheet: View {
 
     private var apiKeyField: some View {
         SettingsControlRow(
-            title: "API Key",
-            description: "Optional. Stored securely in your keychain"
+            title: language.text(ko: "API 키", en: "API Key"),
+            description: language.text(
+                ko: "선택 사항. 키체인에 안전하게 저장됩니다",
+                en: "Optional. Stored securely in your keychain"
+            )
         ) {
             SettingsSecretField(
-                placeholder: "Enter API key",
+                placeholder: language.text(ko: "API 키 입력", en: "Enter API key"),
                 text: $apiKey,
                 isRevealed: $showAPIKey
             )
@@ -164,7 +181,10 @@ internal struct AddCustomProviderSheet: View {
     private var reasoningEffortField: some View {
         SettingsControlRow(
             title: "Reasoning Effort",
-            description: "Optional. Sent as reasoning.effort in the request body"
+            description: language.text(
+                ko: "선택 사항. 요청 본문에 reasoning.effort 값으로 전달됩니다",
+                en: "Optional. Sent as reasoning.effort in the request body"
+            )
         ) {
             SettingsTextField("high", text: $reasoningEffort)
         }
@@ -196,7 +216,7 @@ internal struct AddCustomProviderSheet: View {
             break
         case .failure:
             CustomOpenAIProviderStore.setConnected(false, id: provider.id)
-            errorMessage = "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요."
+            errorMessage = ProviderSettingsErrorMessage.keychainSaveFailed
             return
         }
 

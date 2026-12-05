@@ -21,6 +21,7 @@ internal struct CustomProviderSettingsFields: View {
     internal let onProviderDeleted: (UUID) -> Void
 
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     @State private var name = ""
     @State private var apiKey = ""
@@ -51,13 +52,21 @@ internal struct CustomProviderSettingsFields: View {
             showAPIKey = false
             apiKey = ""
         }
-        .alert("커스텀 Provider 삭제", isPresented: $showDeleteConfirmation) {
-            Button("삭제", role: .destructive) {
+        .alert(
+            language.text(ko: "커스텀 프로바이더 삭제", en: "Delete Custom Provider"),
+            isPresented: $showDeleteConfirmation
+        ) {
+            Button(language.text(ko: "삭제", en: "Delete"), role: .destructive) {
                 deleteProvider()
             }
-            Button("취소", role: .cancel) {}
+            Button(language.text(ko: "취소", en: "Cancel"), role: .cancel) {}
         } message: {
-            Text("이 Provider를 삭제할까요? 저장된 API 키도 함께 삭제됩니다.")
+            Text(
+                language.text(
+                    ko: "이 프로바이더를 삭제할까요? 저장된 API 키도 함께 삭제됩니다.",
+                    en: "Delete this provider? Its saved API key will also be removed."
+                )
+            )
         }
     }
 
@@ -65,10 +74,13 @@ internal struct CustomProviderSettingsFields: View {
 
     private var nameField: some View {
         SettingsControlRow(
-            title: "Name",
-            description: "Name shown in the provider picker"
+            title: language.text(ko: "이름", en: "Name"),
+            description: language.text(
+                ko: "프로바이더 목록에 표시될 이름입니다",
+                en: "Name shown in the provider picker"
+            )
         ) {
-            TextField("My Provider", text: $name)
+            TextField(language.text(ko: "내 프로바이더", en: "My Provider"), text: $name)
                 .font(typography.body)
                 .elqSettingsInputField()
         }
@@ -76,11 +88,14 @@ internal struct CustomProviderSettingsFields: View {
 
     private var apiKeyField: some View {
         SettingsControlRow(
-            title: "API Key",
-            description: "Optional. Stored securely in your keychain"
+            title: language.text(ko: "API 키", en: "API Key"),
+            description: language.text(
+                ko: "선택 사항. 키체인에 안전하게 저장됩니다",
+                en: "Optional. Stored securely in your keychain"
+            )
         ) {
             SettingsSecretField(
-                placeholder: "Enter API key",
+                placeholder: language.text(ko: "API 키 입력", en: "Enter API key"),
                 text: $apiKey,
                 isRevealed: $showAPIKey
             )
@@ -89,17 +104,23 @@ internal struct CustomProviderSettingsFields: View {
 
     private var modelNameField: some View {
         SettingsControlRow(
-            title: "Model Name",
-            description: "Model identifier used for translation requests"
+            title: language.text(ko: "모델 이름", en: "Model Name"),
+            description: language.text(
+                ko: "번역 요청에 사용할 모델 식별자입니다",
+                en: "Model identifier used for translation requests"
+            )
         ) {
-            SettingsTextField("Enter model name", text: $modelName)
+            SettingsTextField(language.text(ko: "모델 이름 입력", en: "Enter model name"), text: $modelName)
         }
     }
 
     private var baseURLField: some View {
         SettingsControlRow(
             title: "Base URL",
-            description: "API root ending in /v1. Do not include /chat/completions"
+            description: language.text(
+                ko: "/v1로 끝나는 API 루트 주소입니다. /chat/completions는 제외하세요",
+                en: "API root ending in /v1. Do not include /chat/completions"
+            )
         ) {
             SettingsTextField("https://api.groq.com/openai/v1", text: $baseURL, isMonospaced: true)
         }
@@ -107,7 +128,7 @@ internal struct CustomProviderSettingsFields: View {
 
     private var actionRow: some View {
         HStack(spacing: AppSpacing.medium) {
-            Button("Delete Provider", role: .destructive) {
+            Button(language.text(ko: "프로바이더 삭제", en: "Delete Provider"), role: .destructive) {
                 showDeleteConfirmation = true
             }
             .buttonStyle(.bordered)
@@ -118,7 +139,10 @@ internal struct CustomProviderSettingsFields: View {
 
             SettingsSaveVerifyButton(
                 isBusy: connectionVerifier.isBusy,
-                accessibilityLabel: "Save custom provider settings",
+                accessibilityLabel: language.text(
+                    ko: "커스텀 프로바이더 설정 저장",
+                    en: "Save custom provider settings"
+                ),
                 action: saveAndCheckConnection
             )
         }

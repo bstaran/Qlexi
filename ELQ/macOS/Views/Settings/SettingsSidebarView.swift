@@ -8,11 +8,12 @@ import SwiftUI
 internal struct SettingsSidebarView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Binding internal var selectedCategory: SettingsWorkspace.Category
 
     internal var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Settings")
+            Text(language.text(ko: "설정", en: "Settings"))
                 .font(typography.font(for: .metadata, weight: .semibold))
                 .foregroundStyle(theme.textSecondary)
                 .padding(.horizontal, AppSpacing.large)
@@ -47,7 +48,6 @@ internal struct SettingsSidebarView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(theme.windowBackground)
-        .tint(theme.brandPrimary)
     }
 }
 
@@ -56,6 +56,7 @@ internal struct SettingsSidebarView: View {
 private struct SettingsModalCategoryRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let category: SettingsWorkspace.Category
     let isSelected: Bool
     let action: () -> Void
@@ -63,6 +64,8 @@ private struct SettingsModalCategoryRow: View {
     @State private var isHovered = false
 
     var body: some View {
+        let title = category.title(in: language)
+
         Button(action: action) {
             HStack(spacing: AppSpacing.small + 2) {
                 Image(systemName: category.systemImage)
@@ -70,7 +73,7 @@ private struct SettingsModalCategoryRow: View {
                     .foregroundStyle(iconColor)
                     .frame(width: 18, alignment: .center)
 
-                Text(category.title)
+                Text(title)
                     .font(typography.control)
                     .foregroundStyle(titleColor)
                     .lineLimit(1)
@@ -89,7 +92,7 @@ private struct SettingsModalCategoryRow: View {
         )
         .animation(AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }
-        .accessibilityLabel(category.title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -104,7 +107,7 @@ private struct SettingsModalCategoryRow: View {
     }
 
     private var titleColor: Color {
-        isSelected ? theme.brandPrimary : theme.textPrimary
+        theme.textPrimary
     }
 
     private var iconColor: Color {

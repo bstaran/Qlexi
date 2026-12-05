@@ -19,6 +19,7 @@ internal struct OpenRouterSettingsFields: View {
     internal let onSettingsChanged: () -> Void
     internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
 
+    @Environment(\.appLanguage) private var language
     @State private var apiKey = ""
     @State private var modelID = ""
     @State private var routingMode: OpenRouterRoutingMode = .balanced
@@ -66,8 +67,11 @@ internal struct OpenRouterSettingsFields: View {
 
     private var apiKeyField: some View {
         SettingsControlRow(
-            title: "API Key",
-            description: "OpenRouter key from Credits. Stored in keychain"
+            title: language.text(ko: "API 키", en: "API Key"),
+            description: language.text(
+                ko: "OpenRouter 키를 키체인에 안전하게 저장합니다",
+                en: "OpenRouter key from Credits. Stored in keychain"
+            )
         ) {
             SettingsSecretField(
                 placeholder: "sk-or-...",
@@ -79,8 +83,11 @@ internal struct OpenRouterSettingsFields: View {
 
     private var modelIDField: some View {
         SettingsControlRow(
-            title: "Model ID",
-            description: "OpenRouter slug in author/model form"
+            title: language.text(ko: "모델 ID", en: "Model ID"),
+            description: language.text(
+                ko: "author/model 형식의 OpenRouter 모델 식별자입니다",
+                en: "OpenRouter slug in author/model form"
+            )
         ) {
             SettingsTextField("author/model", text: $modelID, isMonospaced: true)
         }
@@ -88,12 +95,12 @@ internal struct OpenRouterSettingsFields: View {
 
     private var routingModeField: some View {
         SettingsControlRow(
-            title: "Routing",
-            description: routingMode.detail
+            title: language.text(ko: "라우팅", en: "Routing"),
+            description: routingMode.detail(in: language)
         ) {
             Picker("", selection: $routingMode) {
                 ForEach(OpenRouterRoutingMode.allCases) { mode in
-                    Text(mode.displayName).tag(mode)
+                    Text(mode.displayName(in: language)).tag(mode)
                 }
             }
             .labelsHidden()
@@ -104,8 +111,11 @@ internal struct OpenRouterSettingsFields: View {
 
     private var preferredProvidersField: some View {
         SettingsControlRow(
-            title: "Preferred Providers",
-            description: "Optional pinned upstream slugs, comma-separated"
+            title: language.text(ko: "선호 프로바이더", en: "Preferred Providers"),
+            description: language.text(
+                ko: "선택 사항. 고정할 업스트림 프로바이더를 쉼표로 구분해 입력합니다",
+                en: "Optional pinned upstream slugs, comma-separated"
+            )
         ) {
             SettingsTextField("groq, cerebras", text: $preferredProvidersRaw, isMonospaced: true)
         }
@@ -114,7 +124,7 @@ internal struct OpenRouterSettingsFields: View {
     private var saveButton: some View {
         SettingsSaveVerifyRow(
             isBusy: connectionVerifier.isBusy,
-            accessibilityLabel: "Save OpenRouter settings",
+            accessibilityLabel: language.text(ko: "OpenRouter 설정 저장", en: "Save OpenRouter settings"),
             action: saveAndCheckConnection
         )
     }

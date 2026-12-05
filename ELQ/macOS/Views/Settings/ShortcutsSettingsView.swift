@@ -13,12 +13,13 @@ import SwiftUI
 internal struct ShortcutsSettingsView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @State private var recordingType: HotkeyType?
     @State private var resetID = UUID()
 
     internal var body: some View {
         Form {
-            Section("Keyboard Shortcuts") {
+            Section(language.text(ko: "키보드 단축키", en: "Keyboard Shortcuts")) {
                 ForEach(HotkeyType.allCases, id: \.self) { hotkeyType in
                     StitchShortcutRow(
                         hotkeyType: hotkeyType,
@@ -35,11 +36,17 @@ internal struct ShortcutsSettingsView: View {
 
             Section {
                 SettingsControlRow(
-                    title: "Reset Shortcuts",
-                    description: "Restore all keyboard shortcuts to their default key bindings"
+                    title: language.text(ko: "단축키 초기화", en: "Reset Shortcuts"),
+                    description: language.text(
+                        ko: "모든 키보드 단축키를 기본 설정으로 되돌립니다",
+                        en: "Restore all keyboard shortcuts to their default key bindings"
+                    )
                 ) {
                     Button(action: resetAllToDefaults) {
-                        Label("Reset to Default", systemImage: "arrow.counterclockwise")
+                        Label(
+                            language.text(ko: "기본값 복원", en: "Reset to Default"),
+                            systemImage: "arrow.counterclockwise"
+                        )
                             .labelStyle(.titleAndIcon)
                     }
                     .buttonStyle(.bordered)
@@ -49,7 +56,10 @@ internal struct ShortcutsSettingsView: View {
                 Label {
                     Text(
                         SettingsTextWrapping.format(
-                            "Select a shortcut, then press a new key combination. Press Esc to cancel."
+                            language.text(
+                                ko: "단축키를 선택한 뒤 새 키 조합을 누르세요. Esc를 누르면 취소됩니다.",
+                                en: "Select a shortcut, then press a new key combination. Press Esc to cancel."
+                            )
                         )
                     )
                     .multilineTextAlignment(.leading)
@@ -82,13 +92,14 @@ internal struct ShortcutsSettingsView: View {
 // MARK: - Stitch Shortcut Row
 
 private struct StitchShortcutRow: View {
+    @Environment(\.appLanguage) private var language
     let hotkeyType: HotkeyType
     @Binding var isRecording: Bool
 
     var body: some View {
         SettingsControlRow(
-            title: hotkeyType.displayName,
-            description: hotkeyType.description
+            title: hotkeyType.displayName(in: language),
+            description: hotkeyType.description(in: language)
         ) {
             ShortcutRecorderView(
                 hotkeyType: hotkeyType,
@@ -103,6 +114,7 @@ private struct StitchShortcutRow: View {
 private struct ShortcutRecorderView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     let hotkeyType: HotkeyType
     @Binding var isActive: Bool
     @State private var displayText: String = ""
@@ -121,11 +133,11 @@ private struct ShortcutRecorderView: View {
             } label: {
                 HStack(spacing: AppSpacing.xSmall) {
                     if isActive {
-                        Text("Press shortcut…")
+                        Text(language.text(ko: "단축키 입력…", en: "Press shortcut…"))
                             .font(typography.font(for: .metadata, weight: .medium))
-                            .foregroundStyle(theme.brandPrimary)
+                            .foregroundStyle(theme.textPrimary)
                     } else if displayText.isEmpty {
-                        Text("Record Shortcut")
+                        Text(language.text(ko: "단축키 기록", en: "Record Shortcut"))
                             .font(typography.font(for: .metadata, weight: .medium))
                             .foregroundStyle(theme.textSecondary)
                     } else {
@@ -152,13 +164,25 @@ private struct ShortcutRecorderView: View {
             .onHover { isHovered = $0 }
             .animation(AppMotion.feedbackAnimation, value: isActive)
             .animation(AppMotion.feedbackAnimation, value: isHovered)
-            .help(isActive ? "Press a new key combination or Esc to cancel" : "Click to change shortcut")
-            .accessibilityLabel("\(hotkeyType.displayName) shortcut")
-            .accessibilityValue(isActive ? "Recording" : displayText)
+            .help(
+                isActive
+                    ? language.text(
+                        ko: "새 키 조합을 누르거나 Esc로 취소하세요",
+                        en: "Press a new key combination or Esc to cancel"
+                    )
+                    : language.text(ko: "클릭하여 단축키 변경", en: "Click to change shortcut")
+            )
+            .accessibilityLabel(
+                language.text(
+                    ko: "\(hotkeyType.displayName(in: language)) 단축키",
+                    en: "\(hotkeyType.displayName(in: language)) shortcut"
+                )
+            )
+            .accessibilityValue(isActive ? language.text(ko: "입력 중", en: "Recording") : displayText)
             .accessibilityHint(
                 isActive
-                    ? "Press the new key combination"
-                    : "Starts recording a new key combination"
+                    ? language.text(ko: "새 키 조합을 입력하세요", en: "Press the new key combination")
+                    : language.text(ko: "새 키 조합 입력을 시작합니다", en: "Starts recording a new key combination")
             )
 
             Button(action: handleClearAction) {
@@ -245,22 +269,26 @@ private struct ShortcutRecorderView: View {
 
     private var clearButtonHelp: String {
         if isActive {
-            return "단축키 입력 취소"
+            return language.text(ko: "단축키 입력 취소", en: "Cancel recording shortcut")
         }
         if isCustomized {
-            return "기본 단축키(\(hotkeyType.defaultHotkey.displayString))로 되돌리기"
+            return language.text(
+                ko: "기본 단축키(\(hotkeyType.defaultHotkey.displayString))로 되돌리기",
+                en: "Reset to default (\(hotkeyType.defaultHotkey.displayString))"
+            )
         }
-        return "단축키 다시 설정"
+        return language.text(ko: "단축키 다시 설정", en: "Change shortcut")
     }
 
     private var clearButtonAccessibilityLabel: String {
+        let name = hotkeyType.displayName(in: language)
         if isActive {
-            return "Cancel recording \(hotkeyType.displayName) shortcut"
+            return language.text(ko: "\(name) 단축키 입력 취소", en: "Cancel recording \(name) shortcut")
         }
         if isCustomized {
-            return "Reset \(hotkeyType.displayName) shortcut"
+            return language.text(ko: "\(name) 단축키 초기화", en: "Reset \(name) shortcut")
         }
-        return "Change \(hotkeyType.displayName) shortcut"
+        return language.text(ko: "\(name) 단축키 변경", en: "Change \(name) shortcut")
     }
 
     // MARK: - Private Methods

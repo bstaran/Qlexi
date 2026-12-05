@@ -12,6 +12,7 @@ import SwiftUI
 internal struct APISettingsView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
@@ -56,9 +57,15 @@ internal struct APISettingsView: View {
     private var providerDescription: String {
         switch editingPurpose {
         case .generalTranslation:
-            return "Choose the AI service used for general translations"
+            return language.text(
+                ko: "일반 번역에 사용할 AI 서비스를 선택합니다",
+                en: "Choose the AI service used for general translations"
+            )
         case .ocrTranslation:
-            return "Choose the AI service used for OCR translations"
+            return language.text(
+                ko: "OCR 번역에 사용할 AI 서비스를 선택합니다",
+                en: "Choose the AI service used for OCR translations"
+            )
         }
     }
 
@@ -88,15 +95,15 @@ internal struct APISettingsView: View {
 
     private var statusTitle: String {
         if connectionState.isBusy {
-            return "Saving..."
+            return language.text(ko: "저장 중...", en: "Saving...")
         }
         if connectionState == .failed {
-            return "Failed"
+            return language.text(ko: "실패", en: "Failed")
         }
         if isConnected || connectionState == .connected {
-            return "Connected"
+            return language.text(ko: "연결됨", en: "Connected")
         }
-        return "Not connected"
+        return language.text(ko: "연결 안 됨", en: "Not connected")
     }
 
     private var statusIcon: String {
@@ -156,14 +163,17 @@ internal struct APISettingsView: View {
                     .elqSettingsRowSurface()
             }
 
-            Section("AI Provider") {
+            Section(language.text(ko: "AI 프로바이더", en: "AI Provider")) {
                 SettingsControlRow(
-                    title: "Usage",
-                    description: "Choose which translation path you are configuring"
+                    title: language.text(ko: "용도", en: "Usage"),
+                    description: language.text(
+                        ko: "설정할 번역 경로를 선택합니다",
+                        en: "Choose which translation path you are configuring"
+                    )
                 ) {
                     Picker("", selection: $editingPurpose) {
                         ForEach(AIUsagePurpose.allCases) { purpose in
-                            Text(purpose.displayName).tag(purpose)
+                            Text(purpose.displayName(in: language)).tag(purpose)
                         }
                     }
                     .labelsHidden()
@@ -172,7 +182,7 @@ internal struct APISettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Provider",
+                    title: language.text(ko: "프로바이더", en: "Provider"),
                     description: providerDescription
                 ) {
                     Picker("", selection: selectedProviderRaw) {
@@ -195,13 +205,19 @@ internal struct APISettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Custom Provider",
-                    description: "Connect any OpenAI-compatible API endpoint"
+                    title: language.text(ko: "커스텀 프로바이더", en: "Custom Provider"),
+                    description: language.text(
+                        ko: "OpenAI 호환 API 엔드포인트를 연결합니다",
+                        en: "Connect any OpenAI-compatible API endpoint"
+                    )
                 ) {
                     Button {
                         isPresentingAddCustomProvider = true
                     } label: {
-                        Label("Add Custom Provider", systemImage: "plus")
+                        Label(
+                            language.text(ko: "커스텀 프로바이더 추가", en: "Add Custom Provider"),
+                            systemImage: "plus"
+                        )
                             .labelStyle(.titleAndIcon)
                     }
                     .buttonStyle(.bordered)
@@ -209,7 +225,12 @@ internal struct APISettingsView: View {
                 }
             }
 
-            Section("\(currentSelection.displayName()) Configuration") {
+            Section(
+                language.text(
+                    ko: "\(currentSelection.displayName()) 설정",
+                    en: "\(currentSelection.displayName()) Configuration"
+                )
+            ) {
                 if let provider = currentProvider, provider == .openrouter {
                     OpenRouterSettingsFields(
                         purpose: editingPurpose,
@@ -261,13 +282,16 @@ internal struct APISettingsView: View {
                 }
             }
 
-            Section("Sync") {
+            Section(language.text(ko: "동기화", en: "Sync")) {
                 SettingsControlRow(
-                    title: "iCloud Settings Sync",
-                    description: "Sync settings across your devices using iCloud. Coming soon."
+                    title: language.text(ko: "iCloud 설정 동기화", en: "iCloud Settings Sync"),
+                    description: language.text(
+                        ko: "iCloud를 통해 기기 간 설정을 동기화합니다. 준비 중입니다.",
+                        en: "Sync settings across your devices using iCloud. Coming soon."
+                    )
                 ) {
                     HStack(spacing: AppSpacing.small) {
-                        Text("Soon")
+                        Text(language.text(ko: "준비 중", en: "Soon"))
                             .font(typography.font(for: .metadata, weight: .medium))
                             .foregroundStyle(theme.textSecondary)
                             .padding(.horizontal, AppSpacing.small)
@@ -333,10 +357,10 @@ internal struct APISettingsView: View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {
             Image(systemName: providerIcon(for: currentSelection))
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(theme.brandPrimary)
+                .foregroundStyle(theme.textPrimary)
                 .frame(width: 40, height: 40)
                 .background(
-                    theme.brandPrimaryMuted,
+                    theme.hoverOverlay,
                     in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 )
 
@@ -353,7 +377,7 @@ internal struct APISettingsView: View {
 
                     Spacer(minLength: AppSpacing.small)
 
-                    Text(editingPurpose.displayName)
+                    Text(editingPurpose.displayName(in: language))
                         .font(typography.font(for: .metadata, weight: .medium))
                         .foregroundStyle(theme.textSecondary)
                         .padding(.horizontal, AppSpacing.small)
@@ -386,7 +410,7 @@ internal struct APISettingsView: View {
         }
         .padding(.vertical, AppSpacing.xSmall)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Provider Status")
+        .accessibilityLabel(language.text(ko: "프로바이더 상태", en: "Provider Status"))
         .accessibilityValue(accessibilityStatusValue)
     }
 
@@ -487,7 +511,10 @@ internal struct APISettingsView: View {
             }
 
             connectionState = .checking
-            connectionMessage = "Saving settings and checking connection..."
+            connectionMessage = language.text(
+                ko: "설정을 저장하고 연결을 확인하는 중...",
+                en: "Saving settings and checking connection..."
+            )
 
             let checker = AIProviderConnectionChecker()
 

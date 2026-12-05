@@ -20,6 +20,7 @@ internal struct ProviderSettingsFields: View {
     internal let onSettingsChanged: () -> Void
     internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
 
+    @Environment(\.appLanguage) private var language
     @State private var apiKey = ""
     @State private var modelName = ""
     @State private var customBaseURL = ""
@@ -84,11 +85,14 @@ internal struct ProviderSettingsFields: View {
 
     private var apiKeyField: some View {
         SettingsControlRow(
-            title: "API Key",
-            description: "Stored securely in your keychain"
+            title: language.text(ko: "API 키", en: "API Key"),
+            description: language.text(
+                ko: "키체인에 안전하게 저장됩니다",
+                en: "Stored securely in your keychain"
+            )
         ) {
             SettingsSecretField(
-                placeholder: "Enter API key",
+                placeholder: language.text(ko: "API 키 입력", en: "Enter API key"),
                 text: $apiKey,
                 isRevealed: $showAPIKey
             )
@@ -99,10 +103,13 @@ internal struct ProviderSettingsFields: View {
 
     private var modelNameField: some View {
         SettingsControlRow(
-            title: "Model Name",
-            description: "Model identifier used for translation requests"
+            title: language.text(ko: "모델 이름", en: "Model Name"),
+            description: language.text(
+                ko: "번역 요청에 사용할 모델 식별자입니다",
+                en: "Model identifier used for translation requests"
+            )
         ) {
-            SettingsTextField("Enter model name", text: $modelName)
+            SettingsTextField(language.text(ko: "모델 이름 입력", en: "Enter model name"), text: $modelName)
         }
     }
 
@@ -111,7 +118,10 @@ internal struct ProviderSettingsFields: View {
     private var baseURLField: some View {
         SettingsControlRow(
             title: "Base URL",
-            description: "Address of the Ollama server"
+            description: language.text(
+                ko: "Ollama 서버 주소입니다",
+                en: "Address of the Ollama server"
+            )
         ) {
             SettingsTextField("http://localhost:11434", text: $customBaseURL, isMonospaced: true)
         }
@@ -122,7 +132,10 @@ internal struct ProviderSettingsFields: View {
     private var thinkingConfigField: some View {
         SettingsControlRow(
             title: "Thinking",
-            description: "Optional. off, auto, minimal/low/medium/high or a token budget number"
+            description: language.text(
+                ko: "선택 사항. off, auto, minimal/low/medium/high 또는 토큰 예산 숫자를 입력합니다",
+                en: "Optional. off, auto, minimal/low/medium/high or a token budget number"
+            )
         ) {
             SettingsTextField("auto", text: $geminiThinkingConfig)
         }
@@ -133,7 +146,10 @@ internal struct ProviderSettingsFields: View {
     private var saveButton: some View {
         SettingsSaveVerifyRow(
             isBusy: connectionVerifier.isBusy,
-            accessibilityLabel: "Save \(provider.displayName) settings",
+            accessibilityLabel: language.text(
+                ko: "\(provider.displayName) 설정 저장",
+                en: "Save \(provider.displayName) settings"
+            ),
             action: saveAndCheckConnection
         )
     }

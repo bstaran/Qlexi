@@ -5,6 +5,7 @@ import SwiftUI
 internal struct AppearanceSettingsView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     // MARK: - AppStorage Properties
 
@@ -65,22 +66,22 @@ internal struct AppearanceSettingsView: View {
 
     internal var body: some View {
         Form {
-            Section("Theme") {
+            Section(language.text(ko: "테마", en: "Theme")) {
                 appearanceRow
                 accentColorRow
                 compactModeRow
             }
 
-            Section("Typography") {
+            Section(language.text(ko: "타이포그래피", en: "Typography")) {
                 fontFamilyRow
                 fontSizeRow
             }
 
-            Section("Preview") {
+            Section(language.text(ko: "미리보기", en: "Preview")) {
                 typographyPreviewRow
             }
 
-            Section("Defaults") {
+            Section(language.text(ko: "초기화", en: "Defaults")) {
                 resetRow
             }
         }
@@ -99,25 +100,31 @@ internal struct AppearanceSettingsView: View {
 
     private var appearanceRow: some View {
         SettingsControlRow(
-            title: "Appearance",
-            description: "Choose light mode, dark mode, or match macOS automatically"
+            title: language.text(ko: "화면 모드", en: "Appearance"),
+            description: language.text(
+                ko: "라이트 모드, 다크 모드 또는 macOS 시스템 설정을 따릅니다",
+                en: "Choose light mode, dark mode, or match macOS automatically"
+            )
         ) {
             Picker("", selection: $appearanceModeRaw) {
                 ForEach(AppAppearanceMode.allCases) { mode in
-                    Text(mode.title).tag(mode.rawValue)
+                    Text(mode.title(in: language)).tag(mode.rawValue)
                 }
             }
             .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
-            .accessibilityLabel("Appearance")
+            .accessibilityLabel(language.text(ko: "화면 모드", en: "Appearance"))
         }
     }
 
     private var accentColorRow: some View {
         SettingsControlRow(
-            title: "Accent Color",
-            description: "Highlight color for active controls, focus rings, and badges"
+            title: language.text(ko: "강조 색상", en: "Accent Color"),
+            description: language.text(
+                ko: "주요 버튼, 선택 상태 및 포커스 링에 사용되는 색상입니다",
+                en: "Highlight color for primary actions, active selections, and focus rings"
+            )
         ) {
             HStack(spacing: AppSpacing.small) {
                 ForEach(AppAccentColor.allCases) { accent in
@@ -134,12 +141,16 @@ internal struct AppearanceSettingsView: View {
 
     private var compactModeRow: some View {
         SettingsControlRow(
-            title: "Compact Layout",
-            description: "Use tighter padding across the translation workspace"
+            title: language.text(ko: "컴팩트 레이아웃", en: "Compact Layout"),
+            description: language.text(
+                ko: "번역 작업 공간의 여백을 더 좁게 표시합니다",
+                en: "Use tighter padding across the translation workspace"
+            )
         ) {
             Toggle("", isOn: $compactMode)
                 .labelsHidden()
                 .toggleStyle(.switch)
+                .tint(theme.brandPrimary)
         }
     }
 
@@ -147,17 +158,25 @@ internal struct AppearanceSettingsView: View {
 
     private var fontFamilyRow: some View {
         SettingsControlRow(
-            title: "Font Family",
-            description: "Font used for translation text, HUD results, and interface labels"
+            title: language.text(ko: "폰트", en: "Font Family"),
+            description: language.text(
+                ko: "번역 텍스트, HUD 결과 및 인터페이스에 사용할 폰트입니다",
+                en: "Font used for translation text, HUD results, and interface labels"
+            )
         ) {
             Picker("", selection: $fontFamilyRaw) {
                 ForEach(AppFontChoice.presetCases) { choice in
-                    Text(choice.displayName).tag(choice.rawValue)
+                    Text(choice.displayName(in: language)).tag(choice.rawValue)
                 }
 
                 if let missingFamily = missingCustomFontFamily {
                     Divider()
-                    Text("\(missingFamily) (Unavailable)")
+                    Text(
+                        language.text(
+                            ko: "\(missingFamily) (사용 불가)",
+                            en: "\(missingFamily) (Unavailable)"
+                        )
+                    )
                         .tag(AppFontChoice.custom(missingFamily).rawValue)
                 }
 
@@ -170,58 +189,75 @@ internal struct AppearanceSettingsView: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .frame(width: 210, alignment: .trailing)
-            .accessibilityLabel("Font Family")
+            .frame(maxWidth: 220, alignment: .trailing)
+            .accessibilityLabel(language.text(ko: "폰트", en: "Font Family"))
         }
     }
 
     private var fontSizeRow: some View {
-        SettingsControlRow(
-            title: "Font Size",
-            description: "Adjust text size proportionally across the entire app"
-        ) {
-            HStack(spacing: AppSpacing.small) {
-                Button {
+        VStack(alignment: .leading, spacing: AppSpacing.medium) {
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.large) {
+                SettingsRowLabel(
+                    title: language.text(ko: "폰트 크기", en: "Font Size"),
+                    description: language.text(
+                        ko: "앱 전체의 글자 크기를 비례하여 조절합니다",
+                        en: "Adjust text size proportionally across the entire app"
+                    )
+                )
+
+                Text("\(Int(clampedFontSize)) pt")
+                    .font(typography.control.monospacedDigit())
+                    .foregroundStyle(theme.textPrimary)
+                    .padding(.horizontal, AppSpacing.small)
+                    .padding(.vertical, 3)
+                    .background(
+                        theme.inputBackground,
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(theme.subtleBorder, lineWidth: 1)
+                    }
+                    .fixedSize()
+            }
+
+            HStack(spacing: AppSpacing.medium) {
+                FontSizeStepButton(
+                    systemImage: "minus",
+                    isDisabled: clampedFontSize <= ThemeSettings.minFontSize,
+                    help: language.text(ko: "폰트 크기 줄이기", en: "Decrease font size")
+                ) {
                     adjustFontSize(by: -ThemeSettings.fontSizeStep)
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 22, height: 22)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(clampedFontSize <= ThemeSettings.minFontSize)
-                .help("Decrease font size")
-                .accessibilityLabel("Decrease font size")
 
                 Slider(
                     value: $fontSize,
                     in: ThemeSettings.minFontSize...ThemeSettings.maxFontSize,
                     step: ThemeSettings.fontSizeStep
                 )
-                .frame(width: 120)
-                .accessibilityLabel("Font Size")
-                .accessibilityValue("\(Int(clampedFontSize)) points")
-
-                Button {
-                    adjustFontSize(by: ThemeSettings.fontSizeStep)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.bordered)
+                .labelsHidden()
                 .controlSize(.small)
-                .disabled(clampedFontSize >= ThemeSettings.maxFontSize)
-                .help("Increase font size")
-                .accessibilityLabel("Increase font size")
+                .tint(theme.brandPrimary)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(language.text(ko: "폰트 크기", en: "Font Size"))
+                .accessibilityValue(
+                    language.text(
+                        ko: "\(Int(clampedFontSize)) 포인트",
+                        en: "\(Int(clampedFontSize)) points"
+                    )
+                )
 
-                Text("\(Int(clampedFontSize)) pt")
-                    .font(typography.control.monospacedDigit())
-                    .foregroundStyle(theme.textPrimary)
-                    .frame(minWidth: 44, alignment: .trailing)
+                FontSizeStepButton(
+                    systemImage: "plus",
+                    isDisabled: clampedFontSize >= ThemeSettings.maxFontSize,
+                    help: language.text(ko: "폰트 크기 키우기", en: "Increase font size")
+                ) {
+                    adjustFontSize(by: ThemeSettings.fontSizeStep)
+                }
             }
         }
+        .padding(.vertical, SettingsLayout.rowVerticalPadding)
+        .elqSettingsRowSurface()
     }
 
     // MARK: - Preview Row
@@ -229,18 +265,18 @@ internal struct AppearanceSettingsView: View {
     private var typographyPreviewRow: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
             HStack(alignment: .center, spacing: AppSpacing.small) {
-                Text("번역 미리보기")
+                Text(language.text(ko: "번역 미리보기", en: "Translation Preview"))
                     .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
 
                 Spacer(minLength: 0)
 
-                Text("\(selectedFontChoice.displayName), \(Int(clampedFontSize)) pt")
+                Text("\(selectedFontChoice.displayName(in: language)), \(Int(clampedFontSize)) pt")
                     .font(typography.font(for: .metadata, weight: .medium))
-                    .foregroundStyle(theme.brandPrimary)
+                    .foregroundStyle(theme.textSecondary)
                     .padding(.horizontal, AppSpacing.small)
                     .padding(.vertical, 3)
-                    .background(theme.brandPrimaryMuted, in: Capsule())
+                    .background(theme.hoverOverlay, in: Capsule())
             }
 
             Text("The quick brown fox jumps over the lazy dog.")
@@ -271,10 +307,13 @@ internal struct AppearanceSettingsView: View {
 
     private var resetRow: some View {
         SettingsControlRow(
-            title: "Reset Appearance",
-            description: "Restore default theme, accent color, font, and text size"
+            title: language.text(ko: "외관 초기화", en: "Reset Appearance"),
+            description: language.text(
+                ko: "테마, 강조 색상, 폰트 및 글자 크기를 기본값으로 되돌립니다",
+                en: "Restore default theme, accent color, font, and text size"
+            )
         ) {
-            Button("Reset to Defaults") {
+            Button(language.text(ko: "기본값 복원", en: "Reset to Defaults")) {
                 resetToDefaults()
             }
             .buttonStyle(.bordered)
@@ -298,6 +337,43 @@ internal struct AppearanceSettingsView: View {
     }
 }
 
+// MARK: - Font Size Step Button
+
+private struct FontSizeStepButton: View {
+    let systemImage: String
+    let isDisabled: Bool
+    let help: String
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isDisabled ? theme.textTertiary : theme.textPrimary)
+                .frame(width: 24, height: 24)
+                .background(
+                    isHovered && !isDisabled ? theme.hoverOverlay : theme.inputBackground,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .stroke(theme.subtleBorder, lineWidth: 1)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.5 : 1)
+        .animation(AppMotion.feedbackAnimation, value: isHovered)
+        .onHover { isHovered = $0 }
+        .help(help)
+        .accessibilityLabel(help)
+    }
+}
+
 // MARK: - Accent Color Swatch Button
 
 private struct AccentColorSwatchButton: View {
@@ -306,9 +382,12 @@ private struct AccentColorSwatchButton: View {
     let action: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     @State private var isHovered = false
 
     var body: some View {
+        let title = accent.title(in: language)
+
         Button(action: action) {
             ZStack {
                 Circle()
@@ -332,8 +411,8 @@ private struct AccentColorSwatchButton: View {
         .animation(AppMotion.feedbackAnimation, value: isSelected)
         .animation(AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }
-        .help(accent.title)
-        .accessibilityLabel(accent.title)
+        .help(title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

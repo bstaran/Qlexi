@@ -16,6 +16,7 @@ internal struct GeneralSettingsView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
@@ -24,6 +25,7 @@ internal struct GeneralSettingsView: View {
 
     // MARK: - AppStorage Properties
 
+    @AppStorage(AppLanguage.storageKey) private var appLanguageRaw = AppLanguage.defaultLanguage.rawValue
     @AppStorage("launchAtLogin") private var launchAtLogin = false
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("enableStreaming") private var enableStreaming = true
@@ -57,14 +59,35 @@ internal struct GeneralSettingsView: View {
 
     internal var body: some View {
         Form {
-            Section("Application") {
+            Section(language.text(ko: "애플리케이션", en: "Application")) {
                 SettingsControlRow(
-                    title: "Launch at Login",
-                    description: "Automatically start ELQ when you log in"
+                    title: language.text(ko: "앱 언어", en: "App Language"),
+                    description: language.text(
+                        ko: "메뉴와 화면에 표시할 언어를 선택합니다",
+                        en: "Choose the language used for menus and interface labels"
+                    )
+                ) {
+                    Picker("", selection: $appLanguageRaw) {
+                        ForEach(AppLanguage.allCases) { option in
+                            Text(option.displayName(in: language)).tag(option.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+
+                SettingsControlRow(
+                    title: language.text(ko: "로그인 시 실행", en: "Launch at Login"),
+                    description: language.text(
+                        ko: "macOS에 로그인할 때 ELQ를 자동으로 시작합니다",
+                        en: "Automatically start ELQ when you log in"
+                    )
                 ) {
                     Toggle("", isOn: $launchAtLogin)
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .tint(theme.brandPrimary)
                 }
                 .onChange(of: launchAtLogin) { oldValue, newValue in
                     setLaunchAtLogin(enabled: newValue, previousValue: oldValue)
@@ -90,8 +113,10 @@ internal struct GeneralSettingsView: View {
                             Image(systemName: "xmark.circle.fill")
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("Dismiss launch at login error")
-                        .help("Dismiss")
+                        .accessibilityLabel(
+                            language.text(ko: "로그인 시 실행 오류 닫기", en: "Dismiss launch at login error")
+                        )
+                        .help(language.text(ko: "닫기", en: "Dismiss"))
                     }
                     .font(typography.supporting)
                     .foregroundStyle(theme.statusError)
@@ -109,28 +134,39 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Show in Menu Bar",
-                    description: "Keep ELQ available from the menu bar"
+                    title: language.text(ko: "메뉴 막대에 표시", en: "Show in Menu Bar"),
+                    description: language.text(
+                        ko: "상단 메뉴 막대에서 언제든 ELQ를 열 수 있습니다",
+                        en: "Keep ELQ available from the menu bar"
+                    )
                 ) {
                     Toggle("", isOn: $showInMenuBar)
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .tint(theme.brandPrimary)
                 }
 
                 SettingsControlRow(
-                    title: "Streaming Response",
-                    description: "Show translation results as they are generated"
+                    title: language.text(ko: "스트리밍 응답", en: "Streaming Response"),
+                    description: language.text(
+                        ko: "번역 결과를 생성되는 즉시 실시간으로 표시합니다",
+                        en: "Show translation results as they are generated"
+                    )
                 ) {
                     Toggle("", isOn: $enableStreaming)
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .tint(theme.brandPrimary)
                 }
             }
 
-            Section("Quick Access") {
+            Section(language.text(ko: "빠른 실행", en: "Quick Access")) {
                 SettingsControlRow(
-                    title: "Global Shortcut",
-                    description: "Activate ELQ from anywhere"
+                    title: language.text(ko: "전역 단축키", en: "Global Shortcut"),
+                    description: language.text(
+                        ko: "어느 앱에서든 ELQ를 바로 활성화합니다",
+                        en: "Activate ELQ from anywhere"
+                    )
                 ) {
                     HStack(spacing: AppSpacing.small) {
                         HStack(spacing: AppSpacing.xSmall) {
@@ -151,7 +187,7 @@ internal struct GeneralSettingsView: View {
                                 .stroke(theme.subtleBorder, lineWidth: 1)
                         }
 
-                        Button("Edit") {
+                        Button(language.text(ko: "편집", en: "Edit")) {
                             navigateToShortcuts()
                         }
                         .buttonStyle(.bordered)
@@ -160,12 +196,12 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Quick Access Display",
+                    title: language.text(ko: "빠른 번역 표시 방식", en: "Quick Access Display"),
                     description: quickAccessDescription
                 ) {
                     Picker("", selection: $directTranslationDisplayMode) {
                         ForEach(DirectTranslationDisplayMode.allCases) { mode in
-                            Text(mode.title).tag(mode.rawValue)
+                            Text(mode.title(in: language)).tag(mode.rawValue)
                         }
                     }
                     .labelsHidden()
@@ -174,26 +210,38 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Auto-dismiss Floating HUD",
-                    description: "Close quick translations automatically after completion"
+                    title: language.text(ko: "플로팅 HUD 자동 닫기", en: "Auto-dismiss Floating HUD"),
+                    description: language.text(
+                        ko: "번역이 완료되면 일정 시간 후 HUD를 자동으로 닫습니다",
+                        en: "Close quick translations automatically after completion"
+                    )
                 ) {
                     Toggle("", isOn: $directTranslationAutoDismissEnabled)
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .tint(theme.brandPrimary)
                 }
                 .opacity(isFloatingHUDMode ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode)
 
                 SettingsControlRow(
-                    title: "Dismiss After",
-                    description: "Choose how long a completed translation remains visible"
+                    title: language.text(ko: "자동 닫기 시간", en: "Dismiss After"),
+                    description: language.text(
+                        ko: "완료된 번역 결과를 화면에 유지할 시간을 선택합니다",
+                        en: "Choose how long a completed translation remains visible"
+                    )
                 ) {
                     Picker("", selection: $directTranslationAutoDismissDelay) {
                         ForEach(
                             DirectTranslationQuickAccessSettings.supportedAutoDismissDelays,
                             id: \.self
                         ) { delay in
-                            Text("\(Int(delay)) seconds").tag(delay)
+                            Text(
+                                language.text(
+                                    ko: "\(Int(delay))초",
+                                    en: "\(Int(delay)) seconds"
+                                )
+                            ).tag(delay)
                         }
                     }
                     .labelsHidden()
@@ -204,14 +252,17 @@ internal struct GeneralSettingsView: View {
                 .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
             }
 
-            Section("Direct Translation Languages") {
+            Section(language.text(ko: "직접 번역 언어", en: "Direct Translation Languages")) {
                 SettingsControlRow(
-                    title: "Primary",
-                    description: "Preferred language for direct translation"
+                    title: language.text(ko: "기본 언어", en: "Primary"),
+                    description: language.text(
+                        ko: "직접 번역 시 우선적으로 사용할 언어입니다",
+                        en: "Preferred language for direct translation"
+                    )
                 ) {
                     Picker("", selection: $directPrimaryLanguage) {
                         ForEach(LanguageConstants.directTranslationOptions) { option in
-                            Text(option.label).tag(option.id)
+                            Text(option.label(in: language)).tag(option.id)
                         }
                     }
                     .labelsHidden()
@@ -220,12 +271,15 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Secondary",
-                    description: "Fallback language for direct translation"
+                    title: language.text(ko: "보조 언어", en: "Secondary"),
+                    description: language.text(
+                        ko: "원문이 기본 언어일 때 번역할 대체 언어입니다",
+                        en: "Fallback language for direct translation"
+                    )
                 ) {
                     Picker("", selection: $directSecondaryLanguage) {
                         ForEach(LanguageConstants.directTranslationOptions) { option in
-                            Text(option.label).tag(option.id)
+                            Text(option.label(in: language)).tag(option.id)
                         }
                     }
                     .labelsHidden()
@@ -234,14 +288,17 @@ internal struct GeneralSettingsView: View {
                 }
             }
 
-            Section("OCR Translation") {
+            Section(language.text(ko: "OCR 번역", en: "OCR Translation")) {
                 SettingsControlRow(
-                    title: "Recognition Language",
-                    description: "Languages used to read screen text"
+                    title: language.text(ko: "인식 언어", en: "Recognition Language"),
+                    description: language.text(
+                        ko: "화면에서 텍스트를 읽을 때 사용할 언어입니다",
+                        en: "Languages used to read screen text"
+                    )
                 ) {
                     Picker("", selection: $ocrRecognitionPreset) {
                         ForEach(OCRRecognitionPreset.allCases) { preset in
-                            Text(preset.displayName).tag(preset.rawValue)
+                            Text(preset.displayName(in: language)).tag(preset.rawValue)
                         }
                     }
                     .labelsHidden()
@@ -250,12 +307,15 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: "Translation Target",
-                    description: "Language for OCR translation results"
+                    title: language.text(ko: "번역 언어", en: "Translation Target"),
+                    description: language.text(
+                        ko: "OCR로 인식한 텍스트를 번역할 언어입니다",
+                        en: "Language for OCR translation results"
+                    )
                 ) {
                     Picker("", selection: $ocrTranslationTargetLanguage) {
                         ForEach(LanguageConstants.targetOptions) { option in
-                            Text(option.label).tag(option.id)
+                            Text(option.label(in: language)).tag(option.id)
                         }
                     }
                     .labelsHidden()
@@ -284,7 +344,10 @@ internal struct GeneralSettingsView: View {
             launchAtLoginError = nil
         } catch {
             Self.logger.error("Failed to set launch at login: \(error.localizedDescription, privacy: .public)")
-            launchAtLoginError = "로그인 시 실행 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            launchAtLoginError = language.text(
+                ko: "로그인 시 실행 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+                en: "Could not update Launch at Login. Please try again shortly."
+            )
             isRevertingLaunchAtLogin = true
             launchAtLogin = previousValue
         }
@@ -292,7 +355,7 @@ internal struct GeneralSettingsView: View {
 
     private var quickAccessDescription: String {
         let mode = DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) ?? .floatingHUD
-        return mode.description
+        return mode.description(in: language)
     }
 }
 

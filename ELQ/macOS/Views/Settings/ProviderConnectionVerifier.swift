@@ -11,9 +11,19 @@ import SwiftUI
 // MARK: - Provider Settings Error Messages
 
 internal enum ProviderSettingsErrorMessage {
-    internal static let keychainSaveFailed =
-        "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요."
-    internal static let invalidBaseURL = "유효하지 않은 Base URL입니다."
+    internal static var keychainSaveFailed: String {
+        L10n.text(
+            ko: "API 키를 안전하게 저장하지 못했습니다. Keychain 접근을 확인한 후 다시 시도해 주세요.",
+            en: "Failed to save the API key securely. Please check Keychain access and try again."
+        )
+    }
+
+    internal static var invalidBaseURL: String {
+        L10n.text(
+            ko: "유효하지 않은 Base URL입니다.",
+            en: "Invalid Base URL."
+        )
+    }
 }
 
 // MARK: - Provider Connection Verifier
@@ -69,7 +79,10 @@ internal final class ProviderConnectionVerifier {
     ) -> Task<Void, Never> {
         cancel()
         state = .checking
-        message = "Saving settings and checking connection..."
+        message = L10n.text(
+            ko: "설정을 저장하고 연결을 확인하는 중...",
+            en: "Saving settings and checking connection..."
+        )
         onStateChanged(state, message)
 
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -107,12 +120,16 @@ internal final class ProviderConnectionVerifier {
 // MARK: - Shared Provider Settings Rows
 
 internal struct SettingsReasoningEffortRow: View {
+    @Environment(\.appLanguage) private var language
     @Binding internal var text: String
 
     internal var body: some View {
         SettingsControlRow(
             title: "Reasoning Effort",
-            description: "Optional. Sent as reasoning.effort in the request body"
+            description: language.text(
+                ko: "선택 사항. 요청 본문에 reasoning.effort 값으로 전달됩니다",
+                en: "Optional. Sent as reasoning.effort in the request body"
+            )
         ) {
             SettingsTextField("high", text: $text)
         }
@@ -120,6 +137,8 @@ internal struct SettingsReasoningEffortRow: View {
 }
 
 internal struct SettingsSaveVerifyButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.appLanguage) private var language
     internal let isBusy: Bool
     internal let accessibilityLabel: String
     internal let action: () -> Void
@@ -130,14 +149,15 @@ internal struct SettingsSaveVerifyButton: View {
                 HStack(spacing: AppSpacing.small) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Saving...")
+                    Text(language.text(ko: "저장 중...", en: "Saving..."))
                 }
             } else {
-                Text("Save & Verify")
+                Text(language.text(ko: "저장 및 확인", en: "Save & Verify"))
             }
         }
         .disabled(isBusy)
         .buttonStyle(.borderedProminent)
+        .tint(theme.brandPrimary)
         .fixedSize()
         .layoutPriority(1)
         .accessibilityLabel(accessibilityLabel)
@@ -147,6 +167,7 @@ internal struct SettingsSaveVerifyButton: View {
 internal struct SettingsSaveVerifyRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     internal let isBusy: Bool
     internal let accessibilityLabel: String
@@ -154,7 +175,12 @@ internal struct SettingsSaveVerifyRow: View {
 
     internal var body: some View {
         HStack(alignment: .center, spacing: AppSpacing.medium) {
-            Text("Saves credentials and verifies connection")
+            Text(
+                language.text(
+                    ko: "자격 증명을 저장하고 연결을 확인합니다",
+                    en: "Saves credentials and verifies connection"
+                )
+            )
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .multilineTextAlignment(.leading)

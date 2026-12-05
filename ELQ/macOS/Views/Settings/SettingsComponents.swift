@@ -211,7 +211,6 @@ private struct ELQSettingsFormStyleModifier: ViewModifier {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(theme.stageBackground)
-        .tint(theme.brandPrimary)
     }
 }
 
@@ -227,6 +226,7 @@ private struct ELQSettingsRowSurfaceModifier: ViewModifier {
 private struct ELQSettingsInputFieldModifier: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @FocusState private var isFocused: Bool
     let width: CGFloat
 
@@ -270,6 +270,7 @@ internal struct SettingsTextField: View {
     internal let width: CGFloat
 
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     internal init(
         _ placeholder: String,
@@ -301,6 +302,7 @@ internal struct SettingsSecretField: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
     @FocusState private var isFocused: Bool
     @State private var isToggleHovered = false
 
@@ -349,9 +351,23 @@ internal struct SettingsSecretField: View {
             .buttonStyle(.plain)
             .foregroundStyle(isToggleHovered ? theme.textPrimary : theme.textSecondary)
             .onHover { isToggleHovered = $0 }
-            .accessibilityLabel(isRevealed ? "Hide API key" : "Show API key")
-            .accessibilityHint(visibilityHint ?? "Toggles whether the API key is visible")
-            .help(isRevealed ? "Hide API key" : "Show API key")
+            .accessibilityLabel(
+                isRevealed
+                    ? language.text(ko: "API 키 숨기기", en: "Hide API key")
+                    : language.text(ko: "API 키 보기", en: "Show API key")
+            )
+            .accessibilityHint(
+                visibilityHint
+                    ?? language.text(
+                        ko: "API 키 표시 여부를 전환합니다",
+                        en: "Toggles whether the API key is visible"
+                    )
+            )
+            .help(
+                isRevealed
+                    ? language.text(ko: "API 키 숨기기", en: "Hide API key")
+                    : language.text(ko: "API 키 보기", en: "Show API key")
+            )
         }
         .padding(.leading, 10)
         .padding(.trailing, 5)
@@ -387,6 +403,7 @@ internal struct SettingsCalloutBanner: View {
     internal let onDismiss: (() -> Void)?
 
     @Environment(\.typography) private var typography
+    @Environment(\.appLanguage) private var language
 
     internal init(
         message: String,
@@ -421,8 +438,8 @@ internal struct SettingsCalloutBanner: View {
                     Image(systemName: "xmark.circle.fill")
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(dismissAccessibilityLabel ?? "Dismiss")
-                .help("Dismiss")
+                .accessibilityLabel(dismissAccessibilityLabel ?? language.text(ko: "닫기", en: "Dismiss"))
+                .help(language.text(ko: "닫기", en: "Dismiss"))
             }
         }
         .font(typography.supporting)
