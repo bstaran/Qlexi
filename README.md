@@ -44,15 +44,15 @@ All built-in and custom providers share a unified configuration flow in **Settin
 4. *(Optional)* Configure provider-specific options such as **Reasoning Effort** (OpenAI, xAI, OpenRouter, custom providers), **Routing Mode / Preferred Providers** (OpenRouter), **Thinking** (Gemini), or **Base URL** (Ollama).
 5. Click **Save & Verify** to store credentials in macOS Keychain and verify live connectivity against the provider's model listing endpoint.
 
-| Provider | Default Endpoint | Default Model | Optional Controls |
-| :--- | :--- | :--- | :--- |
-| **Claude** | `https://api.anthropic.com/v1` | `claude-sonnet-4-20250514` | - |
-| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o` | `reasoning.effort` |
-| **xAI (Grok)** | `https://api.x.ai/v1` | `grok-4.7` | `reasoning_effort` |
-| **OpenRouter** | `https://openrouter.ai/api/v1` | `openai/gpt-4o` | Routing mode, preferred providers, `reasoning.effort` |
-| **Gemini** | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash-lite` | `thinkingConfig` (`off`, `auto`, level, or token budget) |
-| **Ollama** | `http://localhost:11434` | `llama2` | Custom Base URL |
-| **Custom Provider** | User-configured OpenAI-compatible root | User-configured | `reasoning.effort` |
+| Provider | Default Endpoint | Optional Controls |
+| :--- | :--- | :--- |
+| **Claude** | `https://api.anthropic.com/v1` | - |
+| **OpenAI** | `https://api.openai.com/v1` | `reasoning.effort` |
+| **xAI (Grok)** | `https://api.x.ai/v1` | `reasoning_effort` |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | Routing mode, preferred providers, `reasoning.effort` |
+| **Gemini** | `https://generativelanguage.googleapis.com/v1beta` | `thinkingConfig` (`off`, `auto`, level, or token budget) |
+| **Ollama** | `http://localhost:11434` | Custom Base URL |
+| **Custom Provider** | User-configured OpenAI-compatible root | `reasoning.effort` |
 
 ## Security & Privacy
 
