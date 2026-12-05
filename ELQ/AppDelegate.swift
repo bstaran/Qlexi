@@ -32,6 +32,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Dock 아이콘 숨기기 (메뉴바 전용 앱)
         NSApp.setActivationPolicy(.accessory)
+        AppAppearanceSynchronizer.apply(ThemeSettings().appearanceMode)
 
         setupStatusItem()
         setupMenu()

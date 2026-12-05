@@ -119,10 +119,14 @@ struct SystemThemeColors: ThemeColors {
     let buttonSecondaryHover = Color(nsColor: .selectedContentBackgroundColor).opacity(0.16)
 
     // Accent
-    let brandPrimary = Color(red: 13 / 255, green: 148 / 255, blue: 136 / 255)
+    let brandPrimary: Color
     var brandPrimaryMuted: Color { brandPrimary.opacity(0.16) }
     var brandTintSurface: Color { brandPrimary.opacity(0.06) }
     var primaryColor: Color { brandPrimary }
+
+    init(accentColor: Color = AppAccentColor.teal.color) {
+        brandPrimary = accentColor
+    }
 
     // Shadow
     let shadowColor = Color.black.opacity(0.18)
