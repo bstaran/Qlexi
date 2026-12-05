@@ -14,13 +14,17 @@ internal enum AppAppearanceMode: String, CaseIterable, Identifiable, Sendable {
     internal var id: String { rawValue }
 
     internal var title: String {
+        title(in: L10n.resolvedLanguage())
+    }
+
+    internal func title(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .system:
-            return "System"
+            return language.text(ko: "시스템", en: "System")
         case .light:
-            return "Light"
+            return language.text(ko: "라이트", en: "Light")
         case .dark:
-            return "Dark"
+            return language.text(ko: "다크", en: "Dark")
         }
     }
 
@@ -64,23 +68,27 @@ internal enum AppAccentColor: String, CaseIterable, Identifiable, Sendable {
     internal var id: String { rawValue }
 
     internal var title: String {
+        title(in: L10n.resolvedLanguage())
+    }
+
+    internal func title(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .teal:
-            return "Teal"
+            return language.text(ko: "청록", en: "Teal")
         case .blue:
-            return "Blue"
+            return language.text(ko: "파랑", en: "Blue")
         case .indigo:
-            return "Indigo"
+            return language.text(ko: "남색", en: "Indigo")
         case .purple:
-            return "Purple"
+            return language.text(ko: "보라", en: "Purple")
         case .rose:
-            return "Rose"
+            return language.text(ko: "로즈", en: "Rose")
         case .orange:
-            return "Orange"
+            return language.text(ko: "주황", en: "Orange")
         case .green:
-            return "Green"
+            return language.text(ko: "초록", en: "Green")
         case .graphite:
-            return "Graphite"
+            return language.text(ko: "그래파이트", en: "Graphite")
         }
     }
 
@@ -162,15 +170,19 @@ internal enum AppFontChoice: Equatable, Hashable, Identifiable, Sendable {
     }
 
     internal var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    internal func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .system:
-            return "System Default"
+            return language.text(ko: "시스템 기본", en: "System Default")
         case .rounded:
-            return "System Rounded"
+            return language.text(ko: "시스템 라운드", en: "System Rounded")
         case .serif:
-            return "System Serif"
+            return language.text(ko: "시스템 세리프", en: "System Serif")
         case .monospaced:
-            return "System Monospaced"
+            return language.text(ko: "시스템 고정폭", en: "System Monospaced")
         case let .custom(familyName):
             return familyName
         }

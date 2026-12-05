@@ -10,6 +10,11 @@ import SwiftUI
 @main
 struct ELQApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @AppStorage(AppLanguage.storageKey) private var appLanguageRaw = AppLanguage.defaultLanguage.rawValue
+
+    private var resolvedLanguage: ResolvedAppLanguage {
+        (AppLanguage(rawValue: appLanguageRaw) ?? AppLanguage.defaultLanguage).resolved()
+    }
 
     var body: some Scene {
         // 메뉴바 전용 앱이므로 Scene을 최소화
@@ -22,7 +27,7 @@ struct ELQApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("설정...") {
+                Button(resolvedLanguage.text(ko: "설정...", en: "Settings...")) {
                     appDelegate.openSettings()
                 }
                 .keyboardShortcut(",", modifiers: .command)

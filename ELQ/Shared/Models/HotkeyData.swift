@@ -10,23 +10,55 @@ enum HotkeyType: String, CaseIterable, Codable {
     case swapLanguages = "swapLanguages"       // 소스/타겟 언어 교환
 
     var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
-        case .activateApp: return "ELQ 활성화"
-        case .translateSelection: return "선택 텍스트 번역"
-        case .captureScreen: return "화면 캡처 + OCR"
-        case .showHistory: return "히스토리 표시"
-        case .swapLanguages: return "언어 교환"
+        case .activateApp:
+            return language.text(ko: "ELQ 활성화", en: "Activate ELQ")
+        case .translateSelection:
+            return language.text(ko: "선택 텍스트 번역", en: "Translate Selection")
+        case .captureScreen:
+            return language.text(ko: "화면 캡처 + OCR", en: "Capture Screen + OCR")
+        case .showHistory:
+            return language.text(ko: "기록 표시", en: "Show History")
+        case .swapLanguages:
+            return language.text(ko: "언어 바꾸기", en: "Swap Languages")
         }
     }
 
     var description: String {
+        description(in: L10n.resolvedLanguage())
+    }
+
+    func description(in language: ResolvedAppLanguage) -> String {
         switch self {
-        case .activateApp: return "앱을 활성화하고 번역 창을 엽니다"
-        case .translateSelection: return "선택한 텍스트를 번역합니다"
+        case .activateApp:
+            return language.text(
+                ko: "앱을 활성화하고 번역 창을 엽니다",
+                en: "Activate ELQ and open the translation window"
+            )
+        case .translateSelection:
+            return language.text(
+                ko: "선택한 텍스트를 번역합니다",
+                en: "Translate the currently selected text"
+            )
         case .captureScreen:
-            return "화면을 캡처하여 OCR 번역합니다. Option을 함께 누르면 언어를 먼저 고릅니다"
-        case .showHistory: return "번역 히스토리 패널을 토글합니다"
-        case .swapLanguages: return "소스와 타겟 언어를 교환합니다"
+            return language.text(
+                ko: "화면을 캡처하여 OCR 번역합니다. Option을 함께 누르면 언어를 먼저 고릅니다",
+                en: "Capture the screen for OCR translation. Hold Option to choose languages first"
+            )
+        case .showHistory:
+            return language.text(
+                ko: "번역 기록 패널을 전환합니다",
+                en: "Toggle the translation history panel"
+            )
+        case .swapLanguages:
+            return language.text(
+                ko: "출발 언어와 도착 언어를 서로 바꿉니다",
+                en: "Swap source and target languages"
+            )
         }
     }
 

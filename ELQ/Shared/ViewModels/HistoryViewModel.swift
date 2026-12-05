@@ -15,11 +15,15 @@ enum HistorySortOrder: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .newest:
-            "Newest"
+            return language.text(ko: "최신순", en: "Newest")
         case .oldest:
-            "Oldest"
+            return language.text(ko: "오래된순", en: "Oldest")
         }
     }
 }

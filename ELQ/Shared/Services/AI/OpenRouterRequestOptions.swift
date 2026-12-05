@@ -16,24 +16,48 @@ enum OpenRouterRoutingMode: String, CaseIterable, Codable, Identifiable, Sendabl
     nonisolated var id: String { rawValue }
 
     nonisolated var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    nonisolated func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
-        case .balanced: return "Balanced"
-        case .nitro: return "Fastest"
-        case .floor: return "Cheapest"
-        case .latency: return "Lowest Latency"
+        case .balanced:
+            return language.text(ko: "균형", en: "Balanced")
+        case .nitro:
+            return language.text(ko: "최고 속도", en: "Fastest")
+        case .floor:
+            return language.text(ko: "최저 비용", en: "Cheapest")
+        case .latency:
+            return language.text(ko: "최저 지연", en: "Lowest Latency")
         }
     }
 
     nonisolated var detail: String {
+        detail(in: L10n.resolvedLanguage())
+    }
+
+    nonisolated func detail(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .balanced:
-            return "Default load balancing across providers"
+            return language.text(
+                ko: "프로바이더 간 기본 부하 분산",
+                en: "Default load balancing across providers"
+            )
         case .nitro:
-            return "Prefer highest throughput (tokens/sec)"
+            return language.text(
+                ko: "가장 높은 처리 속도(토큰/초) 우선",
+                en: "Prefer highest throughput (tokens/sec)"
+            )
         case .floor:
-            return "Prefer lowest price"
+            return language.text(
+                ko: "가장 낮은 비용 우선",
+                en: "Prefer lowest price"
+            )
         case .latency:
-            return "Prefer lowest time-to-first-token"
+            return language.text(
+                ko: "첫 토큰 응답 지연 최소화 우선",
+                en: "Prefer lowest time-to-first-token"
+            )
         }
     }
 

@@ -8,11 +8,15 @@ enum AIUsagePurpose: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .generalTranslation:
-            return "General Translation"
+            return language.text(ko: "일반 번역", en: "General Translation")
         case .ocrTranslation:
-            return "OCR Translation"
+            return language.text(ko: "OCR 번역", en: "OCR Translation")
         }
     }
 }

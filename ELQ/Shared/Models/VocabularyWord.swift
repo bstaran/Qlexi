@@ -13,10 +13,17 @@ enum MemorizationStatus: String, Codable, Sendable, CaseIterable {
     case memorized
 
     var displayName: String {
+        displayName(in: L10n.resolvedLanguage())
+    }
+
+    func displayName(in language: ResolvedAppLanguage) -> String {
         switch self {
-        case .new: return "New"
-        case .learning: return "Learning"
-        case .memorized: return "Memorized"
+        case .new:
+            return language.text(ko: "새 단어", en: "New")
+        case .learning:
+            return language.text(ko: "학습 중", en: "Learning")
+        case .memorized:
+            return language.text(ko: "암기 완료", en: "Memorized")
         }
     }
 

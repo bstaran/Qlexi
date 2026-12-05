@@ -21,11 +21,19 @@ enum NavigationTab: String, CaseIterable, Hashable {
     }
 
     nonisolated var label: String {
+        label(in: L10n.resolvedLanguage())
+    }
+
+    nonisolated func label(in language: ResolvedAppLanguage) -> String {
         switch self {
-        case .translate: return "Translate"
-        case .history: return "History"
-        case .vocabulary: return "Vocabulary"
-        case .settings: return "Settings"
+        case .translate:
+            return language.text(ko: "번역", en: "Translate")
+        case .history:
+            return language.text(ko: "기록", en: "History")
+        case .vocabulary:
+            return language.text(ko: "단어장", en: "Vocabulary")
+        case .settings:
+            return language.text(ko: "설정", en: "Settings")
         }
     }
 }

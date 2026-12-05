@@ -6,24 +6,37 @@ extension AppDelegate {
     // MARK: - Menu Setup
 
     func setupMenu() {
+        let lang = L10n.resolvedLanguage()
         menu = NSMenu()
 
         // ELQ 열기 (메인 윈도우)
-        let openItem = NSMenuItem(title: "ELQ 열기", action: #selector(openMainWindow), keyEquivalent: "o")
+        let openItem = NSMenuItem(
+            title: lang.text(ko: "ELQ 열기", en: "Open ELQ"),
+            action: #selector(openMainWindow),
+            keyEquivalent: "o"
+        )
         openItem.target = self
         menu?.addItem(openItem)
 
         menu?.addItem(NSMenuItem.separator())
 
         // 설정 (메인 창 Settings workspace)
-        let settingsItem = NSMenuItem(title: "설정...", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(
+            title: lang.text(ko: "설정...", en: "Settings..."),
+            action: #selector(openSettings),
+            keyEquivalent: ","
+        )
         settingsItem.target = self
         menu?.addItem(settingsItem)
 
         menu?.addItem(NSMenuItem.separator())
 
         // 종료
-        let quitItem = NSMenuItem(title: "ELQ 종료", action: #selector(quitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(
+            title: lang.text(ko: "ELQ 종료", en: "Quit ELQ"),
+            action: #selector(quitApp),
+            keyEquivalent: "q"
+        )
         quitItem.target = self
         menu?.addItem(quitItem)
     }

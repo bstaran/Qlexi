@@ -9,20 +9,34 @@ enum DirectTranslationDisplayMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var title: String {
+        title(in: L10n.resolvedLanguage())
+    }
+
+    func title(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .floatingHUD:
-            return "Floating HUD"
+            return language.text(ko: "플로팅 HUD", en: "Floating HUD")
         case .mainWindow:
-            return "Main Window"
+            return language.text(ko: "메인 창", en: "Main Window")
         }
     }
 
     var description: String {
+        description(in: L10n.resolvedLanguage())
+    }
+
+    func description(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .floatingHUD:
-            return "Show translations in a compact window near the cursor"
+            return language.text(
+                ko: "커서 근처의 작은 창에 번역 결과를 표시합니다",
+                en: "Show translations in a compact window near the cursor"
+            )
         case .mainWindow:
-            return "Open ELQ and translate in the main window"
+            return language.text(
+                ko: "ELQ 메인 창을 열어 번역 결과를 표시합니다",
+                en: "Open ELQ and translate in the main window"
+            )
         }
     }
 }

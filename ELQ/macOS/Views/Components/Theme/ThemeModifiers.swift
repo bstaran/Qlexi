@@ -33,8 +33,15 @@ internal struct ThemeProviderModifier: ViewModifier {
     @AppStorage(ThemeSettings.Keys.compactMode)
     private var compactMode = ThemeSettings.defaultCompactMode
 
+    @AppStorage(AppLanguage.storageKey)
+    private var appLanguageRaw = AppLanguage.defaultLanguage.rawValue
+
     private var appearanceMode: AppAppearanceMode {
         AppAppearanceMode(rawValue: appearanceModeRaw) ?? ThemeSettings.defaultAppearanceMode
+    }
+
+    private var resolvedAppLanguage: ResolvedAppLanguage {
+        (AppLanguage(rawValue: appLanguageRaw) ?? AppLanguage.defaultLanguage).resolved()
     }
 
     private var accentColor: AppAccentColor {
@@ -57,8 +64,9 @@ internal struct ThemeProviderModifier: ViewModifier {
             .environment(\.theme, themeColors)
             .environment(\.typography, typography)
             .environment(\.compactMode, compactMode)
+            .environment(\.appLanguage, resolvedAppLanguage)
+            .environment(\.locale, resolvedAppLanguage.locale)
             .preferredColorScheme(appearanceMode.colorScheme)
-            .tint(accentColor.color)
             .onAppear {
                 AppAppearanceSynchronizer.apply(appearanceMode)
             }

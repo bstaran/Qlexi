@@ -101,7 +101,7 @@ struct SystemThemeColors: ThemeColors {
     let inputBackground = Color(nsColor: .textBackgroundColor)
     let footerBackground = Color(nsColor: .windowBackgroundColor)
     let outputBackground = Color(nsColor: .controlBackgroundColor)
-    var insightsBackground: Color { brandTintSurface }
+    let insightsBackground = Color(nsColor: .windowBackgroundColor)
 
     // Text
     let textPrimary = Color(nsColor: .labelColor)
