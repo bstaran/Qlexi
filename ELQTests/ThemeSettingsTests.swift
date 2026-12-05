@@ -194,8 +194,13 @@ final class ThemeSettingsTests: XCTestCase {
         XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.fontSize)"))
         XCTAssertTrue(source.contains("@AppStorage(ThemeSettings.Keys.compactMode)"))
         XCTAssertTrue(source.contains("Reset to Defaults"))
-        XCTAssertTrue(source.contains("Section(\"Preview\")"))
+        XCTAssertTrue(source.contains("기본값 복원"))
+        XCTAssertTrue(source.contains("en: \"Preview\""))
+        XCTAssertTrue(source.contains("FontSizeStepButton"))
+        XCTAssertTrue(source.contains(".frame(maxWidth: .infinity)"))
+        XCTAssertFalse(source.contains(".frame(width: 120)"))
         XCTAssertFalse(source.contains("Color.accentColor"))
         XCTAssertFalse(source.contains("Color.secondary"))
+        XCTAssertFalse(source.contains("theme.brandPrimaryMuted"))
     }
 }

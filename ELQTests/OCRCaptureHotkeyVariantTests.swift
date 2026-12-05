@@ -23,8 +23,12 @@ final class OCRCaptureHotkeyVariantTests: XCTestCase {
 
     func testCaptureScreenDescriptionMentionsOptionLanguagePicker() {
         XCTAssertEqual(
-            HotkeyType.captureScreen.description,
+            HotkeyType.captureScreen.description(in: .korean),
             "화면을 캡처하여 OCR 번역합니다. Option을 함께 누르면 언어를 먼저 고릅니다"
+        )
+        XCTAssertEqual(
+            HotkeyType.captureScreen.description(in: .english),
+            "Capture the screen for OCR translation. Hold Option to choose languages first"
         )
     }
 }

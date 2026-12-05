@@ -55,8 +55,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("TabView("))
         XCTAssertFalse(source.contains("NavigationSplitView"))
         XCTAssertTrue(source.contains("modalHeader"))
-        XCTAssertTrue(source.contains("Text(selectedCategory.title)"))
-        XCTAssertTrue(source.contains("Text(selectedCategory.subtitle)"))
+        XCTAssertTrue(source.contains("Text(selectedCategory.title(in: language))"))
+        XCTAssertTrue(source.contains("Text(selectedCategory.subtitle(in: language))"))
         XCTAssertTrue(source.contains("Close Settings"))
         XCTAssertFalse(source.contains("Text(\"Settings\")"))
         XCTAssertFalse(source.contains(".pickerStyle(.segmented)"))
@@ -117,10 +117,6 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertFalse(api.contains("Color.accentColor"))
-        XCTAssertTrue(
-            api.contains("theme.primaryColor") || api.contains("theme.brandPrimary"),
-            "API settings accent chrome should use brand primary"
-        )
         XCTAssertFalse(api.contains("Color.secondary"))
         XCTAssertTrue(api.contains("theme.textSecondary"))
         XCTAssertTrue(workspace.contains("theme.textSecondary"))
@@ -129,7 +125,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(hotkey.contains("theme.brandPrimary"))
         XCTAssertTrue(hotkey.contains("theme.brandPrimaryMuted"))
         XCTAssertFalse(hotkey.contains("Color.accentColor"))
-        XCTAssertTrue(settingsSidebar.contains(".tint(theme.brandPrimary)"))
+        XCTAssertFalse(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }
 
     func testShortcutRecorderUsesAccessibleButtonAndCleansUpMonitor() throws {
@@ -175,7 +171,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(activeFeedback.contains("Press shortcut"))
-        XCTAssertTrue(accessibilityValue.contains("isActive ? \"Recording\""))
+        XCTAssertTrue(accessibilityValue.contains("isActive ?"))
+        XCTAssertTrue(accessibilityValue.contains("Recording"))
         XCTAssertTrue(source.contains("toggleRecording"))
     }
 
@@ -295,20 +292,21 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         // Primary/Secondary use SettingsControlRow + menu picker like other Form rows
         XCTAssertFalse(source.contains("Picker(\"Primary\""))
         XCTAssertFalse(source.contains("Picker(\"Secondary\""))
-        XCTAssertTrue(source.contains("title: \"Primary\""))
-        XCTAssertTrue(source.contains("title: \"Secondary\""))
+        XCTAssertTrue(source.contains("en: \"Primary\""))
+        XCTAssertTrue(source.contains("en: \"Secondary\""))
         XCTAssertTrue(source.contains("SettingsControlRow("))
         XCTAssertTrue(source.contains(".pickerStyle(.menu)"))
 
         // OCR Translation mirrors Primary/Secondary SettingsControlRow + menu picker pattern
-        XCTAssertTrue(source.contains("Section(\"OCR Translation\")"))
+        XCTAssertTrue(source.contains("en: \"OCR Translation\""))
         XCTAssertFalse(source.contains("Picker(\"Recognition Language\""))
         XCTAssertFalse(source.contains("Picker(\"Translation Target\""))
-        XCTAssertTrue(source.contains("title: \"Recognition Language\""))
-        XCTAssertTrue(source.contains("title: \"Translation Target\""))
+        XCTAssertTrue(source.contains("en: \"Recognition Language\""))
+        XCTAssertTrue(source.contains("en: \"Translation Target\""))
         XCTAssertTrue(source.contains("OCRRecognitionPreset.allCases"))
         XCTAssertTrue(source.contains("LanguageConstants.targetOptions"))
         XCTAssertTrue(source.contains("OCRRecognitionPreset.default.rawValue"))
+        XCTAssertTrue(source.contains("@AppStorage(AppLanguage.storageKey)"))
     }
 
     func testLaunchAtLoginFailureRollsBackAndShowsDismissibleError() throws {
@@ -517,10 +515,10 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(view.contains("메인 창에서 열기"))
         XCTAssertTrue(view.contains("닫기"))
         XCTAssertTrue(view.contains("고정 해제") || view.contains("계속 열기"))
-        XCTAssertFalse(view.contains("Cancel translation"))
-        XCTAssertFalse(view.contains("Speak translation"))
-        XCTAssertFalse(view.contains("Copy translation"))
-        XCTAssertFalse(view.contains("Open in main window"))
+        XCTAssertTrue(view.contains("Cancel translation"))
+        XCTAssertTrue(view.contains("Speak translation"))
+        XCTAssertTrue(view.contains("Copy translation"))
+        XCTAssertTrue(view.contains("Open in main window"))
 
         // HUD has no word-save action today; do not invent a save UI here.
         XCTAssertFalse(view.contains("addWordReturningResult"))
@@ -538,7 +536,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("var onPinChange: (Bool) -> Void"))
         XCTAssertFalse(source.contains("var onPin: () -> Void"))
         XCTAssertTrue(pinButton.contains("icon: isPinned ? \"pin.fill\" : \"pin\""))
-        XCTAssertTrue(pinButton.contains("help: isPinned ? \"고정 해제\" : \"계속 열기\""))
+        XCTAssertTrue(pinButton.contains("고정 해제"))
+        XCTAssertTrue(pinButton.contains("계속 열기"))
 
         let toggleIndex = try XCTUnwrap(pinButton.range(of: "isPinned.toggle()")?.lowerBound)
         let callbackIndex = try XCTUnwrap(pinButton.range(of: "onPinChange(isPinned)")?.lowerBound)
@@ -563,11 +562,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
                 "icon: viewModel.isOriginalTextExpanded ? \"doc.plaintext.fill\" : \"doc.plaintext\""
             )
         )
-        XCTAssertTrue(
-            originalButton.contains(
-                "help: viewModel.isOriginalTextExpanded ? \"원문 숨기기\" : \"원문 보기\""
-            )
-        )
+        XCTAssertTrue(originalButton.contains("원문 숨기기"))
+        XCTAssertTrue(originalButton.contains("원문 보기"))
         XCTAssertTrue(originalButton.contains("toggleOriginalText()"))
         XCTAssertTrue(controllerSource.contains("onOriginalTextVisibilityChange:"))
         XCTAssertTrue(controllerSource.contains("handleOriginalTextVisibilityChange("))
@@ -655,8 +651,9 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
 
         XCTAssertTrue(source.contains("@State private var name = \"\""))
-        XCTAssertTrue(source.contains("title: \"Name\""))
-        XCTAssertTrue(source.contains("TextField(\"My Provider\", text: $name)"))
+        XCTAssertTrue(source.contains("en: \"Name\""))
+        XCTAssertTrue(source.contains("en: \"My Provider\""))
+        XCTAssertTrue(source.contains("text: $name"))
         XCTAssertTrue(loadSettings.contains("name = provider.name"))
         XCTAssertTrue(saveCurrentSettings.contains("updatedProvider.name = name"))
         XCTAssertTrue(saveCurrentSettings.contains("CustomOpenAIProviderStore.upsert(updatedProvider)"))
@@ -780,7 +777,7 @@ extension SettingsAndHUDDesignTests {
                 to: nextMarker
             )
 
-            XCTAssertTrue(buttonCall.contains("help: \"\(contract.help)\""), contract.icon)
+            XCTAssertTrue(buttonCall.contains("ko: \"\(contract.help)\""), contract.icon)
             XCTAssertTrue(buttonCall.contains(contract.action), contract.icon)
         }
 

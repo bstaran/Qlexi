@@ -256,8 +256,10 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("인사이트"))
         XCTAssertTrue(source.contains("자동 감지"))
         XCTAssertTrue(source.contains("GlassRadius.small"))
-        XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(source.contains("isPrimary ? \"도착 언어\" : \"출발 언어\""))
+        XCTAssertTrue(source.contains("theme.hoverOverlay"))
+        XCTAssertFalse(source.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(source.contains("도착 언어"))
+        XCTAssertTrue(source.contains("출발 언어"))
         XCTAssertTrue(source.contains(".accessibilityLabel(accessibilityLabel)"))
         XCTAssertTrue(source.contains(".accessibilityValue("))
         XCTAssertTrue(source.contains(".accessibilityHidden(true)"))
@@ -319,8 +321,10 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             at: "ELQ/macOS/Views/Components/InputPaneView.swift"
         )
 
-        XCTAssertTrue(source.contains(".accessibilityLabel(\"Source text\")"))
-        XCTAssertTrue(source.contains(".accessibilityHint(\"Enter or paste text to translate\")"))
+        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("Source text"))
+        XCTAssertTrue(source.contains(".accessibilityHint("))
+        XCTAssertTrue(source.contains("Enter or paste text to translate"))
         XCTAssertTrue(source.contains(".accessibilityHidden(true)"))
     }
 
@@ -331,7 +335,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
 
         let usesButton = source.contains("Button(action:") || source.contains("Button {")
         XCTAssertTrue(usesButton)
-        XCTAssertTrue(source.contains(".accessibilityHint(\"Look up word\")"))
+        XCTAssertTrue(source.contains(".accessibilityHint("))
+        XCTAssertTrue(source.contains("Look up word"))
         XCTAssertTrue(source.contains(".accessibilityValue("))
         XCTAssertFalse(source.contains(".onTapGesture"))
     }
@@ -406,11 +411,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(output.contains(".failed") || output.contains("case .failed"))
         XCTAssertFalse(output.contains("' saved"))
 
-        XCTAssertTrue(panel.contains("Label(\"저장\""))
-        XCTAssertTrue(panel.contains("Label(\"단어장\""))
-        XCTAssertTrue(panel.contains("ProgressView(\"조회 중…\")"))
-        XCTAssertFalse(panel.contains("Label(\"Save\""))
-        XCTAssertFalse(panel.contains("Looking up…"))
+        XCTAssertTrue(panel.contains("ko: \"저장\""))
+        XCTAssertTrue(panel.contains("ko: \"단어장\""))
+        XCTAssertTrue(panel.contains("ko: \"조회 중…\""))
+        XCTAssertTrue(panel.contains("en: \"Save\""))
+        XCTAssertTrue(panel.contains("en: \"Looking up…\""))
 
         let saveButton = try sourceSlice(
             panel,
@@ -421,7 +426,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             saveButton.contains("theme.primaryColor") || saveButton.contains("theme.brandPrimary"),
             "Save button should use theme.primaryColor or theme.brandPrimary"
         )
-        XCTAssertTrue(panel.contains("theme.brandTintSurface"))
+        XCTAssertFalse(panel.contains("theme.brandTintSurface"))
+        XCTAssertTrue(panel.contains("theme.cardBackground"))
         XCTAssertTrue(panel.contains("의미"))
         XCTAssertTrue(panel.contains("용법"))
     }
@@ -462,7 +468,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("문법 팁"))
         XCTAssertTrue(source.contains("theme.insightsBackground"))
         XCTAssertFalse(source.contains("AI Insights"))
-        XCTAssertFalse(source.contains("No Insights Yet"))
+        XCTAssertTrue(source.contains("No Insights Yet"))
     }
 
     func testTranslationChromeUsesKoreanCopyAndAppSpacing() throws {

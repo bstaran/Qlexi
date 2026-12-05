@@ -273,11 +273,16 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
     }
 
     func testRetryPickerModeCopy() {
-        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.title, "텍스트를 찾을 수 없습니다")
-        XCTAssertNotNil(OCRLanguagePickerMode.retryEmptyOCR.subtitle)
-        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.continueTitle, "다시 시도")
-        XCTAssertEqual(OCRLanguagePickerMode.configure.continueTitle, "Continue")
-        XCTAssertNil(OCRLanguagePickerMode.configure.subtitle)
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.title(in: .korean), "텍스트를 찾을 수 없습니다")
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.title(in: .english), "No Text Found")
+        XCTAssertNotNil(OCRLanguagePickerMode.retryEmptyOCR.subtitle(in: .korean))
+        XCTAssertNotNil(OCRLanguagePickerMode.retryEmptyOCR.subtitle(in: .english))
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.continueTitle(in: .korean), "다시 시도")
+        XCTAssertEqual(OCRLanguagePickerMode.retryEmptyOCR.continueTitle(in: .english), "Retry")
+        XCTAssertEqual(OCRLanguagePickerMode.configure.continueTitle(in: .korean), "계속")
+        XCTAssertEqual(OCRLanguagePickerMode.configure.continueTitle(in: .english), "Continue")
+        XCTAssertNil(OCRLanguagePickerMode.configure.subtitle(in: .korean))
+        XCTAssertNil(OCRLanguagePickerMode.configure.subtitle(in: .english))
     }
 
     // MARK: - Picker UI Contracts

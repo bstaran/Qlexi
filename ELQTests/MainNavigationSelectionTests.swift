@@ -68,11 +68,12 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertTrue(settingsModal.contains("SettingsWorkspace"))
         XCTAssertTrue(settingsSidebar.contains("SettingsWorkspace.Category"))
         XCTAssertTrue(
-            settingsSidebar.contains("Text(\"Settings\")")
-                || settingsSidebar.contains("Text(\"설정\")"),
-            "Settings modal sidebar should label its header"
+            settingsSidebar.contains("en: \"Settings\"")
+                && settingsSidebar.contains("ko: \"설정\""),
+            "Settings modal sidebar should localize its header"
         )
-        XCTAssertTrue(settingsSidebar.contains(".tint(theme.brandPrimary)"))
+        XCTAssertTrue(settingsSidebar.contains("theme.brandPrimaryMuted"))
+        XCTAssertFalse(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }
 
     // MARK: - Helpers

@@ -159,9 +159,10 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         let normalizedRowSource = normalized(rowSource)
 
         XCTAssertTrue(normalizedRowSource.contains(".accessibilityElement(children:.ignore)"))
+        XCTAssertTrue(normalizedRowSource.contains(".accessibilityLabel("))
         XCTAssertTrue(
             normalizedRowSource.contains(
-                #".accessibilityLabel("Original:\(userMessage).Translation:\(assistantMessage)")"#
+                #"en:"Original:\(userMessage).Translation:\(assistantMessage)""#
             )
         )
     }
@@ -172,7 +173,7 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(emptyOverlay.contains("번역 결과에서 단어를 클릭해 저장"))
         XCTAssertTrue(normalized(source).contains("letonGoToTranslate:(()->Void)?"))
-        XCTAssertTrue(normalized(emptyOverlay).contains("Button(\"번역으로이동\")"))
+        XCTAssertTrue(emptyOverlay.contains("번역으로 이동"))
         XCTAssertTrue(normalized(emptyOverlay).contains("onGoToTranslate?()"))
     }
 
@@ -185,7 +186,7 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(normalized(vocabulary).contains("letonRetranslate:((String)->Void)?"))
         XCTAssertTrue(normalized(contextMenu).contains("onRetranslate?(word.originalSentence)"))
         XCTAssertTrue(contextMenu.contains("문장 다시 번역"))
-        XCTAssertFalse(contextMenu.contains("Retranslate Sentence"))
+        XCTAssertTrue(contextMenu.contains("Retranslate Sentence"))
         XCTAssertTrue(normalized(content).contains("onGoToTranslate:"))
         XCTAssertTrue(normalized(content).contains("onRetranslate:"))
         XCTAssertTrue(main.contains("coordinator.openTranslate(text:"))
@@ -205,7 +206,7 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
             )
             XCTAssertFalse(source.contains("GlassRadius"), path)
             XCTAssertTrue(source.contains("theme.brandPrimary") || source.contains(".tint(theme.brandPrimary)"), path)
-            XCTAssertTrue(source.contains("theme.brandTintSurface"), path)
+            XCTAssertFalse(source.contains("theme.brandTintSurface"), path)
         }
     }
 

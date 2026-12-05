@@ -59,10 +59,11 @@ final class IconNavigationBarTests: XCTestCase {
         XCTAssertTrue(source.contains("MainNavigation.settingsTab"))
         XCTAssertTrue(source.contains("onShowSettings"))
         XCTAssertEqual(MainNavigation.settingsTab.icon, "gearshape")
-        XCTAssertEqual(MainNavigation.settingsTab.label, "Settings")
+        XCTAssertEqual(MainNavigation.settingsTab.label(in: .english), "Settings")
+        XCTAssertEqual(MainNavigation.settingsTab.label(in: .korean), "설정")
         XCTAssertTrue(
-            source.contains(".accessibilityLabel(tab.label)")
-                || source.contains("accessibilityLabel(tab.label)")
+            source.contains(".accessibilityLabel(tab.label(in: language))")
+                || source.contains(".accessibilityLabel(tab.label)")
         )
     }
 
@@ -79,7 +80,7 @@ final class IconNavigationBarTests: XCTestCase {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
         XCTAssertTrue(
-            source.contains("accessibilityLabel(tab.label)")
+            source.contains("accessibilityLabel(tab.label(in: language))")
                 || source.contains(".accessibilityLabel(tab.label)")
         )
     }
