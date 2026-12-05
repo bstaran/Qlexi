@@ -23,6 +23,17 @@ final class ProviderSettingsArchitectureTests: XCTestCase {
         XCTAssertNil(openAIConfig.openRouterOptions)
         XCTAssertNil(openAIConfig.geminiThinkingConfigPayload)
 
+        let xAIConfig = AIServiceConfiguration(
+            apiKey: "key",
+            provider: .xai,
+            model: "grok-4.7",
+            providerOptions: .xAI(reasoningEffort: "  low  ")
+        )
+        XCTAssertEqual(xAIConfig.providerOptions, .xAI(reasoningEffort: "low"))
+        XCTAssertEqual(xAIConfig.effectiveReasoningEffort, "low")
+        XCTAssertNil(xAIConfig.openRouterOptions)
+        XCTAssertNil(xAIConfig.geminiThinkingConfigPayload)
+
         let openRouterConfig = AIServiceConfiguration(
             apiKey: "key",
             provider: .openrouter,

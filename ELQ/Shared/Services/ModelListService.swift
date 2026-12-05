@@ -53,7 +53,7 @@ actor ModelListService {
         let trimmedAPIKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
         switch provider {
-        case .openai, .openrouter:
+        case .openai, .xai, .openrouter:
             return try await openAICompatibleModels(
                 provider: provider,
                 apiKey: trimmedAPIKey,

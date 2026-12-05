@@ -55,7 +55,10 @@ internal struct ProviderSettingsFields: View {
             }
 
             if provider.supportsReasoningEffort {
-                SettingsReasoningEffortRow(text: $reasoningEffort)
+                SettingsReasoningEffortRow(
+                    text: $reasoningEffort,
+                    parameterName: provider == .xai ? "reasoning_effort" : "reasoning.effort"
+                )
             }
 
             if provider == .gemini {
@@ -208,6 +211,8 @@ internal struct ProviderSettingsFields: View {
         switch provider {
         case .openai:
             return .openAI(reasoningEffort: reasoningEffort)
+        case .xai:
+            return .xAI(reasoningEffort: reasoningEffort)
         case .gemini:
             return .gemini(thinkingConfig: geminiThinkingConfig)
         case .claude, .ollama, .openrouter:

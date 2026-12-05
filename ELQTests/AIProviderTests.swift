@@ -10,9 +10,19 @@ final class AIProviderTests: XCTestCase {
     func testSettingsSelectableProvidersMatchSupportedProviders() {
         XCTAssertEqual(
             AIProvider.settingsSelectableProviders,
-            [.claude, .openai, .openrouter, .gemini, .ollama]
+            [.claude, .openai, .xai, .openrouter, .gemini, .ollama]
         )
         XCTAssertEqual(AIProvider.settingsSelectableProviders, AIProvider.allCases)
+    }
+
+    func testXAIBaseURLAndCompatibility() {
+        XCTAssertEqual(
+            AIProvider.xai.baseURL.absoluteString,
+            "https://api.x.ai/v1"
+        )
+        XCTAssertEqual(AIProvider.xai.displayName, "xAI (Grok)")
+        XCTAssertTrue(AIProvider.xai.usesOpenAICompatibleChatCompletions)
+        XCTAssertTrue(AIProvider.xai.supportsReasoningEffort)
     }
 
     func testOpenRouterBaseURLAndCompatibility() {

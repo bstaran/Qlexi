@@ -33,7 +33,7 @@ struct ProviderSettingsSnapshot: Equatable, Sendable {
 
     var reasoningEffort: String {
         switch options {
-        case .openAI(let effort), .openRouter(_, let effort):
+        case .openAI(let effort), .xAI(let effort), .openRouter(_, let effort):
             return effort ?? ""
         case .none, .gemini:
             return ""

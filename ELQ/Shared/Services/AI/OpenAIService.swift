@@ -55,7 +55,11 @@ struct OpenAIWireAdapter: AIProviderWireAdapter {
         }
 
         if let reasoningEffort = configuration.effectiveReasoningEffort {
-            body["reasoning"] = ["effort": reasoningEffort]
+            if configuration.provider == .xai {
+                body["reasoning_effort"] = reasoningEffort
+            } else {
+                body["reasoning"] = ["effort": reasoningEffort]
+            }
         }
 
         guard let httpBody = try? JSONSerialization.data(withJSONObject: body) else {

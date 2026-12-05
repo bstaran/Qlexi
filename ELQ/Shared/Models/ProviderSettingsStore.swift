@@ -36,6 +36,10 @@ struct ProviderSettingsStore {
             options = .openAI(
                 reasoningEffort: reasoningEffort(for: provider, defaults: defaults)
             )
+        case .xai:
+            options = .xAI(
+                reasoningEffort: reasoningEffort(for: provider, defaults: defaults)
+            )
         case .openrouter:
             options = .openRouter(
                 options: openRouterOptions(defaults: defaults),
@@ -89,6 +93,8 @@ struct ProviderSettingsStore {
         switch (snapshot.provider, snapshot.options) {
         case (.openai, .openAI(let effort)):
             setReasoningEffort(effort ?? "", for: .openai, defaults: defaults)
+        case (.xai, .xAI(let effort)):
+            setReasoningEffort(effort ?? "", for: .xai, defaults: defaults)
         case (.openrouter, .openRouter(let options, let effort)):
             setOpenRouterRoutingMode(options.routingMode, defaults: defaults)
             setOpenRouterPreferredProviders(options.preferredProviders, defaults: defaults)

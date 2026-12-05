@@ -6,6 +6,10 @@ final class AIProviderSelectionTests: XCTestCase {
         let selection = AIProviderSelection.builtIn(.openai)
         XCTAssertEqual(selection.rawValue, "openai")
         XCTAssertEqual(AIProviderSelection(rawValue: "openai"), .builtIn(.openai))
+
+        let xaiSelection = AIProviderSelection.builtIn(.xai)
+        XCTAssertEqual(xaiSelection.rawValue, "xai")
+        XCTAssertEqual(AIProviderSelection(rawValue: "xai"), .builtIn(.xai))
     }
 
     func testCustomRawValueRoundTrip() {

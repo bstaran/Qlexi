@@ -441,6 +441,7 @@ internal struct APISettingsView: View {
             return [
                 .claude: "brain.head.profile",
                 .openai: "cpu",
+                .xai: "bolt",
                 .openrouter: "arrow.triangle.branch",
                 .gemini: "sparkles",
                 .ollama: "server.rack"

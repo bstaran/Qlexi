@@ -243,6 +243,60 @@ final class OpenAIServiceTests: XCTestCase {
         XCTAssertNil(captured?.value(forHTTPHeaderField: "Authorization"))
     }
 
+    func testXAIUsesXAIEndpointDefaultModelAndReasoningEffortField() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "xai-test-key",
+            provider: .xai,
+            reasoningEffort: "low"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+
+        _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+        let captured = RequestCapturingProtocol.capturedRequest
+        XCTAssertEqual(
+            captured?.url?.absoluteString,
+            "https://api.x.ai/v1/chat/completions"
+        )
+        XCTAssertEqual(captured?.value(forHTTPHeaderField: "Authorization"), "Bearer xai-test-key")
+        XCTAssertNil(captured?.value(forHTTPHeaderField: "HTTP-Referer"))
+        XCTAssertNil(captured?.value(forHTTPHeaderField: "X-OpenRouter-Title"))
+
+        let body = try XCTUnwrap(captured?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "grok-4.7")
+        XCTAssertEqual(json["reasoning_effort"] as? String, "low")
+        XCTAssertNil(json["reasoning"])
+        XCTAssertNil(json["temperature"])
+
+        let resolvedProvider = await service.provider
+        XCTAssertEqual(resolvedProvider, .xai)
+    }
+
+    func testXAIWithoutReasoningEffortIncludesTranslationTemperature() async throws {
+        RequestCapturingProtocol.responseData = makeSuccessResponse(content: "안녕하세요")
+        let session = makeCapturingSession()
+
+        let config = AIServiceConfiguration(
+            apiKey: "xai-test-key",
+            provider: .xai,
+            model: "grok-4.5"
+        )
+        let service = OpenAIService(configuration: config, session: session)
+
+        _ = try await service.translate(text: "Hello", from: "en", to: "ko")
+
+        let body = try XCTUnwrap(RequestCapturingProtocol.capturedRequest?.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "grok-4.5")
+        XCTAssertNil(json["reasoning_effort"])
+        XCTAssertNil(json["reasoning"])
+        XCTAssertEqual(json["temperature"] as? Double ?? -1, 0.2, accuracy: 0.0001)
+    }
+
     func testOpenRouterUsesOpenRouterEndpointAndHeaders() async throws {
         RequestCapturingProtocol.responseData = makeSuccessResponse(content: "response")
         let session = makeCapturingSession()

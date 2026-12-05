@@ -42,7 +42,7 @@ nonisolated struct ModelListProviderModelFetcher: AIProviderModelFetching {
 }
 
 actor AIProviderConnectionChecker {
-    private static let providersRequiringAPIKey: Set<AIProvider> = [.claude, .openai, .openrouter, .gemini]
+    private static let providersRequiringAPIKey: Set<AIProvider> = [.claude, .openai, .xai, .openrouter, .gemini]
 
     private let modelFetcher: any AIProviderModelFetching
 

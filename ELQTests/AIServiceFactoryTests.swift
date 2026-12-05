@@ -4,7 +4,7 @@ import XCTest
 final class AIServiceFactoryTests: XCTestCase {
 
     func testFactoryReturnsServiceForEachProvider() async {
-        let providers: [AIProvider] = [.claude, .openai, .openrouter, .gemini, .ollama]
+        let providers: [AIProvider] = [.claude, .openai, .xai, .openrouter, .gemini, .ollama]
 
         for provider in providers {
             let configuration = AIServiceConfiguration(

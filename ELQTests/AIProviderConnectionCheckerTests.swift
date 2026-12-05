@@ -45,6 +45,32 @@ final class AIProviderConnectionCheckerTests: XCTestCase {
         }
     }
 
+    func testConnectVerifiesXAIAndRejectsMissingAPIKey() async throws {
+        let fetcher = MockProviderModelFetcher(result: .success(["grok-4.3", "grok-4.7"]))
+        let checker = AIProviderConnectionChecker(modelFetcher: fetcher)
+
+        let result = try await checker.connect(
+            provider: .xai,
+            apiKey: "  xai-test-key  ",
+            customBaseURL: nil
+        )
+        XCTAssertEqual(result.provider, .xai)
+        XCTAssertEqual(result.modelCount, 2)
+        let invocation = await fetcher.firstInvocation()
+        XCTAssertEqual(invocation?.provider, .xai)
+        XCTAssertEqual(invocation?.apiKey, "xai-test-key")
+
+        do {
+            _ = try await checker.connect(provider: .xai, apiKey: "   ", customBaseURL: nil)
+            XCTFail("Expected missingAPIKey error for xAI")
+        } catch let error as AIProviderConnectionError {
+            guard case .missingAPIKey(let provider) = error else {
+                return XCTFail("Expected missingAPIKey, got \(error)")
+            }
+            XCTAssertEqual(provider, .xai)
+        }
+    }
+
     func testConnectAllowsEmptyAPIKeyForOpenAIWhenCustomBaseURLProvided() async throws {
         let fetcher = MockProviderModelFetcher(result: .success(["gpt-4o"]))
         let checker = AIProviderConnectionChecker(modelFetcher: fetcher)

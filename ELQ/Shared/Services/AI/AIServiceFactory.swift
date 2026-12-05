@@ -12,7 +12,7 @@ enum AIServiceFactory {
         switch configuration.provider {
         case .claude:
             return ClaudeService(configuration: configuration)
-        case .openai, .openrouter:
+        case .openai, .xai, .openrouter:
             return OpenAIService(configuration: configuration)
         case .gemini:
             return GeminiService(configuration: configuration)

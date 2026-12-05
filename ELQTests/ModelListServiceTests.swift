@@ -151,6 +151,36 @@ final class ModelListServiceTests: XCTestCase {
         )
     }
 
+    func testFetchModelsXAIReturnsModelIDs() async throws {
+        let session = makeSession()
+        let service = ModelListService(urlSession: session)
+
+        HTTPTestURLProtocol.registerHandler { request in
+            XCTAssertEqual(request.url?.absoluteString, "https://api.x.ai/v1/models")
+            let json = """
+            {
+              "data": [
+                { "id": "grok-4.3" },
+                { "id": "grok-4.7" }
+              ]
+            }
+            """
+            return (self.makeResponse(url: request.url!, statusCode: 200), Data(json.utf8))
+        }
+
+        let models = try await service.fetchModels(
+            provider: .xai,
+            apiKey: "  xai-test-key  ",
+            customBaseURL: nil
+        )
+
+        XCTAssertEqual(models, ["grok-4.3", "grok-4.7"])
+        XCTAssertEqual(
+            HTTPTestURLProtocol.latestRequest()?.value(forHTTPHeaderField: "Authorization"),
+            "Bearer xai-test-key"
+        )
+    }
+
     func testFetchModelsOpenRouterReturnsModelIDs() async throws {
         let session = makeSession()
         let service = ModelListService(urlSession: session)

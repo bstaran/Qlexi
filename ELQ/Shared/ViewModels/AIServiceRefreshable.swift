@@ -90,7 +90,7 @@ enum AIServiceHelper {
     /// - Returns: 유효한 URL이면 URL 객체 반환, 그렇지 않으면 nil
     private static func validateCustomBaseURL(_ urlString: String) -> URL? {
         guard let url = URL(string: urlString),
-              let scheme = url.scheme,
+              let scheme = url.scheme?.lowercased(),
               ["http", "https"].contains(scheme),
               url.host != nil else {
             return nil

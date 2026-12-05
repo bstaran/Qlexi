@@ -8,7 +8,7 @@ final class AIServiceRefreshableTests: XCTestCase {
     private var keychainBackup: [String: String?] = [:]
     private var customKeychainKeysToCleanup: [String] = []
 
-    private let providers: [AIProvider] = [.claude, .openai, .openrouter, .gemini, .ollama]
+    private let providers: [AIProvider] = [.claude, .openai, .xai, .openrouter, .gemini, .ollama]
     private let customProvidersKey = "customOpenAIProviders.v1"
 
     override func setUp() {
@@ -39,6 +39,26 @@ final class AIServiceRefreshableTests: XCTestCase {
         let service = AIServiceHelper.createAIService(providerKey: providerKey)
 
         XCTAssertNil(service)
+    }
+
+    func testCreateAIServiceReturnsNilWhenAPIKeyMissingForXAI() {
+        UserDefaults.standard.set(AIProvider.xai.rawValue, forKey: providerKey)
+        ProviderSettingsStore.setApiKey("", for: .xai, defaults: .standard)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNil(service)
+    }
+
+    func testCreateAIServiceCreatesXAIProviderWhenAPIKeyExists() async {
+        UserDefaults.standard.set(AIProvider.xai.rawValue, forKey: providerKey)
+        ProviderSettingsStore.setApiKey("xai-test-key", for: .xai, defaults: .standard)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNotNil(service)
+        let provider = await service?.provider
+        XCTAssertEqual(provider, .xai)
     }
 
     func testCreateAIServiceAllowsOllamaWithoutAPIKey() async {

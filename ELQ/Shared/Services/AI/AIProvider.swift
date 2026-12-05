@@ -10,12 +10,13 @@ import Foundation
 enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
     case claude
     case openai
+    case xai
     case openrouter
     case gemini
     case ollama
 
     nonisolated static let settingsSelectableProviders: [AIProvider] = [
-        .claude, .openai, .openrouter, .gemini, .ollama
+        .claude, .openai, .xai, .openrouter, .gemini, .ollama
     ]
 
     nonisolated var id: String { rawValue }
@@ -24,6 +25,7 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .claude: return "Claude"
         case .openai: return "OpenAI"
+        case .xai: return "xAI (Grok)"
         case .openrouter: return "OpenRouter"
         case .gemini: return "Gemini"
         case .ollama: return "Ollama"
@@ -36,6 +38,8 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
             return URL(string: "https://api.anthropic.com/v1")!
         case .openai:
             return URL(string: "https://api.openai.com/v1")!
+        case .xai:
+            return URL(string: "https://api.x.ai/v1")!
         case .openrouter:
             return URL(string: "https://openrouter.ai/api/v1")!
         case .gemini:
@@ -48,7 +52,7 @@ enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
     /// OpenAI Chat Completions 호환 API를 사용하는 프로바이더
     nonisolated var usesOpenAICompatibleChatCompletions: Bool {
         switch self {
-        case .openai, .openrouter:
+        case .openai, .xai, .openrouter:
             return true
         case .claude, .gemini, .ollama:
             return false

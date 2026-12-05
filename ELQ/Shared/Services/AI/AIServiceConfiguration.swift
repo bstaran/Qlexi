@@ -19,6 +19,7 @@ enum AIRequestKind: Sendable, Equatable {
 enum AIProviderOptions: Equatable, Sendable {
     case none
     case openAI(reasoningEffort: String? = nil)
+    case xAI(reasoningEffort: String? = nil)
     case openRouter(
         options: OpenRouterRequestOptions = OpenRouterRequestOptions(),
         reasoningEffort: String? = nil
@@ -74,6 +75,8 @@ struct AIServiceConfiguration: Sendable {
         switch provider {
         case .openai:
             resolvedOptions = .openAI(reasoningEffort: reasoningEffort)
+        case .xai:
+            resolvedOptions = .xAI(reasoningEffort: reasoningEffort)
         case .openrouter:
             resolvedOptions = .openRouter(
                 options: openRouterOptions ?? OpenRouterRequestOptions(),
@@ -106,7 +109,7 @@ struct AIServiceConfiguration: Sendable {
     /// 공백이 아닌 reasoning effort 원본 값.
     nonisolated var reasoningEffort: String? {
         switch providerOptions {
-        case .openAI(let effort), .openRouter(_, let effort):
+        case .openAI(let effort), .xAI(let effort), .openRouter(_, let effort):
             return effort
         case .none, .gemini:
             return nil
@@ -185,6 +188,8 @@ struct AIServiceConfiguration: Sendable {
             return "claude-sonnet-4-20250514"
         case .openai:
             return "gpt-4o"
+        case .xai:
+            return "grok-4.7"
         case .openrouter:
             return "openai/gpt-4o"
         case .gemini:
@@ -208,6 +213,8 @@ struct AIServiceConfiguration: Sendable {
             return .none
         case .openAI(let effort):
             return .openAI(reasoningEffort: trimmedNonEmpty(effort))
+        case .xAI(let effort):
+            return .xAI(reasoningEffort: trimmedNonEmpty(effort))
         case .openRouter(let routing, let effort):
             return .openRouter(
                 options: routing,

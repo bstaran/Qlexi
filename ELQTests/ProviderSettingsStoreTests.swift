@@ -347,6 +347,28 @@ final class ProviderSettingsStoreTests: XCTestCase {
         XCTAssertEqual(loaded.reasoningEffort, "high")
     }
 
+    func testSnapshotSaveAndLoadRoundTripForXAI() throws {
+        let keychain = InMemoryKeychainStore()
+        let snapshot = ProviderSettingsSnapshot(
+            provider: .xai,
+            purpose: .ocrTranslation,
+            apiKey: "xai-test-key",
+            modelName: "grok-4.3",
+            options: .xAI(reasoningEffort: "low")
+        )
+
+        try ProviderSettingsStore.save(snapshot, defaults: testDefaults, keychain: keychain).get()
+        let loaded = ProviderSettingsStore.load(
+            for: .xai,
+            purpose: .ocrTranslation,
+            defaults: testDefaults,
+            keychain: keychain
+        )
+
+        XCTAssertEqual(loaded, snapshot)
+        XCTAssertEqual(loaded.reasoningEffort, "low")
+    }
+
     func testSnapshotSaveAndLoadRoundTripForOpenRouter() throws {
         let keychain = InMemoryKeychainStore()
         let routing = OpenRouterRequestOptions(

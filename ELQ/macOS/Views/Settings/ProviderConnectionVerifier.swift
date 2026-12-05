@@ -122,13 +122,22 @@ internal final class ProviderConnectionVerifier {
 internal struct SettingsReasoningEffortRow: View {
     @Environment(\.appLanguage) private var language
     @Binding internal var text: String
+    internal let parameterName: String
+
+    internal init(
+        text: Binding<String>,
+        parameterName: String = "reasoning.effort"
+    ) {
+        _text = text
+        self.parameterName = parameterName
+    }
 
     internal var body: some View {
         SettingsControlRow(
             title: "Reasoning Effort",
             description: language.text(
-                ko: "선택 사항. 요청 본문에 reasoning.effort 값으로 전달됩니다",
-                en: "Optional. Sent as reasoning.effort in the request body"
+                ko: "선택 사항. 요청 본문에 \(parameterName) 값으로 전달됩니다",
+                en: "Optional. Sent as \(parameterName) in the request body"
             )
         ) {
             SettingsTextField("high", text: $text)
