@@ -215,10 +215,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.contentViewController = NSHostingController(
             rootView: MainPopoverView(
                 coordinator: mainWindowCoordinator,
-                vocabularyViewModel: sharedVocabularyViewModel
+                vocabularyViewModel: sharedVocabularyViewModel,
+                onSettingsPresentationChange: { [weak self] isPresented in
+                    self?.handleSettingsPresentationChange(isPresented)
+                }
             )
             .withTheme()
         )
+        window.isMovable = !mainWindowCoordinator.isSettingsPresented
+        window.isMovableByWindowBackground = false
 
         // 윈도우 크기 제한 설정
         window.minSize = NSSize(
@@ -279,6 +284,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         button.autoresizingMask = zoomButton.autoresizingMask
         updateSidebarToggleButtonHelp()
+        updateSidebarToggleButtonAvailability()
 
         if button.superview !== titlebarView {
             button.removeFromSuperview()
@@ -286,9 +292,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    func handleSettingsPresentationChange(_ isPresented: Bool) {
+        mainWindowHost.syncWindowMovability()
+        updateSidebarToggleButtonAvailability(isSettingsPresented: isPresented)
+    }
+
     @objc private func toggleMainWindowSidebar() {
         mainWindowHost.toggleSidebar()
         updateSidebarToggleButtonHelp()
+    }
+
+    private func updateSidebarToggleButtonAvailability(isSettingsPresented: Bool? = nil) {
+        let isModalOpen = isSettingsPresented ?? mainWindowCoordinator.isSettingsPresented
+        sidebarToggleButton?.isEnabled = !isModalOpen
+        sidebarToggleButton?.alphaValue = isModalOpen ? 0.35 : 1.0
     }
 
     private func updateSidebarToggleButtonHelp() {

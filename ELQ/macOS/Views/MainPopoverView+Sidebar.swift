@@ -16,23 +16,18 @@ extension MainPopoverView {
 
         switch coordinator.sidebarPresentation {
         case .expanded:
-            if coordinator.selectedTab == .settings {
-                SettingsSidebarView(
-                    coordinator: coordinator,
-                    topContentPadding: Layout.sidebarContentTopPadding
-                )
-            } else {
-                MainSidebarView(
-                    selectedTab: $coordinator.selectedTab,
-                    topContentPadding: Layout.sidebarContentTopPadding
-                )
-            }
+            MainSidebarView(
+                selectedTab: $coordinator.selectedTab,
+                isSettingsPresented: coordinator.isSettingsPresented,
+                topContentPadding: Layout.sidebarContentTopPadding,
+                onShowSettings: { coordinator.showSettings() }
+            )
         case .iconOnly:
-            if coordinator.selectedTab == .settings {
-                SettingsIconRailView(coordinator: coordinator)
-            } else {
-                IconNavigationBar(selectedTab: $coordinator.selectedTab)
-            }
+            IconNavigationBar(
+                selectedTab: $coordinator.selectedTab,
+                isSettingsPresented: coordinator.isSettingsPresented,
+                onShowSettings: { coordinator.showSettings() }
+            )
         }
     }
 }

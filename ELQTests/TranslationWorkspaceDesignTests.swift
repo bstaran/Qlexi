@@ -39,8 +39,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let header = try sourceContents(at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift")
         let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
-        let settingsRail = try sourceContents(
-            at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift"
+        let settingsModal = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsModalView.swift"
         )
         let settingsSidebar = try sourceContents(
             at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
@@ -50,9 +50,9 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(header.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("GlassRadius"))
-        XCTAssertTrue(settingsRail.contains("AppSpacing"))
-        XCTAssertTrue(settingsRail.contains("GlassRadius"))
+        XCTAssertTrue(settingsModal.contains("GlassRadius"))
         XCTAssertTrue(settingsSidebar.contains("AppSpacing"))
+        XCTAssertTrue(settingsSidebar.contains("GlassRadius"))
     }
 
     func testShellChromeUsesThemePrimaryNotSystemAccentColor() throws {
@@ -61,7 +61,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             "ELQ/macOS/Views/Components/MainSidebarView.swift",
             "ELQ/macOS/Views/Components/WorkspaceHeader.swift",
             "ELQ/macOS/Views/Components/IconNavigationBar.swift",
-            "ELQ/macOS/Views/Settings/SettingsIconRailView.swift",
+            "ELQ/macOS/Views/Settings/SettingsModalView.swift",
             "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
         ]
 
@@ -74,12 +74,13 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         }
 
         let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
-        let settingsRail = try sourceContents(
-            at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift"
+        let settingsSidebar = try sourceContents(
+            at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift"
         )
         XCTAssertTrue(iconRail.contains("theme.primaryColor") || iconRail.contains("theme.brandPrimary"))
         XCTAssertTrue(
-            settingsRail.contains("theme.primaryColor") || settingsRail.contains("theme.brandPrimary")
+            settingsSidebar.contains("theme.primaryColor")
+                || settingsSidebar.contains("theme.brandPrimary")
         )
     }
 
@@ -226,7 +227,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             normalizedUI.contains(".frame(width:coordinator.sidebarPresentation.width)")
         )
         XCTAssertTrue(combinedUI.contains("sidebarColumn"))
-        XCTAssertTrue(combinedUI.contains("IconNavigationBar(selectedTab:"))
+        XCTAssertTrue(normalizedUI.contains("IconNavigationBar(selectedTab:"))
         XCTAssertFalse(normalizedUI.contains("layoutPriority"))
     }
 

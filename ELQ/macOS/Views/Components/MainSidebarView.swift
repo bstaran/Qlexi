@@ -2,7 +2,9 @@ import SwiftUI
 
 internal struct MainSidebarView: View {
     @Binding internal var selectedTab: NavigationTab
+    internal var isSettingsPresented = false
     internal let topContentPadding: CGFloat
+    internal var onShowSettings: (() -> Void)?
 
     @Environment(\.theme) private var theme
 
@@ -54,10 +56,14 @@ internal struct MainSidebarView: View {
 
     private var settingsFooter: some View {
         let settings = MainNavigation.settingsItem
-        let isSelected = selectedTab == settings.tab
+        let isSelected = isSettingsPresented || selectedTab == settings.tab
 
         return Button {
-            selectedTab = settings.tab
+            if let onShowSettings {
+                onShowSettings()
+            } else {
+                selectedTab = settings.tab
+            }
         } label: {
             Label(settings.title, systemImage: settings.systemImage)
                 .font(AppTypography.control)
@@ -75,7 +81,7 @@ internal struct MainSidebarView: View {
         .contentShape(Rectangle())
         .help(settings.title)
         .accessibilityLabel(settings.title)
-        .accessibilityHint("Shows Settings in the main window")
+        .accessibilityHint("Opens Settings modal in the main window")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { isSettingsHovered = $0 }
         .padding(.horizontal, AppSpacing.xSmall + 2)

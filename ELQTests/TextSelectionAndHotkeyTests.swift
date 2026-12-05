@@ -1,3 +1,4 @@
+import ApplicationServices
 import Carbon
 import CoreGraphics
 @testable import ELQ
@@ -68,6 +69,210 @@ final class TextSelectionAndHotkeyTests: XCTestCase {
                     keyCode: CGKeyCode(kVK_Command),
                     keyDown: false,
                     flags: []
+                )
+            ]
+        )
+    }
+
+    func testDirectCopyCommandEventsUseCommandFlagOnCKeyOnly() {
+        let events = TextSelectionService.directCopyCommandEvents()
+
+        XCTAssertEqual(
+            events,
+            [
+                TextSelectionService.SimulatedKeyEvent(
+                    keyCode: CGKeyCode(kVK_ANSI_C),
+                    keyDown: true,
+                    flags: .maskCommand
+                ),
+                TextSelectionService.SimulatedKeyEvent(
+                    keyCode: CGKeyCode(kVK_ANSI_C),
+                    keyDown: false,
+                    flags: .maskCommand
+                )
+            ]
+        )
+    }
+
+    func testStandardCopyMenuItemMatchingHandlesLocalizedAndModifiedShortcuts() {
+        XCTAssertTrue(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Copy",
+                commandChar: "C",
+                commandModifiers: 0,
+                isEnabled: true
+            )
+        )
+        XCTAssertTrue(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "복사",
+                commandChar: "c",
+                commandModifiers: nil,
+                isEnabled: true
+            )
+        )
+        XCTAssertTrue(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "복사",
+                commandChar: nil,
+                commandModifiers: nil,
+                isEnabled: true
+            )
+        )
+        XCTAssertFalse(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Copy",
+                commandChar: "C",
+                commandModifiers: 0,
+                isEnabled: false
+            )
+        )
+        XCTAssertFalse(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Copy Special",
+                commandChar: "C",
+                commandModifiers: AXMenuItemModifiers.shift.rawValue,
+                isEnabled: true
+            )
+        )
+        XCTAssertFalse(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Copy Style",
+                commandChar: "C",
+                commandModifiers: AXMenuItemModifiers.option.rawValue,
+                isEnabled: true
+            )
+        )
+        XCTAssertFalse(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Copy",
+                commandChar: "C",
+                commandModifiers: AXMenuItemModifiers.noCommand.rawValue,
+                isEnabled: true
+            )
+        )
+        XCTAssertFalse(
+            TextSelectionService.isStandardCopyMenuItem(
+                title: "Cut",
+                commandChar: "X",
+                commandModifiers: 0,
+                isEnabled: true
+            )
+        )
+    }
+
+    func testHotkeyEventMatcherIgnoresNonShortcutFlagsAndMatchesExactBindings() {
+        let bindings = [
+            HotkeyBinding(
+                id: HotkeyType.translateSelection.hotkeyID,
+                keyCode: UInt32(kVK_ANSI_T),
+                modifiers: UInt32(cmdKey | shiftKey)
+            ),
+            HotkeyBinding(
+                id: HotkeyType.showHistory.hotkeyID,
+                keyCode: UInt32(kVK_ANSI_H),
+                modifiers: UInt32(optionKey)
+            ),
+            HotkeyBinding(
+                id: 103,
+                keyCode: UInt32(kVK_ANSI_O),
+                modifiers: UInt32(cmdKey | shiftKey | optionKey)
+            ),
+            HotkeyBinding(
+                id: HotkeyType.captureScreen.hotkeyID,
+                keyCode: UInt32(kVK_ANSI_O),
+                modifiers: UInt32(cmdKey | shiftKey)
+            )
+        ]
+
+        XCTAssertEqual(
+            HotkeyEventMatcher.carbonModifiers(
+                from: [.maskCommand, .maskShift, .maskAlphaShift, .maskNumericPad, .maskSecondaryFn]
+            ),
+            UInt32(cmdKey | shiftKey)
+        )
+        XCTAssertEqual(
+            HotkeyEventMatcher.matchedHotkeyID(
+                keyCode: UInt32(kVK_ANSI_T),
+                flags: [.maskCommand, .maskShift, .maskAlphaShift],
+                bindings: bindings
+            ),
+            HotkeyType.translateSelection.hotkeyID
+        )
+        XCTAssertEqual(
+            HotkeyEventMatcher.matchedHotkeyID(
+                keyCode: UInt32(kVK_ANSI_H),
+                flags: [.maskAlternate],
+                bindings: bindings
+            ),
+            HotkeyType.showHistory.hotkeyID
+        )
+        XCTAssertEqual(
+            HotkeyEventMatcher.matchedHotkeyID(
+                keyCode: UInt32(kVK_ANSI_O),
+                flags: [.maskCommand, .maskShift, .maskAlternate],
+                bindings: bindings
+            ),
+            103
+        )
+        XCTAssertNil(
+            HotkeyEventMatcher.matchedHotkeyID(
+                keyCode: UInt32(kVK_ANSI_T),
+                flags: [.maskCommand],
+                bindings: bindings
+            )
+        )
+    }
+
+    func testHotkeyDispatchDeduplicatorSuppressesDuplicateTriggersWithinWindow() {
+        var deduplicator = HotkeyDispatchDeduplicator(window: .milliseconds(120))
+        let start = ContinuousClock.now
+
+        XCTAssertTrue(deduplicator.shouldDispatch(id: 2, now: start))
+        XCTAssertFalse(deduplicator.shouldDispatch(id: 2, now: start + .milliseconds(50)))
+        XCTAssertTrue(deduplicator.shouldDispatch(id: 3, now: start + .milliseconds(50)))
+        XCTAssertTrue(deduplicator.shouldDispatch(id: 2, now: start + .milliseconds(120)))
+    }
+
+    func testUsesEventTapInterceptionTargetsTranslationHotkeysOnly() {
+        XCTAssertTrue(HotkeyType.translateSelection.usesEventTapInterception)
+        XCTAssertTrue(HotkeyType.captureScreen.usesEventTapInterception)
+
+        XCTAssertFalse(HotkeyType.activateApp.usesEventTapInterception)
+        XCTAssertFalse(HotkeyType.showHistory.usesEventTapInterception)
+        XCTAssertFalse(HotkeyType.swapLanguages.usesEventTapInterception)
+    }
+
+    func testMakeEventTapBindingsIncludesTranslationHotkeysOnly() {
+        var hotkeys: [HotkeyType: HotkeyData] = [:]
+        for type in HotkeyType.allCases {
+            hotkeys[type] = type.defaultHotkey
+        }
+
+        let bindings = HotkeyService.makeEventTapBindings(
+            hotkeys: hotkeys,
+            registeredHotkeys: Set(HotkeyType.allCases),
+            ocrLanguagePickerVariant: HotkeyType.captureScreen.defaultHotkey.languagePickerVariant(),
+            ocrLanguagePickerHotkeyID: 103
+        )
+
+        XCTAssertEqual(
+            bindings,
+            [
+                HotkeyBinding(
+                    id: 103,
+                    keyCode: UInt32(kVK_ANSI_O),
+                    modifiers: UInt32(cmdKey | shiftKey | optionKey)
+                ),
+                HotkeyBinding(
+                    id: HotkeyType.translateSelection.hotkeyID,
+                    keyCode: UInt32(kVK_ANSI_T),
+                    modifiers: UInt32(cmdKey | shiftKey)
+                ),
+                HotkeyBinding(
+                    id: HotkeyType.captureScreen.hotkeyID,
+                    keyCode: UInt32(kVK_ANSI_O),
+                    modifiers: UInt32(cmdKey | shiftKey)
                 )
             ]
         )

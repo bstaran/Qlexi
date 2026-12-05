@@ -7,53 +7,108 @@ import SwiftUI
 
 internal struct SettingsSidebarView: View {
     @Environment(\.theme) private var theme
-    @Bindable var coordinator: MainWindowCoordinator
-    internal let topContentPadding: CGFloat
-
-    @State private var isBackHovered = false
+    @Binding internal var selectedCategory: SettingsWorkspace.Category
 
     internal var body: some View {
-        VStack(spacing: 0) {
-            Button {
-                coordinator.exitSettings()
-            } label: {
-                Label("뒤로", systemImage: "chevron.backward")
-                    .font(AppTypography.control)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(minHeight: 28)
-                    .padding(.horizontal, 10)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(theme.brandPrimary)
-            .background(
-                isBackHovered ? theme.hoverOverlay : .clear,
-                in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-            )
-            .animation(AppMotion.feedbackAnimation, value: isBackHovered)
-            .onHover { isBackHovered = $0 }
-            .padding(.horizontal, AppSpacing.small)
-            .padding(.top, topContentPadding)
-            .padding(.bottom, AppSpacing.xSmall)
-            .help("번역으로 돌아가기")
-            .accessibilityLabel("뒤로")
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Settings")
+                .font(AppTypography.metadata.weight(.semibold))
+                .foregroundStyle(theme.textSecondary)
+                .padding(.horizontal, AppSpacing.large)
+                .padding(.top, AppSpacing.large + 2)
+                .padding(.bottom, AppSpacing.small)
 
-            List(selection: $coordinator.selectedSettingsCategory) {
-                Section("설정") {
-                    ForEach(SettingsWorkspace.Category.allCases) { category in
-                        Label(category.title, systemImage: category.systemImage)
-                            .font(AppTypography.control)
-                            .tag(category)
-                    }
+            VStack(spacing: AppSpacing.xSmall / 2) {
+                ForEach(SettingsWorkspace.Category.allCases) { category in
+                    SettingsModalCategoryRow(
+                        category: category,
+                        isSelected: selectedCategory == category,
+                        action: {
+                            selectedCategory = category
+                        }
+                    )
                 }
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-            .tint(theme.brandPrimary)
+            .padding(.horizontal, AppSpacing.small)
+
+            Spacer(minLength: 0)
+
+            Divider()
+
+            Text("ELQ v\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
+                .font(AppTypography.metadata)
+                .foregroundStyle(theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, AppSpacing.large)
+                .padding(.vertical, AppSpacing.medium)
+                .accessibilityLabel("App version")
+                .accessibilityValue("\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(theme.windowBackground)
+        .tint(theme.brandPrimary)
+    }
+}
+
+// MARK: - Category Row
+
+private struct SettingsModalCategoryRow: View {
+    @Environment(\.theme) private var theme
+    let category: SettingsWorkspace.Category
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppSpacing.small + 2) {
+                Image(systemName: category.systemImage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(iconColor)
+                    .frame(width: 18, alignment: .center)
+
+                Text(category.title)
+                    .font(AppTypography.control)
+                    .foregroundStyle(titleColor)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
+        }
+        .buttonStyle(.plain)
         .background(
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-                .ignoresSafeArea()
+            rowBackground,
+            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
+        .animation(AppMotion.feedbackAnimation, value: isHovered)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(category.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var rowBackground: Color {
+        if isSelected {
+            return theme.brandPrimaryMuted
+        }
+        if isHovered {
+            return theme.hoverOverlay
+        }
+        return .clear
+    }
+
+    private var titleColor: Color {
+        isSelected ? theme.brandPrimary : theme.textPrimary
+    }
+
+    private var iconColor: Color {
+        if isSelected {
+            return theme.brandPrimary
+        }
+        return isHovered ? theme.textPrimary : theme.textSecondary
     }
 }

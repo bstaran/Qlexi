@@ -2,12 +2,12 @@
 //  SettingsWorkspace.swift
 //  ELQ
 //
-//  Settings content for the main window slot (not a separate Settings scene).
+//  Settings detail pane hosted inside the centered in-app Settings modal.
 //
 
 import SwiftUI
 
-/// Settings workspace hosted inside the main window content slot.
+/// Settings detail pane hosted inside SettingsModalView (not a separate Settings scene).
 struct SettingsWorkspace: View {
     enum Category: String, CaseIterable, Hashable, Identifiable {
         case general
@@ -47,32 +47,17 @@ struct SettingsWorkspace: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Binding var selectedCategory: Category
+    var onClose: (() -> Void)?
+
+    @State private var isCloseHovered = false
+
+    // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
-            WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-                HStack(spacing: AppSpacing.small + 2) {
-                    Image(systemName: selectedCategory.systemImage)
-                        .font(AppTypography.control)
-                        .foregroundStyle(theme.brandPrimary)
-                        .frame(width: 26, height: 26)
-                        .background(
-                            theme.brandPrimaryMuted,
-                            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                        )
+            modalHeader
 
-                    Text(selectedCategory.title)
-                        .font(AppTypography.workspaceTitle)
-                        .foregroundStyle(theme.textPrimary)
-                        .fixedSize()
-                }
-            } trailing: {
-                Text(selectedCategory.subtitle)
-                    .font(AppTypography.metadata)
-                    .foregroundStyle(theme.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
+            Divider()
 
             detail(for: selectedCategory)
                 .id(selectedCategory)
@@ -82,18 +67,49 @@ struct SettingsWorkspace: View {
                     AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
                     value: selectedCategory
                 )
-
-            Divider()
-
-            Text("ELQ v\(appVersion) (\(buildNumber))")
-                .font(AppTypography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, AppSpacing.small + 2)
-                .accessibilityLabel("App version")
-                .accessibilityValue("\(appVersion) (\(buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.stageBackground)
+    }
+
+    // MARK: - Header
+
+    private var modalHeader: some View {
+        HStack(alignment: .top, spacing: AppSpacing.medium) {
+            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+                Text(selectedCategory.title)
+                    .font(AppTypography.workspaceTitle)
+                    .foregroundStyle(theme.textPrimary)
+
+                Text(selectedCategory.subtitle)
+                    .font(AppTypography.supporting)
+                    .foregroundStyle(theme.textSecondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(isCloseHovered ? theme.textPrimary : theme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            isCloseHovered ? theme.hoverOverlay : .clear,
+                            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .animation(AppMotion.feedbackAnimation, value: isCloseHovered)
+                .onHover { isCloseHovered = $0 }
+                .help("닫기 (Esc)")
+                .accessibilityLabel("Close Settings")
+            }
+        }
+        .padding(.horizontal, AppSpacing.xLarge)
+        .padding(.top, AppSpacing.large + 4)
+        .padding(.bottom, AppSpacing.medium + 2)
         .background(theme.stageBackground)
     }
 
@@ -113,11 +129,11 @@ struct SettingsWorkspace: View {
 
     // MARK: - Version Info
 
-    private var appVersion: String {
+    internal static var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
-    private var buildNumber: String {
+    internal static var buildNumber: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 }
@@ -128,13 +144,13 @@ typealias SettingsView = SettingsWorkspace
 // MARK: - Preview
 
 #Preview("Dark") {
-    SettingsWorkspace(selectedCategory: .constant(.general))
+    SettingsWorkspace(selectedCategory: .constant(.general), onClose: {})
         .withTheme()
         .preferredColorScheme(.dark)
 }
 
 #Preview("Light") {
-    SettingsWorkspace(selectedCategory: .constant(.general))
+    SettingsWorkspace(selectedCategory: .constant(.general), onClose: {})
         .withTheme()
         .preferredColorScheme(.light)
 }

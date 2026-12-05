@@ -25,9 +25,9 @@ final class IconNavigationBarTests: XCTestCase {
         )
         XCTAssertFalse(source.contains(".shadow("))
 
-        let settingsRail = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift")
-        XCTAssertTrue(settingsRail.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(settingsRail.contains("theme.hoverOverlay"))
+        let settingsSidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
+        XCTAssertTrue(settingsSidebar.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(settingsSidebar.contains("theme.hoverOverlay"))
 
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
         XCTAssertTrue(sidebar.contains("theme.brandPrimaryMuted"))
@@ -35,36 +35,29 @@ final class IconNavigationBarTests: XCTestCase {
         XCTAssertTrue(sidebar.contains("GlassRadius.small"))
     }
 
-    // MARK: - Icon-only Settings Rail
+    // MARK: - Modal Settings Sidebar
 
-    func testIconOnlySettingsShowsBackAndCategoryIcons() throws {
+    func testIconOnlySidebarKeepsMainRailAndOpensSettingsModal() throws {
         let host = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Sidebar.swift")
         XCTAssertTrue(host.contains("case .iconOnly:"))
-        XCTAssertTrue(host.contains("SettingsIconRailView"))
-
-        let rail = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsIconRailView.swift")
-        XCTAssertTrue(rail.contains("exitSettings()"))
-        XCTAssertTrue(rail.contains("selectedSettingsCategory"))
-        XCTAssertTrue(rail.contains("SettingsWorkspace.Category.allCases"))
-        XCTAssertTrue(rail.contains("SidebarPresentation.iconOnly.width"))
-        XCTAssertTrue(rail.contains("Back to Translate"))
-        XCTAssertFalse(rail.contains("MainNavigation.primaryTabs"))
-        XCTAssertFalse(rail.contains("MainNavigation.settingsTab"))
+        XCTAssertTrue(host.contains("IconNavigationBar("))
+        XCTAssertTrue(host.contains("coordinator.showSettings()"))
+        XCTAssertFalse(host.contains("SettingsIconRailView"))
 
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
-        XCTAssertTrue(sidebar.contains("exitSettings()"))
-        XCTAssertTrue(sidebar.contains("SettingsWorkspace.Category"))
+        XCTAssertTrue(sidebar.contains("selectedCategory"))
+        XCTAssertTrue(sidebar.contains("SettingsWorkspace.Category.allCases"))
     }
 
     // MARK: - Settings Entry
 
-    func testSettingsEntrySelectsSettingsWorkspaceTab() throws {
+    func testSettingsEntryOpensSettingsModal() throws {
         let source = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
         XCTAssertFalse(source.contains("@Environment(\\.openSettings)"))
         XCTAssertFalse(source.contains("openSettings()"))
         XCTAssertTrue(source.contains("MainNavigation.settingsTab"))
-        XCTAssertTrue(source.contains("selectedTab = tab"))
+        XCTAssertTrue(source.contains("onShowSettings"))
         XCTAssertEqual(MainNavigation.settingsTab.icon, "gearshape")
         XCTAssertEqual(MainNavigation.settingsTab.label, "Settings")
         XCTAssertTrue(

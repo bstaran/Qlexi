@@ -17,6 +17,7 @@ struct MainPopoverView: View {
     @State var historyViewModel = HistoryViewModel()
     /// AppDelegate가 소유한 공유 단어장 ViewModel (HUD와 목록을 공유)
     var vocabularyViewModel: VocabularyViewModel
+    var onSettingsPresentationChange: ((Bool) -> Void)?
 
     // MARK: - Layout Constants
 
@@ -42,10 +43,12 @@ struct MainPopoverView: View {
 
     init(
         coordinator: MainWindowCoordinator = MainWindowCoordinator(),
-        vocabularyViewModel: VocabularyViewModel
+        vocabularyViewModel: VocabularyViewModel,
+        onSettingsPresentationChange: ((Bool) -> Void)? = nil
     ) {
         _coordinator = State(initialValue: coordinator)
         self.vocabularyViewModel = vocabularyViewModel
+        self.onSettingsPresentationChange = onSettingsPresentationChange
     }
 
     // MARK: - Body
@@ -53,7 +56,7 @@ struct MainPopoverView: View {
     var body: some View {
         @Bindable var coordinator = coordinator
 
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .center) {
             HStack(spacing: 0) {
                 sidebarColumn
                     .frame(width: coordinator.sidebarPresentation.width)
@@ -67,16 +70,35 @@ struct MainPopoverView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .allowsHitTesting(!coordinator.isSettingsPresented)
+            .accessibilityHidden(coordinator.isSettingsPresented)
+
+            if coordinator.isSettingsPresented {
+                SettingsModalView(
+                    selectedCategory: $coordinator.selectedSettingsCategory,
+                    onClose: { coordinator.exitSettings() }
+                )
+                .zIndex(1)
+            }
         }
+        .animation(
+            AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
+            value: coordinator.isSettingsPresented
+        )
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .background(theme.windowBackground)
         .overlay(windowBorder)
         .onExitCommand {
-            NSApplication.shared.keyWindow?.close()
+            if coordinator.isSettingsPresented {
+                coordinator.exitSettings()
+            } else {
+                NSApplication.shared.keyWindow?.close()
+            }
         }
         .onAppear {
+            onSettingsPresentationChange?(coordinator.isSettingsPresented)
             Task {
                 await vocabularyViewModel.loadWords()
             }
@@ -88,6 +110,9 @@ struct MainPopoverView: View {
             if translationWorkspace.consumePendingTranslate(from: coordinator) {
                 refreshHistoryAfterDelay()
             }
+        }
+        .onChange(of: coordinator.isSettingsPresented) { _, isPresented in
+            onSettingsPresentationChange?(isPresented)
         }
     }
 
