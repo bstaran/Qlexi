@@ -9,6 +9,7 @@ import SwiftUI
 
 struct InputPaneView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
     @Binding var inputText: String
     let hasMessages: Bool
@@ -17,12 +18,12 @@ struct InputPaneView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
             Text("원문")
-                .font(AppTypography.sectionTitle)
+                .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $inputText)
-                    .font(AppTypography.body)
+                    .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
                     .accessibilityLabel("Source text")
                     .accessibilityHint("Enter or paste text to translate")
@@ -34,7 +35,7 @@ struct InputPaneView: View {
 
                 if inputText.isEmpty {
                     Text("번역할 텍스트를 입력하거나 붙여넣으세요…")
-                        .font(AppTypography.body)
+                        .font(typography.body)
                         .foregroundStyle(theme.textPlaceholder)
                         .padding(.horizontal, 13)
                         .padding(.top, AppSpacing.small)
@@ -46,14 +47,14 @@ struct InputPaneView: View {
 
             HStack {
                 Text("\(inputText.count)자")
-                    .font(AppTypography.metadata)
+                    .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
                 Spacer()
 
                 if !inputText.isEmpty || hasMessages {
                     Button(action: onClear) {
                         Label("지우기", systemImage: "trash")
-                            .font(AppTypography.control)
+                            .font(typography.control)
                     }
                     .buttonStyle(.borderless)
                     .keyboardShortcut(.delete, modifiers: .command)

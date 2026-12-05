@@ -34,6 +34,7 @@ struct VocabularyPanelView: View {
     let onRetranslate: ((String) -> Void)?
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
@@ -98,7 +99,7 @@ struct VocabularyPanelView: View {
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
             Text("단어장")
-                .font(AppTypography.workspaceTitle)
+                .font(typography.workspaceTitle)
         } trailing: {
             HStack(spacing: AppSpacing.small) {
                 TextField("단어 검색", text: $vocabularyViewModel.searchText)
@@ -160,7 +161,7 @@ struct VocabularyPanelView: View {
                         + "Learning \(vocabularyViewModel.learningCount) · "
                         + "Memorized \(vocabularyViewModel.memorizedCount)"
                 )
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .textCase(nil)
             }
@@ -183,18 +184,18 @@ struct VocabularyPanelView: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
                         Image(systemName: "chevron.right")
-                            .font(AppTypography.metadata)
+                            .font(typography.metadata)
                             .foregroundStyle(theme.textTertiary)
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                             .accessibilityHidden(true)
 
                         Text(word.word)
-                            .font(AppTypography.sectionTitle)
+                            .font(typography.sectionTitle)
                             .foregroundStyle(theme.textPrimary)
 
                         if !meaning.isEmpty {
                             Text(meaning)
-                                .font(AppTypography.body)
+                                .font(typography.body)
                                 .foregroundStyle(theme.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
@@ -217,7 +218,7 @@ struct VocabularyPanelView: View {
                 verbFormsRow(for: word)
 
                 Text(word.originalSentence)
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
                     .lineLimit(2)
                     .italic()
@@ -225,7 +226,7 @@ struct VocabularyPanelView: View {
 
                 if !usage.isEmpty {
                     Text(usage)
-                        .font(AppTypography.supporting)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textPrimary)
                         .lineLimit(3)
                         .padding(.leading, Self.expandedContentLeading)
@@ -279,7 +280,7 @@ struct VocabularyPanelView: View {
                 ForEach(segments, id: \.label) { segment in
                     HStack(spacing: AppSpacing.xSmall) {
                         Text(segment.label)
-                            .font(AppTypography.metadata)
+                            .font(typography.metadata)
                             .foregroundStyle(theme.brandPrimary)
                             .padding(.horizontal, AppSpacing.xSmall)
                             .padding(.vertical, 2)
@@ -287,7 +288,7 @@ struct VocabularyPanelView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
 
                         Text(segment.value)
-                            .font(AppTypography.metadata)
+                            .font(typography.metadata)
                             .foregroundStyle(theme.textPrimary)
                             .lineLimit(1)
                     }
@@ -324,7 +325,7 @@ struct VocabularyPanelView: View {
             }
         } label: {
             Label(word.status.displayName, systemImage: word.status.iconName)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .foregroundStyle(statusColor(word.status))
         }
         .menuStyle(.borderlessButton)
@@ -348,7 +349,7 @@ struct VocabularyPanelView: View {
            !vocabularyViewModel.words.isEmpty {
             HStack(spacing: AppSpacing.small) {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
 
                 Spacer()

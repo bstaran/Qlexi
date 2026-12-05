@@ -35,6 +35,7 @@ struct HistoryPanelView: View {
     let onSelectSession: (TranslationSession) -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal init(
@@ -100,7 +101,7 @@ struct HistoryPanelView: View {
     private var historyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
             Text("기록")
-                .font(AppTypography.workspaceTitle)
+                .font(typography.workspaceTitle)
         } trailing: {
             HStack(spacing: AppSpacing.small) {
                 TextField("기록 검색", text: $historyViewModel.searchText)
@@ -179,13 +180,13 @@ struct HistoryPanelView: View {
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(userMessage)
-                    .font(AppTypography.sectionTitle)
+                    .font(typography.sectionTitle)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 if !rawAssistantMessage.isEmpty {
                     Text(rawAssistantMessage)
-                        .font(AppTypography.body)
+                        .font(typography.body)
                         .foregroundStyle(theme.textSecondary)
                         .lineLimit(2)
                 }
@@ -228,11 +229,11 @@ struct HistoryPanelView: View {
     private func sessionMetadata(for session: TranslationSession) -> some View {
         HStack(spacing: AppSpacing.small) {
             Text("\(session.sourceLanguage) → \(session.targetLanguage)")
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
 
             Text(formatDate(session.createdAt))
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textTertiary)
         }
     }
@@ -260,7 +261,7 @@ struct HistoryPanelView: View {
            !historyViewModel.sessions.isEmpty {
             HStack(spacing: AppSpacing.small) {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
 
                 Spacer()

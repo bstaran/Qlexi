@@ -15,6 +15,7 @@ internal struct GeneralSettingsView: View {
     internal var navigateToShortcuts: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "ELQ",
@@ -92,7 +93,7 @@ internal struct GeneralSettingsView: View {
                         .accessibilityLabel("Dismiss launch at login error")
                         .help("Dismiss")
                     }
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.statusError)
                     .padding(.horizontal, AppSpacing.medium)
                     .padding(.vertical, AppSpacing.small + 2)
@@ -138,7 +139,7 @@ internal struct GeneralSettingsView: View {
                                 id: \.offset
                             ) { _, key in
                                 Text(key)
-                                    .font(AppTypography.control.monospacedDigit())
+                                    .font(typography.control.monospacedDigit())
                                     .foregroundStyle(theme.textPrimary)
                             }
                         }

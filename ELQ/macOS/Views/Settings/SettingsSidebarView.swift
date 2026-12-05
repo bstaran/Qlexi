@@ -7,12 +7,13 @@ import SwiftUI
 
 internal struct SettingsSidebarView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Binding internal var selectedCategory: SettingsWorkspace.Category
 
     internal var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Settings")
-                .font(AppTypography.metadata.weight(.semibold))
+                .font(typography.font(for: .metadata, weight: .semibold))
                 .foregroundStyle(theme.textSecondary)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.top, AppSpacing.large + 2)
@@ -36,7 +37,7 @@ internal struct SettingsSidebarView: View {
             Divider()
 
             Text("ELQ v\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, AppSpacing.large)
@@ -54,6 +55,7 @@ internal struct SettingsSidebarView: View {
 
 private struct SettingsModalCategoryRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let category: SettingsWorkspace.Category
     let isSelected: Bool
     let action: () -> Void
@@ -69,7 +71,7 @@ private struct SettingsModalCategoryRow: View {
                     .frame(width: 18, alignment: .center)
 
                 Text(category.title)
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .foregroundStyle(titleColor)
                     .lineLimit(1)
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Translation Session content for the main window content slot.
 struct TranslationWorkspaceView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Bindable var workspace: TranslationSessionWorkspace
     var vocabularyViewModel: VocabularyViewModel
     var onOpenVocabulary: (String) -> Void
@@ -50,7 +51,7 @@ struct TranslationWorkspaceView: View {
 
             if let feedback = workspace.sessionRestoreFeedback {
                 Text(feedback)
-                    .font(AppTypography.metadata)
+                    .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppSpacing.large)

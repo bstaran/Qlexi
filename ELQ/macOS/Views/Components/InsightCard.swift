@@ -7,6 +7,7 @@ import SwiftUI
 
 struct InsightCard: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let icon: String
     let iconColor: Color
     let title: String
@@ -15,11 +16,11 @@ struct InsightCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
             Label(title, systemImage: icon)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .foregroundStyle(iconColor)
 
             Text(content)
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textPrimary)
                 .textSelection(.enabled)
         }

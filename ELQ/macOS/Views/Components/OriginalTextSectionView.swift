@@ -7,6 +7,7 @@ import SwiftUI
 
 struct OriginalTextSectionView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let originalText: String?
     let hasTranslation: Bool
     let savedWords: Set<String>
@@ -61,12 +62,12 @@ struct OriginalTextSectionView: View {
     private var headerRow: some View {
         HStack(spacing: 6) {
             Text("Original text")
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
 
             Button(action: onSpeakOriginal) {
                 Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
@@ -80,10 +81,10 @@ struct OriginalTextSectionView: View {
     private func feedbackRow(_ feedback: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "checkmark.circle.fill")
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.statusSuccess)
             Text(feedback)
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
         }
         .transition(AppMotion.opacityTransition)

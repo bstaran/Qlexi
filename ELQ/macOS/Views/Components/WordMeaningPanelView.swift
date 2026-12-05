@@ -9,6 +9,7 @@ import SwiftUI
 
 struct WordMeaningPanelView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     let word: String
     let selectedWordMeaning: WordMeaningInfo?
@@ -56,7 +57,7 @@ struct WordMeaningPanelView: View {
         HStack(alignment: .top) {
             FlowLayout(spacing: AppSpacing.xSmall + 2) {
                 Text(word)
-                    .font(AppTypography.sectionTitle)
+                    .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
@@ -71,7 +72,7 @@ struct WordMeaningPanelView: View {
                     label: {
                         Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
                               ? "stop.fill" : "speaker.wave.2")
-                            .font(AppTypography.control)
+                            .font(typography.control)
                             .frame(width: 28, height: 28)
                     }
                 )
@@ -82,7 +83,7 @@ struct WordMeaningPanelView: View {
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
                     Text("(\(base))")
-                        .font(AppTypography.supporting)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
                         .lineLimit(1)
                 }
@@ -110,7 +111,7 @@ struct WordMeaningPanelView: View {
         if isSavedWord {
             Button(action: onOpenVocab) {
                 Label("단어장", systemImage: "character.book.closed")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
@@ -119,7 +120,7 @@ struct WordMeaningPanelView: View {
         } else {
             Button(action: onSave) {
                 Label("저장", systemImage: "square.and.arrow.down")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .lineLimit(1)
             }
             .buttonStyle(.borderless)
@@ -134,7 +135,7 @@ struct WordMeaningPanelView: View {
 
     private var loadingIndicator: some View {
         ProgressView("조회 중…")
-            .font(AppTypography.supporting)
+            .font(typography.supporting)
             .controlSize(.small)
             .tint(theme.primaryColor)
             .foregroundStyle(theme.textSecondary)
@@ -157,12 +158,12 @@ struct WordMeaningPanelView: View {
     private func meaningSection(label: String, content: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .lineLimit(1)
 
             Text(content)
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -173,7 +174,7 @@ struct WordMeaningPanelView: View {
     private func formEntryView(_ entry: FormEntry) -> some View {
         HStack(spacing: 3) {
             Text(entry.label)
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.brandPrimary)
                 .padding(.horizontal, AppSpacing.xSmall)
                 .padding(.vertical, 1)
@@ -182,7 +183,7 @@ struct WordMeaningPanelView: View {
                 .lineLimit(1)
 
             Text(entry.value)
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .lineLimit(1)
         }

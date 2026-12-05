@@ -10,12 +10,13 @@ import SwiftUI
 // MARK: - Insights Pane View
 struct InsightsPaneView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let viewModel: ChatViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
             Label("인사이트", systemImage: "sparkles")
-                .font(AppTypography.sectionTitle)
+                .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
                 .padding(.horizontal, AppSpacing.xSmall)
 
@@ -52,7 +53,7 @@ struct InsightsPaneView: View {
                 }
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
                 ProgressView("인사이트 생성 중…")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .controlSize(.small)
                     .tint(theme.primaryColor)
                     .foregroundStyle(theme.textSecondary)
@@ -105,6 +106,7 @@ struct InsightsPaneView: View {
 // MARK: - Insight Action Button
 struct InsightActionButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let icon: String
     let title: String
     let description: String
@@ -114,23 +116,23 @@ struct InsightActionButton: View {
         Button(action: action) {
             HStack(spacing: AppSpacing.small + 2) {
                 Image(systemName: icon)
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.primaryColor)
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(AppTypography.control)
+                        .font(typography.control)
                         .foregroundStyle(theme.textPrimary)
                     Text(description)
-                        .font(AppTypography.metadata)
+                        .font(typography.metadata)
                         .foregroundStyle(theme.textSecondary)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(AppTypography.metadata)
+                    .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
             }
             .padding(.horizontal, AppSpacing.xSmall)

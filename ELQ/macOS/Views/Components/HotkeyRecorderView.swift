@@ -4,6 +4,7 @@ import SwiftUI
 /// 단축키 입력을 캡처하는 뷰
 struct HotkeyRecorderView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let hotkeyType: HotkeyType
     @ObservedObject var hotkeyService = HotkeyService.shared
     @State private var isRecording = false
@@ -36,7 +37,7 @@ struct HotkeyRecorderView: View {
             // 기본값으로 리셋 버튼
             Button(action: resetToDefault) {
                 Image(systemName: "arrow.counterclockwise")
-                    .font(AppTypography.metadata)
+                    .font(typography.metadata)
             }
             .buttonStyle(.borderless)
             .help("기본 단축키(\(hotkeyType.defaultHotkey.displayString))로 되돌리기")

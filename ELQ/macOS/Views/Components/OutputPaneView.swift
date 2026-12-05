@@ -10,6 +10,7 @@ import SwiftUI
 
 struct OutputPaneView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
     let viewModel: ChatViewModel
     let vocabularyViewModel: VocabularyViewModel
@@ -29,7 +30,7 @@ struct OutputPaneView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
             Text("번역")
-                .font(AppTypography.sectionTitle)
+                .font(typography.sectionTitle)
                 .foregroundStyle(theme.textPrimary)
 
             ScrollView {

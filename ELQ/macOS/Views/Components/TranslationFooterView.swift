@@ -9,6 +9,7 @@ import SwiftUI
 
 struct TranslationFooterView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
     let inputText: String
     let isLoading: Bool
@@ -25,7 +26,7 @@ struct TranslationFooterView: View {
                     action: { onCancel?() },
                     label: {
                         Label("중지", systemImage: "stop.circle.fill")
-                            .font(AppTypography.control)
+                            .font(typography.control)
                     }
                 )
                 .buttonStyle(.borderedProminent)
@@ -35,7 +36,7 @@ struct TranslationFooterView: View {
             } else {
                 Button(action: onTranslate) {
                     Label("번역", systemImage: "sparkles")
-                        .font(AppTypography.control)
+                        .font(typography.control)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)

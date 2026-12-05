@@ -7,6 +7,7 @@ internal struct MainSidebarView: View {
     internal var onShowSettings: (() -> Void)?
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     @State private var isSettingsHovered = false
 
@@ -16,7 +17,7 @@ internal struct MainSidebarView: View {
                 Section("ELQ") {
                     ForEach(MainNavigation.primaryItems) { item in
                         Label(item.title, systemImage: item.systemImage)
-                            .font(AppTypography.control)
+                            .font(typography.control)
                             .tag(item.tab)
                     }
                 }
@@ -66,7 +67,7 @@ internal struct MainSidebarView: View {
             }
         } label: {
             Label(settings.title, systemImage: settings.systemImage)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(minHeight: 28)
                 .padding(.horizontal, 10)

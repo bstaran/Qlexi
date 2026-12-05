@@ -28,6 +28,7 @@ internal enum TranslationResultPhase: Equatable {
 
 struct TranslationResultSectionView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let isStreaming: Bool
     let streamingText: String
     let lastTranslationText: String?
@@ -53,7 +54,7 @@ struct TranslationResultSectionView: View {
         case .result:
             if let lastTranslationText {
                 Text(lastTranslationText)
-                    .font(AppTypography.body)
+                    .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
@@ -65,7 +66,7 @@ struct TranslationResultSectionView: View {
         case .error:
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.statusError)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(AppMotion.opacityTransition)
@@ -85,7 +86,7 @@ struct TranslationResultSectionView: View {
     private var streamingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(streamingText)
-                .font(AppTypography.body)
+                .font(typography.body)
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
@@ -97,7 +98,7 @@ struct TranslationResultSectionView: View {
 
                 Button(action: onCancel) {
                     Label("Stop", systemImage: "stop.circle")
-                        .font(AppTypography.control)
+                        .font(typography.control)
                 }
                 .buttonStyle(.borderless)
                 .help("Stop translating")
@@ -110,7 +111,7 @@ struct TranslationResultSectionView: View {
 
     private var loadingSection: some View {
         ProgressView("Translating…")
-            .font(AppTypography.supporting)
+            .font(typography.supporting)
             .tint(theme.primaryColor)
             .foregroundStyle(theme.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)

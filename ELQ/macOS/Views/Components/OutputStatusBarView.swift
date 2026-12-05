@@ -7,6 +7,7 @@ import SwiftUI
 
 struct OutputStatusBarView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let aiProviderDisplayName: String
     let hasTranslation: Bool
     let isPlayingTranslation: Bool
@@ -17,7 +18,7 @@ struct OutputStatusBarView: View {
         HStack(spacing: AppSpacing.small) {
             if hasTranslation {
                 Text("\(aiProviderDisplayName)로 번역됨")
-                    .font(AppTypography.metadata)
+                    .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
             }
 
@@ -35,7 +36,7 @@ struct OutputStatusBarView: View {
         HStack(spacing: AppSpacing.small) {
             Button(action: onCopy) {
                 Image(systemName: "doc.on.doc")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
@@ -44,7 +45,7 @@ struct OutputStatusBarView: View {
 
             Button(action: onSpeakTranslation) {
                 Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)

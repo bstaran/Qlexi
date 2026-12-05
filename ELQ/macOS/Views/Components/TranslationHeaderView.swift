@@ -103,6 +103,7 @@ struct TranslationHeaderView: View {
 // MARK: - Language Menu Button
 struct LanguageMenuButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let options: [LanguageOption]
     @Binding var selection: String
     let isPrimary: Bool
@@ -125,11 +126,11 @@ struct LanguageMenuButton: View {
         } label: {
             HStack(spacing: AppSpacing.xSmall) {
                 Text(currentLabel)
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .tracking(0.5)
                     .foregroundColor(isPrimary ? theme.primaryColor : theme.textSecondary)
                 Image(systemName: "chevron.down")
-                    .font(.caption)
+                    .font(typography.metadata)
                     .foregroundColor(isPrimary ? theme.primaryColor : theme.textTertiary)
                     .accessibilityHidden(true)
             }

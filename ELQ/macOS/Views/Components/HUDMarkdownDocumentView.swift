@@ -4,6 +4,7 @@ import SwiftUI
 
 internal struct HUDMarkdownDocumentView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     private let document: HUDMarkdownDocument
 
@@ -35,7 +36,7 @@ private extension HUDMarkdownDocumentView {
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .paragraph:
-            textView(block.text, font: AppTypography.body)
+            textView(block.text, font: typography.body)
         case let .unorderedListItem(depth):
             listItemView(marker: "•", depth: depth, text: block.text)
         case let .orderedListItem(depth, ordinal):
@@ -45,7 +46,7 @@ private extension HUDMarkdownDocumentView {
                 RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                     .fill(theme.brandPrimary)
                     .frame(width: AppSpacing.xSmall)
-                textView(block.text, font: AppTypography.supporting)
+                textView(block.text, font: typography.supporting)
             }
             .padding(.leading, AppSpacing.xSmall)
         case let .codeBlock(language):
@@ -67,10 +68,10 @@ private extension HUDMarkdownDocumentView {
     func listItemView(marker: String, depth: Int, text: AttributedString) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
             Text(marker)
-                .font(AppTypography.supporting.weight(.semibold))
+                .font(typography.font(for: .supporting, weight: .semibold))
                 .foregroundStyle(theme.textSecondary)
                 .frame(minWidth: AppSpacing.medium, alignment: .trailing)
-            textView(text, font: AppTypography.body)
+            textView(text, font: typography.body)
         }
         .padding(.leading, CGFloat(depth) * AppSpacing.large)
     }
@@ -79,11 +80,11 @@ private extension HUDMarkdownDocumentView {
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
             if let language, !language.isEmpty {
                 Text(language.uppercased())
-                    .font(AppTypography.metadata.weight(.medium))
+                    .font(typography.font(for: .metadata, weight: .medium))
                     .foregroundStyle(theme.textSecondary)
             }
             Text(text)
-                .font(.system(.callout, design: .monospaced))
+                .font(typography.code)
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -97,11 +98,11 @@ private extension HUDMarkdownDocumentView {
     func headingFont(for level: Int) -> Font {
         switch level {
         case 1:
-            return AppTypography.workspaceTitle
+            return typography.workspaceTitle
         case 2:
-            return AppTypography.sectionTitle
+            return typography.sectionTitle
         default:
-            return AppTypography.supporting.weight(.semibold)
+            return typography.font(for: .supporting, weight: .semibold)
         }
     }
 }

@@ -10,6 +10,7 @@ import SwiftUI
 internal struct AddCustomProviderSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     @Binding private var selectedProviderRaw: String
 
@@ -125,11 +126,11 @@ internal struct AddCustomProviderSheet: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Add Custom Provider")
-                    .font(AppTypography.workspaceTitle)
+                    .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)
 
                 Text("Connect an OpenAI-compatible API endpoint")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(nil)

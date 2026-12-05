@@ -146,6 +146,7 @@ internal struct SettingsSaveVerifyButton: View {
 
 internal struct SettingsSaveVerifyRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     internal let isBusy: Bool
     internal let accessibilityLabel: String
@@ -154,7 +155,7 @@ internal struct SettingsSaveVerifyRow: View {
     internal var body: some View {
         HStack(alignment: .center, spacing: AppSpacing.medium) {
             Text("Saves credentials and verifies connection")
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)

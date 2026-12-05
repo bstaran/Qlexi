@@ -3,6 +3,7 @@ import SwiftUI
 /// 캡처 직전 또는 빈 OCR 재시도용 인식 언어 / 번역 타겟 미니 패널 뷰.
 struct OCRLanguagePickerView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     @State private var recognitionPreset: OCRRecognitionPreset
     @State private var targetLanguage: String
@@ -28,12 +29,12 @@ struct OCRLanguagePickerView: View {
         VStack(alignment: .leading, spacing: AppSpacing.large) {
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
                 Text(mode.title)
-                    .font(AppTypography.sectionTitle)
+                    .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
 
                 if let subtitle = mode.subtitle {
                     Text(subtitle)
-                        .font(AppTypography.supporting)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -72,7 +73,7 @@ struct OCRLanguagePickerView: View {
                 .keyboardShortcut(.cancelAction)
                 .buttonStyle(.bordered)
                 .controlSize(.large)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .accessibilityLabel("Cancel")
 
                 Button(mode.continueTitle) {
@@ -87,7 +88,7 @@ struct OCRLanguagePickerView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(theme.brandPrimary)
                 .controlSize(.large)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .accessibilityLabel(mode.continueTitle)
             }
         }
@@ -110,7 +111,7 @@ struct OCRLanguagePickerView: View {
     ) -> some View {
         HStack(alignment: .center, spacing: AppSpacing.medium) {
             Text(title)
-                .font(AppTypography.control.weight(.medium))
+                .font(typography.font(for: .control, weight: .medium))
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

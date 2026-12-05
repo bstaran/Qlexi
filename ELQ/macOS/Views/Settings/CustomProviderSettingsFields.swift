@@ -20,6 +20,8 @@ internal struct CustomProviderSettingsFields: View {
     internal let onProviderDeletionStarted: (UUID) -> Void
     internal let onProviderDeleted: (UUID) -> Void
 
+    @Environment(\.typography) private var typography
+
     @State private var name = ""
     @State private var apiKey = ""
     @State private var modelName = ""
@@ -67,7 +69,7 @@ internal struct CustomProviderSettingsFields: View {
             description: "Name shown in the provider picker"
         ) {
             TextField("My Provider", text: $name)
-                .font(AppTypography.body)
+                .font(typography.body)
                 .elqSettingsInputField()
         }
     }

@@ -23,6 +23,7 @@ internal enum DirectTranslationPhase: Equatable {
 /// 직접 번역 HUD 뷰
 struct DirectTranslationView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPinned = false
 
@@ -122,7 +123,7 @@ struct DirectTranslationView: View {
     ) -> some View {
         HStack(alignment: .center, spacing: AppSpacing.small) {
             Text(title)
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
 
             Spacer(minLength: 0)
@@ -140,7 +141,7 @@ struct DirectTranslationView: View {
                     .controlSize(.small)
                     .tint(theme.primaryColor)
                 Text("번역 중...")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,7 +149,7 @@ struct DirectTranslationView: View {
         case .error:
             if let error = viewModel.errorMessage {
                 Text(error)
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.statusError)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -165,7 +166,7 @@ struct DirectTranslationView: View {
                 }
 
                 HUDMarkdownDocumentView(markdown: displayText)
-                    .font(AppTypography.body)
+                    .font(typography.body)
                     .transition(AppMotion.opacityTransition)
             }
         case .empty:
@@ -208,12 +209,12 @@ struct DirectTranslationView: View {
     private var headerRow: some View {
         HStack(spacing: 6) {
             Text("Original text")
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
 
             Button(action: speakOriginal) {
                 Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
-                    .font(AppTypography.control)
+                    .font(typography.control)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
@@ -366,12 +367,13 @@ private struct HUDIconButton: View {
     var isActive: Bool = false
     var action: () -> Void = {}
 
+    @Environment(\.typography) private var typography
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(AppTypography.control)
+                .font(typography.control)
                 .foregroundStyle(isHovered || isActive ? theme.textPrimary : theme.textSecondary)
                 .frame(
                     width: DirectTranslationLayout.actionSize,

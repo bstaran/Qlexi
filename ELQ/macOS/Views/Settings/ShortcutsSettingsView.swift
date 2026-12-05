@@ -12,6 +12,7 @@ import SwiftUI
 
 internal struct ShortcutsSettingsView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @State private var recordingType: HotkeyType?
     @State private var resetID = UUID()
 
@@ -59,7 +60,7 @@ internal struct ShortcutsSettingsView: View {
                     Image(systemName: "info.circle")
                 }
                 .labelStyle(.titleAndIcon)
-                .font(AppTypography.metadata)
+                .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
                 .padding(.top, AppSpacing.xSmall)
             }
@@ -101,6 +102,7 @@ private struct StitchShortcutRow: View {
 
 private struct ShortcutRecorderView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let hotkeyType: HotkeyType
     @Binding var isActive: Bool
     @State private var displayText: String = ""
@@ -120,11 +122,11 @@ private struct ShortcutRecorderView: View {
                 HStack(spacing: AppSpacing.xSmall) {
                     if isActive {
                         Text("Press shortcut…")
-                            .font(AppTypography.metadata.weight(.medium))
+                            .font(typography.font(for: .metadata, weight: .medium))
                             .foregroundStyle(theme.brandPrimary)
                     } else if displayText.isEmpty {
                         Text("Record Shortcut")
-                            .font(AppTypography.metadata.weight(.medium))
+                            .font(typography.font(for: .metadata, weight: .medium))
                             .foregroundStyle(theme.textSecondary)
                     } else {
                         ForEach(
@@ -132,7 +134,7 @@ private struct ShortcutRecorderView: View {
                             id: \.offset
                         ) { _, key in
                             Text(key)
-                                .font(AppTypography.control.monospacedDigit())
+                                .font(typography.control.monospacedDigit())
                                 .foregroundStyle(theme.textPrimary)
                         }
                     }

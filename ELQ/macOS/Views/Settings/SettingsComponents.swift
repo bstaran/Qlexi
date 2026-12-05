@@ -113,11 +113,12 @@ internal struct SettingsRowLabel: View {
     internal let title: String
     internal let description: String
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     internal var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
             Text(SettingsTextWrapping.format(title))
-                .font(AppTypography.control.weight(.medium))
+                .font(typography.font(for: .control, weight: .medium))
                 .foregroundStyle(theme.textPrimary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
@@ -125,7 +126,7 @@ internal struct SettingsRowLabel: View {
 
             if description.isEmpty == false {
                 Text(SettingsTextWrapping.format(description))
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
                     .lineSpacing(2)
                     .multilineTextAlignment(.leading)
@@ -225,6 +226,7 @@ private struct ELQSettingsRowSurfaceModifier: ViewModifier {
 
 private struct ELQSettingsInputFieldModifier: ViewModifier {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @FocusState private var isFocused: Bool
     let width: CGFloat
 
@@ -267,6 +269,8 @@ internal struct SettingsTextField: View {
     internal let isMonospaced: Bool
     internal let width: CGFloat
 
+    @Environment(\.typography) private var typography
+
     internal init(
         _ placeholder: String,
         text: Binding<String>,
@@ -281,7 +285,7 @@ internal struct SettingsTextField: View {
 
     internal var body: some View {
         TextField("", text: $text, prompt: Text(placeholder))
-            .font(isMonospaced ? AppTypography.body.monospaced() : AppTypography.body)
+            .font(isMonospaced ? typography.body.monospaced() : typography.body)
             .elqSettingsInputField(width: width)
     }
 }
@@ -296,6 +300,7 @@ internal struct SettingsSecretField: View {
     internal let visibilityHint: String?
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @FocusState private var isFocused: Bool
     @State private var isToggleHovered = false
 
@@ -325,7 +330,7 @@ internal struct SettingsSecretField: View {
             .labelsHidden()
             .textFieldStyle(.plain)
             .multilineTextAlignment(.leading)
-            .font(AppTypography.body.monospaced())
+            .font(typography.body.monospaced())
             .foregroundStyle(theme.textPrimary)
             .focused($isFocused)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -334,7 +339,7 @@ internal struct SettingsSecretField: View {
                 isRevealed.toggle()
             } label: {
                 Image(systemName: isRevealed ? "eye.slash" : "eye")
-                    .font(AppTypography.supporting)
+                    .font(typography.supporting)
                     .frame(width: 22, height: 22)
                     .background(
                         isToggleHovered ? theme.hoverOverlay : .clear,
@@ -381,6 +386,8 @@ internal struct SettingsCalloutBanner: View {
     internal let dismissAccessibilityLabel: String?
     internal let onDismiss: (() -> Void)?
 
+    @Environment(\.typography) private var typography
+
     internal init(
         message: String,
         systemImage: String = "exclamationmark.triangle.fill",
@@ -418,7 +425,7 @@ internal struct SettingsCalloutBanner: View {
                 .help("Dismiss")
             }
         }
-        .font(AppTypography.supporting)
+        .font(typography.supporting)
         .foregroundStyle(tint)
         .padding(.horizontal, AppSpacing.medium)
         .padding(.vertical, AppSpacing.small + 2)
@@ -438,10 +445,11 @@ internal struct SettingsCalloutBanner: View {
 internal struct KeyTag: View {
     internal let key: String
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
 
     internal var body: some View {
         Text(key)
-            .font(AppTypography.metadata.monospaced().weight(.semibold))
+            .font(typography.font(for: .metadata, weight: .semibold).monospaced())
             .foregroundStyle(theme.textPrimary)
             .frame(minWidth: 22, minHeight: 22)
             .padding(.horizontal, 6)

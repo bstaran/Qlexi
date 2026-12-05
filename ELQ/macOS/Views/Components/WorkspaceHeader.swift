@@ -2,6 +2,7 @@ import SwiftUI
 
 internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     private let height: CGFloat
     private let leading: Leading
     private let trailing: Trailing
@@ -22,7 +23,7 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
             Spacer(minLength: AppSpacing.medium)
             trailing
         }
-        .font(AppTypography.control)
+        .font(typography.control)
         .padding(.leading, AppSpacing.large)
         .padding(.trailing, AppSpacing.large)
         .frame(height: height)

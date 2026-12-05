@@ -11,6 +11,7 @@ import SwiftUI
 
 internal struct APISettingsView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     @AppStorage("apiProvider") private var apiProviderRaw = AIProvider.claude.rawValue
@@ -267,7 +268,7 @@ internal struct APISettingsView: View {
                 ) {
                     HStack(spacing: AppSpacing.small) {
                         Text("Soon")
-                            .font(AppTypography.metadata.weight(.medium))
+                            .font(typography.font(for: .metadata, weight: .medium))
                             .foregroundStyle(theme.textSecondary)
                             .padding(.horizontal, AppSpacing.small)
                             .padding(.vertical, 2)
@@ -342,7 +343,7 @@ internal struct APISettingsView: View {
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
                 HStack(spacing: AppSpacing.small) {
                     Text(currentSelection.displayName())
-                        .font(AppTypography.sectionTitle)
+                        .font(typography.sectionTitle)
                         .foregroundStyle(theme.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -353,7 +354,7 @@ internal struct APISettingsView: View {
                     Spacer(minLength: AppSpacing.small)
 
                     Text(editingPurpose.displayName)
-                        .font(AppTypography.metadata.weight(.medium))
+                        .font(typography.font(for: .metadata, weight: .medium))
                         .foregroundStyle(theme.textSecondary)
                         .padding(.horizontal, AppSpacing.small)
                         .padding(.vertical, 3)
@@ -365,7 +366,7 @@ internal struct APISettingsView: View {
                    connectionState != .idle,
                    connectionMessage.isEmpty == false {
                     Text(SettingsTextWrapping.format(connectionMessage))
-                        .font(AppTypography.supporting)
+                        .font(typography.supporting)
                         .foregroundStyle(connectionMessageColor)
                         .lineSpacing(2)
                         .multilineTextAlignment(.leading)
@@ -373,7 +374,7 @@ internal struct APISettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(SettingsTextWrapping.format(providerDescription))
-                        .font(AppTypography.supporting)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
                         .lineSpacing(2)
                         .multilineTextAlignment(.leading)
@@ -400,7 +401,7 @@ internal struct APISettingsView: View {
             }
 
             Text(statusTitle)
-                .font(AppTypography.metadata.weight(.semibold))
+                .font(typography.font(for: .metadata, weight: .semibold))
         }
         .foregroundStyle(statusColor)
         .padding(.horizontal, AppSpacing.small)

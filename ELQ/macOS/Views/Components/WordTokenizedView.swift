@@ -9,6 +9,7 @@ struct WordTokenizedView: View {
     // MARK: - Properties
 
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     let text: String
     let savedWords: Set<String>
     let selectedWord: String?
@@ -28,7 +29,7 @@ struct WordTokenizedView: View {
                 FlowLayout(spacing: 0) {
                     if line.isEmpty {
                         Text(" ")
-                            .font(AppTypography.supporting)
+                            .font(typography.supporting)
                             .accessibilityHidden(true)
                     } else {
                         ForEach(Array(tokens(in: line).enumerated()), id: \.offset) { tokenIndex, token in
@@ -48,7 +49,7 @@ struct WordTokenizedView: View {
 
         if word.isEmpty || cleanWord.isEmpty {
             Text(word.isEmpty ? " " : word)
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .accessibilityHidden(word.isEmpty)
         } else {
@@ -65,7 +66,7 @@ struct WordTokenizedView: View {
             onWordTap(cleanWord)
         } label: {
             Text(word)
-                .font(AppTypography.supporting)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .underline(isSaved, color: theme.primaryColor.opacity(0.6))
                 .padding(.vertical, 1)
