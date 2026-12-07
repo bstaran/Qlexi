@@ -183,6 +183,23 @@ final class DirectTranslationViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
     }
 
+    func testTranslateSingleUppercaseEnglishWordResolvesEnglishToKoreanEvenWhenPrimaryIsEnglish() async {
+        UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
+        UserDefaults.standard.set("en", forKey: StorageKeys.directPrimaryLanguage)
+        UserDefaults.standard.set("ko", forKey: StorageKeys.directSecondaryLanguage)
+        await mockService.setTranslateResult("사과")
+
+        viewModel.translate(text: "APPLE")
+        await waitForTranslationToComplete(viewModel)
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "en")
+        XCTAssertEqual(target, "ko")
+        XCTAssertEqual(viewModel.lastResolvedSourceLanguage, "en")
+        XCTAssertEqual(viewModel.lastResolvedTargetLanguage, "ko")
+    }
+
     // MARK: - Word Meaning Lookup & Save (HUD)
 
     func testSelectWordLooksUpMeaning() async throws {
