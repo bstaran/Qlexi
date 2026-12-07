@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shared flat canvas for main-window workspaces (translate / history / vocabulary / settings).
+/// Shared framed canvas for main-window workspaces nested inside the unified sidebar + top bar chrome.
 internal struct ContentStage<Content: View>: View {
     @Environment(\.theme) private var theme
     @ViewBuilder private let content: () -> Content
@@ -9,10 +9,28 @@ internal struct ContentStage<Content: View>: View {
         self.content = content
     }
 
+    private var stageShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: GlassRadius.medium,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: 0,
+            style: .continuous
+        )
+    }
+
     internal var body: some View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.stageBackground)
+            .clipShape(stageShape)
+            .overlay {
+                stageShape
+                    .stroke(theme.borderColor, lineWidth: 1)
+                    .padding(.trailing, -1)
+                    .padding(.bottom, -1)
+            }
+            .clipped()
     }
 }
 

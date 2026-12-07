@@ -13,23 +13,34 @@ struct TranslationWorkspaceView: View {
     @AppStorage("targetLanguage") private var targetLanguage = "en"
 
     var body: some View {
-        HStack(spacing: 0) {
-            translationCanvas
-                .frame(
-                    minWidth: MainPopoverView.Layout.translationWorkspaceMinWidth,
-                    maxWidth: .infinity
-                )
+        VStack(spacing: 0) {
+            TranslationHeaderView(
+                sourceLanguage: $sourceLanguage,
+                targetLanguage: $targetLanguage,
+                isInsightsPresented: $workspace.isInsightsPresented,
+                headerHeight: MainPopoverView.Layout.workspaceHeaderHeight
+            )
 
-            if workspace.isInsightsPresented {
-                Divider()
-                    .frame(width: MainPopoverView.Layout.splitDividerWidth)
+            ContentStage {
+                HStack(spacing: 0) {
+                    translationCanvas
+                        .frame(
+                            minWidth: MainPopoverView.Layout.translationWorkspaceMinWidth,
+                            maxWidth: .infinity
+                        )
 
-                InsightsPaneView(viewModel: workspace.viewModel)
-                    .frame(
-                        minWidth: MainPopoverView.Layout.insightsPaneMinWidth,
-                        idealWidth: MainPopoverView.Layout.insightsPaneIdealWidth,
-                        maxWidth: MainPopoverView.Layout.insightsPaneMaxWidth
-                    )
+                    if workspace.isInsightsPresented {
+                        Divider()
+                            .frame(width: MainPopoverView.Layout.splitDividerWidth)
+
+                        InsightsPaneView(viewModel: workspace.viewModel)
+                            .frame(
+                                minWidth: MainPopoverView.Layout.insightsPaneMinWidth,
+                                idealWidth: MainPopoverView.Layout.insightsPaneIdealWidth,
+                                maxWidth: MainPopoverView.Layout.insightsPaneMaxWidth
+                            )
+                    }
+                }
             }
         }
         .onAppear {
@@ -42,13 +53,6 @@ struct TranslationWorkspaceView: View {
 
     private var translationCanvas: some View {
         VStack(spacing: 0) {
-            TranslationHeaderView(
-                sourceLanguage: $sourceLanguage,
-                targetLanguage: $targetLanguage,
-                isInsightsPresented: $workspace.isInsightsPresented,
-                headerHeight: MainPopoverView.Layout.workspaceHeaderHeight
-            )
-
             if let feedback = workspace.sessionRestoreFeedback {
                 Text(feedback)
                     .font(typography.metadata)

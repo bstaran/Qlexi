@@ -60,11 +60,13 @@ struct VocabularyPanelView: View {
         VStack(spacing: 0) {
             vocabularyHeader
 
-            wordList
-                .safeAreaInset(edge: .top, spacing: 0) { recoverableErrorBanner }
-                .overlay {
-                    panelStateOverlay
-                }
+            ContentStage {
+                wordList
+                    .safeAreaInset(edge: .top, spacing: 0) { recoverableErrorBanner }
+                    .overlay {
+                        panelStateOverlay
+                    }
+            }
         }
         .alert(
             language.text(ko: "단어장 비우기", en: "Clear Vocabulary"),

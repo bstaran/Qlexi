@@ -19,7 +19,7 @@ struct IconNavigationBar: View {
                     iconButton(for: tab)
                 }
             }
-            .padding(.top, AppSpacing.large)
+            .padding(.top, MainPopoverView.Layout.workspaceHeaderHeight + AppSpacing.small)
 
             Spacer()
 
@@ -33,10 +33,6 @@ struct IconNavigationBar: View {
                 .padding(.bottom, AppSpacing.medium)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
-        .background(
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-                .ignoresSafeArea()
-        )
     }
 
     // MARK: - Icon Button

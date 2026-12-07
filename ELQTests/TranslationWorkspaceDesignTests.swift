@@ -84,7 +84,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         )
     }
 
-    func testWorkspaceHeadersUseSystemSafeAreaWithoutManualTrafficLightInsets() throws {
+    func testWorkspaceHeadersUseEnvironmentClearanceWithoutManualTrafficLightMath() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let content = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView+Content.swift")
         let header = try sourceContents(
@@ -102,17 +102,23 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(combined.contains("trafficLightEndX"))
         XCTAssertFalse(combined.contains("trafficLightMidY"))
         XCTAssertFalse(header.contains("leadingInset"))
-        XCTAssertTrue(normalizedHeader.contains(".padding(.leading,AppSpacing.large)"))
+        XCTAssertTrue(
+            normalizedHeader.contains(".padding(.leading,AppSpacing.large+leadingClearance)")
+        )
     }
 
-    func testMainContentUsesSystemTitlebarSafeArea() throws {
+    func testMainShellExtendsUnifiedChromeIntoTitlebar() throws {
         let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
+        let appDelegate = try sourceContents(at: "ELQ/AppDelegate.swift")
         let normalizedMain = main.filter { !$0.isWhitespace }
 
         XCTAssertFalse(main.contains("workspaceTopInset"))
         XCTAssertFalse(normalizedMain.contains("Color.clear"))
-        XCTAssertFalse(normalizedMain.contains("ignoresSafeArea"))
-        XCTAssertFalse(normalizedMain.contains("edgesIgnoringSafeArea"))
+        XCTAssertFalse(main.contains("windowBorder"))
+        XCTAssertTrue(normalizedMain.contains(".ignoresSafeArea(.container,edges:.top)"))
+        XCTAssertTrue(appDelegate.contains("window.titlebarSeparatorStyle = .none"))
+        XCTAssertTrue(appDelegate.contains("hostingController.safeAreaRegions = []"))
+        XCTAssertFalse(appDelegate.contains("NSToolbar("))
     }
 
     func testAppTypographyDefinesSemanticRoles() throws {

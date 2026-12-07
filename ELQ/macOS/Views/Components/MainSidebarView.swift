@@ -28,14 +28,8 @@ internal struct MainSidebarView: View {
             .tint(theme.brandPrimary)
             .padding(.top, topContentPadding)
 
-            Divider()
-
             settingsFooter
         }
-        .background(
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-                .ignoresSafeArea()
-        )
     }
 
     // MARK: - Selection

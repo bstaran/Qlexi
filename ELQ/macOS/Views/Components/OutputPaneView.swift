@@ -68,8 +68,6 @@ struct OutputPaneView: View {
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            Divider()
-
             OutputStatusBarView(
                 aiProviderDisplayName: aiProviderDisplayName,
                 hasTranslation: viewModel.lastTranslationText != nil,

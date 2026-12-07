@@ -115,23 +115,29 @@ final class MacNativeDesignTests: XCTestCase {
 
     // MARK: - Material Hierarchy
 
-    func testSidebarUsesSystemSidebarMaterial() throws {
+    func testUnifiedShellChromeUsesSingleSystemSidebarMaterial() throws {
+        let main = try sourceContents(at: "ELQ/macOS/Views/MainPopoverView.swift")
         let sidebar = try sourceContents(at: "ELQ/macOS/Views/Components/MainSidebarView.swift")
         let iconRail = try sourceContents(at: "ELQ/macOS/Views/Components/IconNavigationBar.swift")
 
-        XCTAssertTrue(sidebar.contains("material: .sidebar"))
-        XCTAssertTrue(iconRail.contains("material: .sidebar"))
+        XCTAssertTrue(main.contains("material: .sidebar"))
+        XCTAssertFalse(
+            sidebar.contains("VisualEffectView"),
+            "Sidebar should inherit the unified shell chrome without double-blurring"
+        )
+        XCTAssertFalse(
+            iconRail.contains("VisualEffectView"),
+            "Icon rail should inherit the unified shell chrome without double-blurring"
+        )
     }
 
-    func testWorkspaceHeaderUsesSolidStageBackgroundNotSidebarGlass() throws {
+    func testWorkspaceHeaderSharesUnifiedShellChrome() throws {
         let header = try sourceContents(at: "ELQ/macOS/Views/Components/WorkspaceHeader.swift")
 
         XCTAssertFalse(header.contains("material: .sidebar"))
         XCTAssertFalse(header.contains("VisualEffectView"))
-        XCTAssertTrue(
-            header.contains("theme.stageBackground"),
-            "Workspace header should share ContentStage solid fill"
-        )
+        XCTAssertFalse(header.contains("theme.stageBackground"))
+        XCTAssertFalse(header.contains("Divider()"))
     }
 
     func testTranslationCanvasUsesSolidOrContentBackgroundNotSidebar() throws {
@@ -149,8 +155,8 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertFalse(translation.contains("material: .sidebar"))
         XCTAssertFalse(translation.contains("material: .headerView"))
-        XCTAssertTrue(main.contains("theme.windowBackground"))
-        XCTAssertTrue(content.contains("ContentStage"))
+        XCTAssertTrue(main.contains("material: .sidebar"))
+        XCTAssertTrue(workspace.contains("ContentStage"))
         XCTAssertTrue(stage.contains("theme.stageBackground"))
         XCTAssertFalse(
             content.contains(".background(theme.windowBackground)"),

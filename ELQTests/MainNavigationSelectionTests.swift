@@ -53,7 +53,7 @@ final class MainNavigationSelectionTests: XCTestCase {
         XCTAssertTrue(sidebar.contains("MainNavigation.settingsItem"))
         XCTAssertTrue(sidebar.contains("settingsFooter"))
         XCTAssertTrue(sidebar.contains("selectedTab = settings.tab"))
-        XCTAssertTrue(sidebar.contains("Divider()"))
+        XCTAssertFalse(sidebar.contains("Divider()"))
         XCTAssertFalse(sidebar.contains(".tag(settings.tab)"))
     }
 

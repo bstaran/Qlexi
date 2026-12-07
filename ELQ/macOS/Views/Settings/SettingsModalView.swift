@@ -51,6 +51,7 @@ internal struct SettingsModalView: View {
             .transition(modalTransition)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(.container, edges: .top)
     }
 
     // MARK: - Backdrop
@@ -79,8 +80,6 @@ internal struct SettingsModalView: View {
         return HStack(spacing: 0) {
             SettingsSidebarView(selectedCategory: $selectedCategory)
                 .frame(width: SettingsModalLayout.sidebarWidth)
-
-            Divider()
 
             SettingsWorkspace(
                 selectedCategory: $selectedCategory,

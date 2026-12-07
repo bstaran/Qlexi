@@ -66,6 +66,16 @@ final class SettingsModalTests: XCTestCase {
         XCTAssertTrue(appDelegate.contains("window.isMovable = !mainWindowCoordinator.isSettingsPresented"))
     }
 
+    func testSettingsModalScrimCoversTitlebarAndSeparatesPanesBySurfaceTone() throws {
+        let modal = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsModalView.swift")
+        let sidebar = try sourceContents(at: "ELQ/macOS/Views/Settings/SettingsSidebarView.swift")
+
+        XCTAssertTrue(modal.contains(".ignoresSafeArea(.container, edges: .top)"))
+        XCTAssertFalse(modal.contains("Divider()"))
+        XCTAssertTrue(sidebar.contains(".background(theme.outerBackground)"))
+        XCTAssertFalse(sidebar.contains("Divider()"))
+    }
+
     // MARK: - Helpers
 
     private var projectRootURL: URL {

@@ -226,12 +226,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.backgroundColor = .windowBackgroundColor
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.titlebarSeparatorStyle = .automatic
+        window.titlebarSeparatorStyle = .none
 
         // 타이틀바를 콘텐츠 영역에 통합
         window.styleMask.insert(.fullSizeContentView)
 
-        window.contentViewController = NSHostingController(
+        let hostingController = NSHostingController(
             rootView: MainPopoverView(
                 coordinator: mainWindowCoordinator,
                 vocabularyViewModel: sharedVocabularyViewModel,
@@ -241,6 +241,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
             .withTheme()
         )
+        hostingController.safeAreaRegions = []
+        window.contentViewController = hostingController
         window.isMovable = !mainWindowCoordinator.isSettingsPresented
         window.isMovableByWindowBackground = false
 

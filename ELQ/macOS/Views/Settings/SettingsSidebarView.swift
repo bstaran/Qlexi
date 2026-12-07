@@ -35,8 +35,6 @@ internal struct SettingsSidebarView: View {
 
             Spacer(minLength: 0)
 
-            Divider()
-
             Text("Qlexi v\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
                 .font(typography.metadata)
                 .foregroundStyle(theme.textSecondary)
@@ -47,7 +45,7 @@ internal struct SettingsSidebarView: View {
                 .accessibilityValue("\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(theme.windowBackground)
+        .background(theme.outerBackground)
     }
 }
 

@@ -24,7 +24,7 @@ struct MainPopoverView: View {
 
     enum Layout {
         static let sidebarWidth = SidebarPresentation.expanded.width
-        static let workspaceHeaderHeight: CGFloat = 48
+        static let workspaceHeaderHeight: CGFloat = 44
         static let inputPaneMinWidth: CGFloat = 220
         static let outputPaneMinWidth: CGFloat = 240
         static let translationWorkspaceMinWidth: CGFloat = 480
@@ -35,7 +35,8 @@ struct MainPopoverView: View {
         static let insightsPaneMaxWidth: CGFloat = 360
         static let sidebarToggleButtonSize: CGFloat = 32
         static let sidebarToggleTrafficLightSpacing = AppSpacing.large
-        static let sidebarContentTopPadding = AppSpacing.large
+        static let sidebarContentTopPadding: CGFloat = workspaceHeaderHeight
+        static let collapsedHeaderLeadingClearance: CGFloat = 68
         static let windowMinWidth: CGFloat = 970
         static let windowMinHeight: CGFloat = 620
     }
@@ -70,6 +71,12 @@ struct MainPopoverView: View {
                     mainContentArea
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .environment(
+                    \.workspaceHeaderLeadingClearance,
+                    coordinator.sidebarPresentation == .iconOnly
+                        ? Layout.collapsedHeaderLeadingClearance
+                        : 0
+                )
             }
             .allowsHitTesting(!coordinator.isSettingsPresented)
             .accessibilityHidden(coordinator.isSettingsPresented)
@@ -86,11 +93,14 @@ struct MainPopoverView: View {
             AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
             value: coordinator.isSettingsPresented
         )
+        .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: Layout.windowMinWidth, minHeight: Layout.windowMinHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .background(theme.windowBackground)
-        .overlay(windowBorder)
+        .background(
+            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+                .ignoresSafeArea()
+        )
         .onExitCommand {
             if coordinator.isSettingsPresented {
                 coordinator.exitSettings()

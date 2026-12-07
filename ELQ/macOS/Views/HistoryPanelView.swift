@@ -61,11 +61,13 @@ struct HistoryPanelView: View {
         VStack(spacing: 0) {
             historyHeader
 
-            sessionList
-                .safeAreaInset(edge: .top, spacing: 0) { recoverableErrorBanner }
-                .overlay {
-                    panelStateOverlay
-                }
+            ContentStage {
+                sessionList
+                    .safeAreaInset(edge: .top, spacing: 0) { recoverableErrorBanner }
+                    .overlay {
+                        panelStateOverlay
+                    }
+            }
         }
         .task {
             await historyViewModel.loadSessions()

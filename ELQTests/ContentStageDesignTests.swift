@@ -2,31 +2,41 @@
 import XCTest
 
 final class ContentStageDesignTests: XCTestCase {
-    func testContentStageUsesFlatStageFillWithoutCardChrome() throws {
+    func testContentStageUsesTopLeadingRoundedStageFrame() throws {
         let source = try String(
             contentsOf: projectRootURL.appending(path: "ELQ/macOS/Views/Components/ContentStage.swift"),
             encoding: .utf8
         )
 
         XCTAssertTrue(source.contains("theme.stageBackground"))
-        XCTAssertFalse(source.contains("GlassRadius"))
-        XCTAssertFalse(source.contains("clipShape"))
-        XCTAssertFalse(source.contains("subtleBorder"))
+        XCTAssertTrue(source.contains("UnevenRoundedRectangle"))
+        XCTAssertTrue(source.contains("topLeadingRadius: GlassRadius.medium"))
+        XCTAssertTrue(source.contains("theme.borderColor"))
         XCTAssertFalse(source.contains("AppSpacing.medium"))
-        XCTAssertFalse(source.contains(".padding("))
     }
 
-    func testMainContentAreaWrapsWorkspacesInContentStage() throws {
+    func testWorkspacesWrapBodiesInContentStageBelowUnifiedHeader() throws {
         let content = try String(
             contentsOf: projectRootURL.appending(path: "ELQ/macOS/Views/MainPopoverView+Content.swift"),
             encoding: .utf8
         )
 
-        XCTAssertTrue(content.contains("ContentStage"))
         XCTAssertFalse(
             content.contains(".background(theme.windowBackground)"),
             "Workspace fills should come from ContentStage, not per-panel windowBackground"
         )
+
+        for path in [
+            "ELQ/macOS/Views/Components/TranslationWorkspaceView.swift",
+            "ELQ/macOS/Views/HistoryPanelView.swift",
+            "ELQ/macOS/Views/VocabularyPanelView.swift"
+        ] {
+            let source = try String(
+                contentsOf: projectRootURL.appending(path: path),
+                encoding: .utf8
+            )
+            XCTAssertTrue(source.contains("ContentStage"), "\(path) should wrap its body in ContentStage")
+        }
     }
 
     func testCollectionPanelsStillForbidGlassRadiusReference() throws {

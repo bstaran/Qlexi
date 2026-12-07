@@ -177,12 +177,12 @@ struct LanguageMenuButton: View {
         } label: {
             HStack(spacing: AppSpacing.xSmall) {
                 Text(currentLabel)
-                    .font(isPrimary ? typography.font(for: .control, weight: .semibold) : typography.control)
+                    .font(typography.control)
                     .tracking(0.5)
-                    .foregroundColor(isPrimary ? theme.textPrimary : theme.textSecondary)
+                    .foregroundColor(theme.textPrimary)
                 Image(systemName: "chevron.down")
                     .font(typography.metadata)
-                    .foregroundColor(isPrimary ? theme.textSecondary : theme.textTertiary)
+                    .foregroundColor(theme.textSecondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, AppSpacing.small)

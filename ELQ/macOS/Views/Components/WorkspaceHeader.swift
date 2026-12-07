@@ -1,8 +1,23 @@
 import SwiftUI
 
+// MARK: - Workspace Header Leading Clearance
+
+private struct WorkspaceHeaderLeadingClearanceKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var workspaceHeaderLeadingClearance: CGFloat {
+        get { self[WorkspaceHeaderLeadingClearanceKey.self] }
+        set { self[WorkspaceHeaderLeadingClearanceKey.self] = newValue }
+    }
+}
+
+// MARK: - Workspace Header
+
 internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
-    @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.workspaceHeaderLeadingClearance) private var leadingClearance
     private let height: CGFloat
     private let leading: Leading
     private let trailing: Trailing
@@ -24,14 +39,9 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
             trailing
         }
         .font(typography.control)
-        .padding(.leading, AppSpacing.large)
+        .padding(.leading, AppSpacing.large + leadingClearance)
         .padding(.trailing, AppSpacing.large)
         .frame(height: height)
         .frame(maxWidth: .infinity)
-        // Solid fill so header reads as one piece with ContentStage (no glass-on-solid).
-        .background(theme.stageBackground)
-        .overlay(alignment: .bottom) {
-            Divider()
-        }
     }
 }

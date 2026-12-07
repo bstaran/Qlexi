@@ -12,15 +12,13 @@ extension MainPopoverView {
 
     @ViewBuilder
     var mainContentArea: some View {
-        ContentStage {
-            switch coordinator.selectedTab {
-            case .translate, .settings:
-                translationContent
-            case .history:
-                historyContent
-            case .vocabulary:
-                vocabularyContent
-            }
+        switch coordinator.selectedTab {
+        case .translate, .settings:
+            translationContent
+        case .history:
+            historyContent
+        case .vocabulary:
+            vocabularyContent
         }
     }
 
@@ -54,13 +52,5 @@ extension MainPopoverView {
             onGoToTranslate: openTranslateTab,
             onRetranslate: retranslateSentence
         )
-    }
-
-    // MARK: - Border
-
-    var windowBorder: some View {
-        RoundedRectangle(cornerRadius: 0)
-            .stroke(theme.borderColor, lineWidth: 1)
-            .allowsHitTesting(false)
     }
 }
