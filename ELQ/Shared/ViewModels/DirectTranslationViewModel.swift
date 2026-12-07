@@ -104,7 +104,13 @@ final class DirectTranslationViewModel: TranslationTaskHost {
             sourceLanguage = explicitSource
             targetLanguage = explicitTarget
         } else {
-            let detectedCode = LanguageDetector.detect(for: text)
+            let detectedCode = LanguageDetector.detect(
+                for: text,
+                preferredLanguageCodes: [
+                    preferences.directPrimaryLanguage,
+                    preferences.directSecondaryLanguage
+                ]
+            )
             let languages = resolveDirectTranslationLanguages(detectedCode: detectedCode)
             sourceLanguage = languages.source
             targetLanguage = languages.target

@@ -28,4 +28,55 @@ final class LanguageDetectorTests: XCTestCase {
             XCTAssertTrue(allowed.contains(result), "Unexpected mapped code: \(result)")
         }
     }
+
+    func testMapsAppLanguageCodesToNLLanguage() {
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "ko"), .korean)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "EN"), .english)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: " ja "), .japanese)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "zh-Hans"), .simplifiedChinese)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "es"), .spanish)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "fr"), .french)
+        XCTAssertEqual(LanguageDetector.nlLanguage(for: "de"), .german)
+        XCTAssertNil(LanguageDetector.nlLanguage(for: "auto"))
+        XCTAssertNil(LanguageDetector.nlLanguage(for: "it"))
+    }
+
+    func testDetectsSingleUppercaseEnglishWordsWithPreferredLanguageFallback() {
+        for word in ["APPLE", "ERROR", "DEFAULT", "HELLO", "SETTINGS"] {
+            XCTAssertEqual(
+                LanguageDetector.detect(for: word, preferredLanguageCodes: ["ko", "en"]),
+                "en",
+                "Expected English detection for \(word)"
+            )
+        }
+    }
+
+    func testDetectsSingleKoreanWordWithPreferredLanguageFallback() {
+        XCTAssertEqual(
+            LanguageDetector.detect(for: "사과", preferredLanguageCodes: ["ko", "en"]),
+            "ko"
+        )
+    }
+
+    func testHighConfidenceThirdLanguageIsNotOverriddenByPreferredFallback() {
+        XCTAssertEqual(
+            LanguageDetector.detect(for: "こんにちは", preferredLanguageCodes: ["ko", "en"]),
+            "ja"
+        )
+        XCTAssertEqual(
+            LanguageDetector.detect(for: "Bonjour", preferredLanguageCodes: ["ko", "en"]),
+            "fr"
+        )
+    }
+
+    func testFallbackRequiresAtLeastTwoUniquePreferredLanguages() {
+        XCTAssertNil(LanguageDetector.detect(for: "APPLE", preferredLanguageCodes: ["ko"]))
+        XCTAssertNil(LanguageDetector.detect(for: "APPLE", preferredLanguageCodes: ["ko", "ko"]))
+        XCTAssertNil(LanguageDetector.detect(for: "12345", preferredLanguageCodes: ["en"]))
+    }
+
+    func testNonLinguisticInputReturnsNilEvenWithPreferredLanguages() {
+        XCTAssertNil(LanguageDetector.detect(for: "12345", preferredLanguageCodes: ["ko", "en"]))
+        XCTAssertNil(LanguageDetector.detect(for: "???", preferredLanguageCodes: ["ko", "en"]))
+    }
 }

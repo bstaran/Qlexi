@@ -462,6 +462,35 @@ final class ChatViewModelDITests: XCTestCase {
         XCTAssertEqual(source, "auto")
     }
 
+    func testTranslateSingleUppercaseEnglishWordFlipsToKoreanWithDefaultDetector() async throws {
+        let suiteName = "ChatViewModelDITests.uppercaseWord.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = TranslationPreferences(defaults: defaults)
+        preferences.sourceLanguage = "auto"
+        preferences.targetLanguage = "en"
+        preferences.directPrimaryLanguage = "ko"
+        preferences.directSecondaryLanguage = "en"
+
+        await mockService.setTranslateResult("사과")
+        viewModel = ChatViewModel(
+            testService: mockService,
+            preferences: preferences
+        )
+
+        viewModel.translate(text: "APPLE")
+        await waitForAsyncTask()
+
+        let source = await mockService.lastTranslateSourceLanguage
+        let target = await mockService.lastTranslateTargetLanguage
+        XCTAssertEqual(source, "en")
+        XCTAssertEqual(target, "ko")
+        XCTAssertEqual(viewModel.currentSession?.sourceLanguage, "en")
+        XCTAssertEqual(viewModel.currentSession?.targetLanguage, "ko")
+    }
+
     // MARK: - Chat Tests
 
     func testChatSuccess() async throws {

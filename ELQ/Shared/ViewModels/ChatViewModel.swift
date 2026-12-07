@@ -65,7 +65,7 @@ final class ChatViewModel: TranslationTaskHost {
     /// 히스토리 서비스 (세션 저장 및 로드)
     internal let historyService: HistoryService
     private let preferences: TranslationPreferences
-    private let languageDetector: (String) -> String?
+    private let languageDetector: ((String) -> String?)?
 
     internal var wordMeaningTargetLanguage: String {
         currentSession?.targetLanguage ?? preferences.targetLanguage
@@ -91,7 +91,7 @@ final class ChatViewModel: TranslationTaskHost {
     init(
         historyService: HistoryService = .shared,
         preferences: TranslationPreferences = TranslationPreferences(),
-        languageDetector: @escaping (String) -> String? = LanguageDetector.detect(for:)
+        languageDetector: ((String) -> String?)? = nil
     ) {
         self.historyService = historyService
         self.preferences = preferences
@@ -105,7 +105,7 @@ final class ChatViewModel: TranslationTaskHost {
         testService: any AIService,
         historyService: HistoryService = .shared,
         preferences: TranslationPreferences = TranslationPreferences(),
-        languageDetector: @escaping (String) -> String? = LanguageDetector.detect(for:)
+        languageDetector: ((String) -> String?)? = nil
     ) {
         self.historyService = historyService
         self.preferences = preferences
@@ -136,7 +136,7 @@ final class ChatViewModel: TranslationTaskHost {
         lastTranslationText = nil
         resetFollowUpState()
 
-        let detected = languageDetector(textToTranslate)
+        let detected = detectLanguage(for: textToTranslate)
         let resolved = TranslationLanguageResolver.resolve(
             source: preferences.sourceLanguage,
             target: preferences.targetLanguage,
@@ -265,5 +265,18 @@ final class ChatViewModel: TranslationTaskHost {
     /// 입력 텍스트를 초기화합니다.
     private func clearInput() {
         inputText = ""
+    }
+
+    private func detectLanguage(for text: String) -> String? {
+        if let languageDetector {
+            return languageDetector(text)
+        }
+        return LanguageDetector.detect(
+            for: text,
+            preferredLanguageCodes: [
+                preferences.directPrimaryLanguage,
+                preferences.directSecondaryLanguage
+            ]
+        )
     }
 }
