@@ -5,13 +5,26 @@ import SwiftUI
 
 internal enum AppAppearanceSynchronizer {
     @MainActor
-    internal static func apply(_ mode: AppAppearanceMode) {
-        guard let application = NSApp else { return }
+    internal static func apply(_ mode: AppAppearanceMode, to application: NSApplication? = nil) {
+        guard let application = application ?? NSApp else { return }
         if let appearanceName = mode.nsAppearanceName {
             application.appearance = NSAppearance(named: appearanceName)
         } else {
             application.appearance = nil
         }
+
+        // Clear any per-window appearance override so windows always inherit NSApp.appearance
+        // (and macOS system appearance when NSApp.appearance is nil).
+        for window in application.windows where shouldSyncAppearance(for: window) {
+            if window.appearance != nil {
+                window.appearance = nil
+            }
+        }
+    }
+
+    @MainActor
+    internal static func shouldSyncAppearance(for window: NSWindow) -> Bool {
+        window.contentViewController != nil
     }
 }
 
@@ -66,7 +79,6 @@ internal struct ThemeProviderModifier: ViewModifier {
             .environment(\.compactMode, compactMode)
             .environment(\.appLanguage, resolvedAppLanguage)
             .environment(\.locale, resolvedAppLanguage.locale)
-            .preferredColorScheme(appearanceMode.colorScheme)
             .onAppear {
                 AppAppearanceSynchronizer.apply(appearanceMode)
             }

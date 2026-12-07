@@ -27,6 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var isHandlingSettingsChange = false
     private var lastMenuBarVisible: Bool?
     private var lastResolvedAppLanguage: ResolvedAppLanguage?
+    private var lastAppearanceMode: AppAppearanceMode?
 
     // MARK: - App Lifecycle
 
@@ -97,6 +98,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.isVisible = showInMenuBar
         lastMenuBarVisible = showInMenuBar
         lastResolvedAppLanguage = L10n.resolvedLanguage()
+        lastAppearanceMode = ThemeSettings().appearanceMode
 
         // UserDefaults 변경 감시 (단일 옵저버)
         let observer = NotificationCenter.default.addObserver(
@@ -122,6 +124,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if self.lastResolvedAppLanguage != resolvedLanguage {
                 self.lastResolvedAppLanguage = resolvedLanguage
                 self.setupMenu()
+            }
+
+            let appearanceMode = ThemeSettings().appearanceMode
+            if self.lastAppearanceMode != appearanceMode {
+                self.lastAppearanceMode = appearanceMode
+                MainActor.assumeIsolated {
+                    AppAppearanceSynchronizer.apply(appearanceMode)
+                }
             }
         }
         settingsObservers.append(observer)

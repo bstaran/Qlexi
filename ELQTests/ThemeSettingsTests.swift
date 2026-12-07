@@ -100,6 +100,60 @@ final class ThemeSettingsTests: XCTestCase {
         XCTAssertEqual(AppAppearanceMode.dark.nsAppearanceName, .darkAqua)
     }
 
+    @MainActor
+    func testAppAppearanceSynchronizerRestoresSystemAppearanceAfterOverrides() {
+        let application = NSApplication.shared
+        let previousAppearance = application.appearance
+        let hostedWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 120),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        hostedWindow.contentViewController = NSHostingController(rootView: Text("Test"))
+        hostedWindow.appearance = NSAppearance(named: .darkAqua)
+        hostedWindow.orderBack(nil)
+
+        defer {
+            hostedWindow.orderOut(nil)
+            application.appearance = previousAppearance
+        }
+
+        AppAppearanceSynchronizer.apply(.light, to: application)
+        XCTAssertEqual(application.appearance?.name, .aqua)
+        XCTAssertNil(hostedWindow.appearance)
+
+        AppAppearanceSynchronizer.apply(.dark, to: application)
+        XCTAssertEqual(application.appearance?.name, .darkAqua)
+        XCTAssertNil(hostedWindow.appearance)
+
+        hostedWindow.appearance = NSAppearance(named: .aqua)
+        AppAppearanceSynchronizer.apply(.system, to: application)
+        XCTAssertNil(application.appearance)
+        XCTAssertNil(hostedWindow.appearance)
+    }
+
+    @MainActor
+    func testAppAppearanceSynchronizerTargetsHostedWindowsOnly() {
+        let hostedWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        hostedWindow.contentViewController = NSViewController()
+
+        let bareWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+
+        XCTAssertTrue(AppAppearanceSynchronizer.shouldSyncAppearance(for: hostedWindow))
+        XCTAssertFalse(AppAppearanceSynchronizer.shouldSyncAppearance(for: bareWindow))
+    }
+
     func testAccentColorsProvideNonEmptyTitles() {
         XCTAssertGreaterThanOrEqual(AppAccentColor.allCases.count, 6)
         for accent in AppAccentColor.allCases {

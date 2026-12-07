@@ -98,7 +98,11 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("ThemeSettings.Keys.fontSize"))
         XCTAssertTrue(source.contains("ThemeSettings.Keys.compactMode"))
         XCTAssertTrue(source.contains(".environment(\\.typography, typography)"))
-        XCTAssertTrue(source.contains(".preferredColorScheme(appearanceMode.colorScheme)"))
+        XCTAssertTrue(source.contains("AppAppearanceSynchronizer.apply(appearanceMode)"))
+        XCTAssertFalse(
+            source.contains(".preferredColorScheme("),
+            "Avoid preferredColorScheme on macOS root views because nil does not restore system appearance"
+        )
     }
 
     func testPerplexitySidebarImplementationIsRemoved() {
