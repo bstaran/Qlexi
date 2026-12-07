@@ -23,11 +23,11 @@
 
 **Qlexi** (Quick + Lexicon) is a lightweight, zero-dependency native macOS menu bar application built around a focused reading and language workflow: **encounter text anywhere on screen, understand it in context, and save words to your personal vocabulary**.
 
-Instead of breaking focus to copy text into browser tabs, Qlexi lets you translate selected text or capture any screen region with Apple Vision OCR, read instant streaming translations in a floating HUD near your cursor, hand off directly into a full follow-up conversation without re-translating, inspect contextual word meanings and verb inflections, and build a local vocabulary notebook.
+Instead of breaking focus to copy text into browser tabs, Qlexi lets you translate selected text or capture any screen region with Apple Vision OCR, read instant streaming translations in a floating window near your cursor, hand off directly into a full follow-up conversation without re-translating, inspect contextual word meanings and verb inflections, and build a local vocabulary notebook.
 
 ## Key Features
 
-- **Direct Translation HUD**: Translate selected text or clipboard content immediately in a compact floating HUD near the cursor, with seamless handoff to the main workspace.
+- **Direct Translation Floating Window**: Translate selected text or clipboard content immediately in a compact floating window near the cursor, with seamless handoff to the main workspace.
 - **On-Device Screen OCR Capture**: Capture any screen region using ScreenCaptureKit and Apple Vision Framework to recognize and translate text in one step, including Option-key language preset switching.
 - **Multi-Provider AI Support**: Bring your own API keys or run fully local models across **Claude (Anthropic)**, **OpenAI**, **xAI (Grok)**, **OpenRouter**, **Gemini**, **Ollama**, and **Custom OpenAI-compatible endpoints**.
 - **Per-Workflow Provider Routing**: Configure separate providers and models for **General Translation** and **OCR Translation** so you can balance latency, cost, and reasoning depth per workflow.

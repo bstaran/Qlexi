@@ -268,7 +268,8 @@ extension AppDelegate {
 
         let alert = NSAlert()
         alert.messageText = "접근성 권한 필요"
-        alert.informativeText = "선택한 텍스트를 HUD로 번역하려면 시스템 설정 > 개인정보 보호 및 보안 > 접근성에서 Qlexi를 허용해주세요. " +
+        alert.informativeText =
+            "선택한 텍스트를 플로팅 창으로 번역하려면 시스템 설정 > 개인정보 보호 및 보안 > 접근성에서 Qlexi를 허용해주세요. " +
             "이미 허용되어 있다면 목록에서 Qlexi를 제거한 뒤 다시 추가해주세요."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "시스템 설정 열기")

@@ -160,8 +160,8 @@ internal struct AppearanceSettingsView: View {
         SettingsControlRow(
             title: language.text(ko: "폰트", en: "Font Family"),
             description: language.text(
-                ko: "번역 텍스트, HUD 결과 및 인터페이스에 사용할 폰트입니다",
-                en: "Font used for translation text, HUD results, and interface labels"
+                ko: "번역 텍스트, 플로팅 창 결과 및 인터페이스에 사용할 폰트입니다",
+                en: "Font used for translation text, floating window results, and interface labels"
             )
         ) {
             Picker("", selection: $fontFamilyRaw) {

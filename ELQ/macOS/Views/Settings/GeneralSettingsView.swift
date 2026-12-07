@@ -210,10 +210,10 @@ internal struct GeneralSettingsView: View {
                 }
 
                 SettingsControlRow(
-                    title: language.text(ko: "플로팅 HUD 자동 닫기", en: "Auto-dismiss Floating HUD"),
+                    title: language.text(ko: "플로팅 창 자동 닫기", en: "Auto-dismiss Floating Window"),
                     description: language.text(
-                        ko: "번역이 완료되면 일정 시간 후 HUD를 자동으로 닫습니다",
-                        en: "Close quick translations automatically after completion"
+                        ko: "번역이 완료되면 일정 시간 후 플로팅 창을 자동으로 닫습니다",
+                        en: "Close the floating window automatically after completion"
                     )
                 ) {
                     Toggle("", isOn: $directTranslationAutoDismissEnabled)

@@ -67,8 +67,8 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(SettingsWorkspace.Category.shortcuts.title(in: .korean), "단축키")
         XCTAssertEqual(SettingsWorkspace.Category.shortcuts.title(in: .english), "Shortcuts")
 
-        XCTAssertEqual(DirectTranslationDisplayMode.floatingHUD.title(in: .korean), "플로팅 HUD")
-        XCTAssertEqual(DirectTranslationDisplayMode.floatingHUD.title(in: .english), "Floating HUD")
+        XCTAssertEqual(DirectTranslationDisplayMode.floatingHUD.title(in: .korean), "플로팅 창")
+        XCTAssertEqual(DirectTranslationDisplayMode.floatingHUD.title(in: .english), "Floating Window")
         XCTAssertEqual(AppAppearanceMode.dark.title(in: .korean), "다크")
         XCTAssertEqual(AppAppearanceMode.dark.title(in: .english), "Dark")
         XCTAssertEqual(AppFontChoice.system.displayName(in: .korean), "시스템 기본")

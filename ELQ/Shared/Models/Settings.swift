@@ -15,7 +15,7 @@ enum DirectTranslationDisplayMode: String, CaseIterable, Identifiable {
     func title(in language: ResolvedAppLanguage) -> String {
         switch self {
         case .floatingHUD:
-            return language.text(ko: "플로팅 HUD", en: "Floating HUD")
+            return language.text(ko: "플로팅 창", en: "Floating Window")
         case .mainWindow:
             return language.text(ko: "메인 창", en: "Main Window")
         }

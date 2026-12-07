@@ -13,7 +13,7 @@ _Avoid_: AI service, LLM backend
 _Avoid_: chat thread, conversation
 
 **Direct Translation**:
-선택 텍스트·클립보드·OCR에서 진입하는 커서 근처 경량 번역 HUD 흐름.
+선택 텍스트, 클립보드, OCR에서 진입하는 커서 근처 경량 번역 플로팅 창(Floating Window) 흐름.
 _Avoid_: popup translate, quick translate
 
 **Direct Translation Handoff**:
