@@ -1,4 +1,4 @@
-# ELQ
+# QLexi
 
 AI 기반 번역/OCR을 제공하는 macOS 메뉴바 앱의 도메인 언어.
 

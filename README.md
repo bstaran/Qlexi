@@ -58,7 +58,7 @@ All built-in and custom providers share a unified configuration flow in **Settin
 
 - **Keychain-Only Credentials**: All API keys are stored in macOS Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) via `KeychainManager` and never written to `UserDefaults` or disk files.
 - **On-Device OCR**: Screen region capture and text recognition run locally using ScreenCaptureKit and Apple Vision Framework. Captured images remain in memory and are not saved to disk.
-- **Local Data Protection**: Translation history and vocabulary data are stored locally under `~/Library/Application Support/ELQ/` with `0700` directory and `0600` file permissions.
+- **Local Data Protection**: Translation history and vocabulary data are stored locally under `~/Library/Application Support/QLexi/` with `0700` directory and `0600` file permissions.
 - **Permissions**: Qlexi enables Hardened Runtime and runs outside the App Sandbox so macOS Accessibility (`AXUIElement`) and global `CGEventTap` shortcuts can read selected text across apps. No shell commands or subprocesses are executed.
 
 ## Architecture
@@ -68,15 +68,15 @@ All built-in and custom providers share a unified configuration flow in **Settin
 - **Zero External Dependencies**: Pure Apple frameworks (SwiftUI, AppKit, Vision, ScreenCaptureKit, Security, Carbon)
 
 ```text
-ELQ/
+QLexi/
 ├── Config/
 │   ├── Shared.xcconfig         # Includes optional local signing overrides
 │   └── Local.xcconfig.example  # Template for your local Apple Team ID
-├── ELQ/
+├── QLexi/
 │   ├── macOS/                  # Views, HUD, global hotkeys, screen capture, OCR, TTS
 │   ├── Shared/                 # Models, ViewModels, AI providers, Keychain, storage
 │   └── Assets.xcassets         # Qlexi AppIcon and template MenuBarIcon
-├── ELQTests/                   # Unit tests and UI design contract tests
+├── QLexiTests/                 # Unit tests and UI design contract tests
 └── assets/brand/               # Qlexi SVG and PNG brand identity assets
 ```
 
@@ -84,7 +84,7 @@ ELQ/
 
 ### Requirements
 
-- Xcode with Swift 5.9+ (project currently targets `MACOSX_DEPLOYMENT_TARGET = 26.2` in `ELQ.xcodeproj`; codebase uses macOS 14+ APIs)
+- Xcode with Swift 5.9+ (project currently targets `MACOSX_DEPLOYMENT_TARGET = 26.2` in `QLexi.xcodeproj`; codebase uses macOS 14+ APIs)
 - **Accessibility** permission (for global shortcut text selection)
 - **Screen Recording** permission (for OCR region capture)
 
@@ -105,13 +105,13 @@ git clone https://github.com/bstaran/Qlexi.git
 cd Qlexi
 
 # Build (Debug)
-xcodebuild -project ELQ.xcodeproj -scheme ELQ -configuration Debug build -destination 'platform=macOS'
+xcodebuild -project QLexi.xcodeproj -scheme QLexi -configuration Debug build -destination 'platform=macOS'
 
 # Run tests with code coverage
-xcodebuild -project ELQ.xcodeproj -scheme ELQ -destination 'platform=macOS' -enableCodeCoverage YES test
+xcodebuild -project QLexi.xcodeproj -scheme QLexi -destination 'platform=macOS' -enableCodeCoverage YES test
 
 # Lint (requires SwiftLint)
-swiftlint lint ELQ
+swiftlint lint QLexi
 ```
 
 ## Roadmap

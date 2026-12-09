@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project instructions for coding agents working on **Qlexi** (Xcode project and scheme: `ELQ`), a native macOS menu bar app for AI translation, screen OCR capture, and personal vocabulary.
+Project instructions for coding agents working on **Qlexi** (Xcode project and scheme: `QLexi`), a native macOS menu bar app for AI translation, screen OCR capture, and personal vocabulary.
 
 ## 1. Core Principles
 
@@ -13,9 +13,9 @@ Project instructions for coding agents working on **Qlexi** (Xcode project and s
 - **Stack**: Swift 5.9+, SwiftUI + AppKit, Vision Framework (on-device OCR), ScreenCaptureKit, Swift Concurrency (`actor`, `@MainActor`), zero third-party SPM dependencies.
 - **Built-in AI Providers**: Claude, OpenAI, xAI (Grok), OpenRouter, Gemini, Ollama, plus Custom OpenAI-compatible endpoints.
 - **Directories**:
-  - `ELQ/Shared/` - Models, ViewModels, AI services, persistence, Keychain
-  - `ELQ/macOS/` - macOS views, HUD, hotkeys, screen capture, OCR, TTS
-  - `ELQTests/` - Unit tests and UI design contract tests
+  - `QLexi/Shared/` - Models, ViewModels, AI services, persistence, Keychain
+  - `QLexi/macOS/` - macOS views, HUD, hotkeys, screen capture, OCR, TTS
+  - `QLexiTests/` - Unit tests and UI design contract tests
   - `Config/` - `Shared.xcconfig` and `Local.xcconfig.example` (never commit `Local.xcconfig`)
 
 ## 3. Architecture & Concurrency
@@ -38,29 +38,29 @@ Project instructions for coding agents working on **Qlexi** (Xcode project and s
 
 - Never hardcode API keys, tokens, secrets, or personal paths.
 - Store all API keys exclusively in macOS Keychain via `KeychainManager` (never fall back to `UserDefaults`).
-- Never commit `.env`, `Config/Local.xcconfig`, `xcuserdata`, or `DEVELOPMENT_TEAM` in `ELQ.xcodeproj/project.pbxproj`.
-- Review `ELQ/ELQ.entitlements` whenever modifying permissions, sandboxing, or networking.
+- Never commit `.env`, `Config/Local.xcconfig`, `xcuserdata`, or `DEVELOPMENT_TEAM` in `QLexi.xcodeproj/project.pbxproj`.
+- Review `QLexi/QLexi.entitlements` whenever modifying permissions, sandboxing, or networking.
 
 ## 6. Testing & Verification
 
-- Add or update unit tests in `ELQTests/` for every behavior change; mock network and AI provider calls (`HTTPTestURLProtocol`, stub fetchers).
+- Add or update unit tests in `QLexiTests/` for every behavior change; mock network and AI provider calls (`HTTPTestURLProtocol`, stub fetchers).
 - Keep UI design contract tests (e.g., `SettingsAndHUDDesignTests`, `AppLanguageTests`) updated when changing settings or brand copy.
 - Include at least one regression test for high-risk bug fixes; target 80%+ coverage.
 
 ```bash
 # Build
-xcodebuild -project ELQ.xcodeproj -scheme ELQ -configuration Debug build -destination 'platform=macOS'
+xcodebuild -project QLexi.xcodeproj -scheme QLexi -configuration Debug build -destination 'platform=macOS'
 
 # Test
-xcodebuild -project ELQ.xcodeproj -scheme ELQ -destination 'platform=macOS' -enableCodeCoverage YES test
+xcodebuild -project QLexi.xcodeproj -scheme QLexi -destination 'platform=macOS' -enableCodeCoverage YES test
 
 # Lint
-swiftlint lint ELQ
+swiftlint lint QLexi
 ```
 
 ## 7. Pre-Submission Check
 
 Before finishing a task, verify:
 1. Build and affected tests pass with zero actor-isolation warnings or errors.
-2. `swiftlint lint ELQ` reports no new violations.
+2. `swiftlint lint QLexi` reports no new violations.
 3. No secrets, local paths, or `DEVELOPMENT_TEAM` edits are present in `git diff`.
