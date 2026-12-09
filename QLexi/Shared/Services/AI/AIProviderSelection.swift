@@ -3,8 +3,10 @@ import Foundation
 enum AIProviderSelection: Equatable, Sendable {
     case builtIn(AIProvider)
     case custom(UUID)
+    case profile(UUID)
 
     private static let customPrefix = "custom:"
+    private static let profilePrefix = "profile:"
 
     var rawValue: String {
         switch self {
@@ -12,10 +14,18 @@ enum AIProviderSelection: Equatable, Sendable {
             return provider.rawValue
         case .custom(let id):
             return Self.customPrefix + id.uuidString.lowercased()
+        case .profile(let id):
+            return Self.profilePrefix + id.uuidString.lowercased()
         }
     }
 
     init?(rawValue: String) {
+        if rawValue.hasPrefix(Self.profilePrefix) {
+            let idString = String(rawValue.dropFirst(Self.profilePrefix.count))
+            guard let id = UUID(uuidString: idString) else { return nil }
+            self = .profile(id)
+            return
+        }
         if rawValue.hasPrefix(Self.customPrefix) {
             let idString = String(rawValue.dropFirst(Self.customPrefix.count))
             guard let id = UUID(uuidString: idString) else { return nil }
@@ -42,6 +52,9 @@ extension AIProviderSelection {
         case .custom(let id):
             return CustomOpenAIProviderStore.provider(id: id, defaults: defaults)?.name
                 ?? "Custom Provider"
+        case .profile(let id):
+            return AIProviderProfileStore.profile(id: id, defaults: defaults)?.name
+                ?? "AI Provider"
         }
     }
 }

@@ -84,7 +84,9 @@ final class SettingsUIAndWrappingTests: XCTestCase {
             "QLexi/macOS/Views/Settings/ProviderSettingsFields.swift",
             "QLexi/macOS/Views/Settings/OpenRouterSettingsFields.swift",
             "QLexi/macOS/Views/Settings/CustomProviderSettingsFields.swift",
-            "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift"
+            "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift",
+            "QLexi/macOS/Views/Settings/ProviderProfileSettingsFields.swift",
+            "QLexi/macOS/Views/Settings/AddProviderProfileSheet.swift"
         ] {
             let source = try sourceContents(at: path)
 

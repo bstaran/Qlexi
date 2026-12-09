@@ -180,6 +180,41 @@ final class AIServiceRefreshableTests: XCTestCase {
         XCTAssertEqual(ocrProvider, .gemini)
     }
 
+    func testCreateAIServiceCreatesOpenRouterServiceFromProfile() async throws {
+        let profile = AIProviderProfile(
+            name: "OR Fast",
+            template: .openrouter,
+            modelName: "deepseek/deepseek-chat",
+            openRouterRoutingMode: .nitro,
+            openRouterPreferredProviders: ["groq"]
+        )
+        try AIProviderProfileStore.upsert(profile)
+        _ = AIProviderProfileStore.setApiKey("sk-or-test", for: profile.id)
+        customKeychainKeysToCleanup.append("apiKey.profile.\(profile.id.uuidString)")
+
+        UserDefaults.standard.set(AIProviderSelection.profile(profile.id).rawValue, forKey: providerKey)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNotNil(service)
+        let provider = await service?.provider
+        XCTAssertEqual(provider, .openrouter)
+    }
+
+    func testCreateAIServiceReturnsNilWhenProfileRequiresAPIKeyAndMissing() throws {
+        let profile = AIProviderProfile(
+            name: "Claude Missing Key",
+            template: .claude,
+            modelName: "claude-sonnet-4"
+        )
+        try AIProviderProfileStore.upsert(profile)
+        UserDefaults.standard.set(AIProviderSelection.profile(profile.id).rawValue, forKey: providerKey)
+
+        let service = AIServiceHelper.createAIService(providerKey: providerKey)
+
+        XCTAssertNil(service)
+    }
+
     // MARK: - State Backup Helpers
 
     private func backupCurrentState() {
@@ -189,6 +224,7 @@ final class AIServiceRefreshableTests: XCTestCase {
             "modelName",
             "customBaseURL",
             customProvidersKey,
+            "aiProviderProfiles.v1",
             "providerSettingsMigration.v1",
             TranslationPreferences.Keys.apiProvider,
             TranslationPreferences.Keys.ocrApiProvider

@@ -62,10 +62,14 @@ struct TranslationPreferences {
 
     var apiProvider: AIProvider {
         get {
-            if case .builtIn(let provider) = apiProviderSelection {
+            switch apiProviderSelection {
+            case .builtIn(let provider):
                 return provider
+            case .profile(let id):
+                return AIProviderProfileStore.profile(id: id, defaults: defaults)?.aiProvider ?? .claude
+            case .custom:
+                return .claude
             }
-            return .claude
         }
         nonmutating set { apiProviderSelection = .builtIn(newValue) }
     }

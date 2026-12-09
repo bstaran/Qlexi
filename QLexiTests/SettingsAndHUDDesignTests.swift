@@ -433,36 +433,34 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let apiSource = try sourceContents(
             at: "QLexi/macOS/Views/Settings/APISettingsView.swift"
         )
-        let fieldsSource = try sourceContents(
-            at: "QLexi/macOS/Views/Settings/ProviderSettingsFields.swift"
+        let profileFieldsSource = try sourceContents(
+            at: "QLexi/macOS/Views/Settings/ProviderProfileSettingsFields.swift"
         )
         let storeSource = try sourceContents(
-            at: "QLexi/Shared/Models/ProviderSettingsStore.swift"
+            at: "QLexi/Shared/Models/AIProviderProfileStore.swift"
         )
 
         XCTAssertTrue(apiSource.contains("@AppStorage(\"apiProvider\")"))
         XCTAssertTrue(apiSource.contains("@AppStorage(\"ocrApiProvider\")"))
         XCTAssertTrue(apiSource.contains("editingPurpose"))
         XCTAssertTrue(apiSource.contains("AIUsagePurpose.allCases"))
-        XCTAssertTrue(apiSource.contains("AIProvider.settingsSelectableProviders"))
-        XCTAssertTrue(apiSource.contains("ProviderSettingsStore.isConnected"))
-        XCTAssertTrue(apiSource.contains("ensureSelectableProvider()"))
-        XCTAssertTrue(apiSource.contains("purpose: editingPurpose"))
-        XCTAssertTrue(apiSource.contains("resetDeletedCustomProvider"))
-        XCTAssertTrue(fieldsSource.contains("purpose: AIUsagePurpose"))
-        XCTAssertTrue(fieldsSource.contains("purpose: purpose"))
-        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.load("))
-        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.save("))
-        XCTAssertTrue(fieldsSource.contains("ProviderSettingsStore.setConnected("))
+        XCTAssertTrue(apiSource.contains("AIProviderProfileStore.isConnected"))
+        XCTAssertTrue(apiSource.contains("ensureSelectableProfile()"))
+        XCTAssertTrue(apiSource.contains("resetDeletedProfile"))
+        XCTAssertTrue(apiSource.contains("ProviderProfileSettingsFields("))
+        XCTAssertTrue(profileFieldsSource.contains("AIProviderProfileStore.upsert("))
+        XCTAssertTrue(profileFieldsSource.contains("AIProviderProfileStore.setApiKey("))
+        XCTAssertTrue(profileFieldsSource.contains("AIProviderProfileStore.setConnected("))
+        XCTAssertTrue(profileFieldsSource.contains(".onChange(of: profile.id)"))
+        XCTAssertFalse(profileFieldsSource.contains(".onChange(of: profile)"))
 
         for apiName in [
             "migrateLegacySettingsIfNeeded(",
-            "apiKey(for:",
-            "modelName(for:",
-            "customBaseURL(for:",
-            "setModelName(",
-            "setApiKey(",
-            "setCustomBaseURL("
+            "func apiKey(",
+            "func setApiKey(",
+            "func latestAPIKey(",
+            "func upsert(",
+            "func delete("
         ] {
             XCTAssertTrue(storeSource.contains(apiName), apiName)
         }
@@ -692,24 +690,24 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
         let settingsChanged = try sourceSlice(
             source,
-            from: "CustomProviderSettingsFields(",
+            from: "ProviderProfileSettingsFields(",
             to: "onConnectionStateChanged:"
         )
         let providerAdded = try sourceSlice(
             source,
-            from: "onProviderAdded: { provider, apiKey in",
-            to: "connectCustomProvider(provider, apiKey: apiKey)"
+            from: "onProfileAdded: { profile, apiKey in",
+            to: "connectAddedProfile(profile, apiKey: apiKey)"
         )
         let providerDeleted = try sourceSlice(
             source,
-            from: "onProviderDeleted: { id in",
+            from: "onProfileDeleted: { id in",
             to: "settingsRefreshToken += 1"
         )
 
-        XCTAssertTrue(settingsChanged.contains("reloadCustoms()"))
+        XCTAssertTrue(settingsChanged.contains("reloadProfiles()"))
         XCTAssertTrue(settingsChanged.contains("settingsRefreshToken += 1"))
-        XCTAssertTrue(providerAdded.contains("reloadCustoms()"))
-        XCTAssertTrue(providerDeleted.contains("reloadCustoms()"))
+        XCTAssertTrue(providerAdded.contains("reloadProfiles()"))
+        XCTAssertTrue(providerDeleted.contains("reloadProfiles()"))
     }
 
     func testAddedCustomProviderConnectionIsParentOwnedAndCancelledWhenInvalidated() throws {
@@ -717,21 +715,21 @@ final class SettingsAndHUDDesignTests: XCTestCase {
             at: "QLexi/macOS/Views/Settings/APISettingsView.swift"
         )
         let addSheetSource = try sourceContents(
-            at: "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift"
+            at: "QLexi/macOS/Views/Settings/AddProviderProfileSheet.swift"
         )
         let selectionChange = try sourceSlice(
             settingsSource,
             from: "private func handleProviderSelectionChange()",
-            to: "private func ensureSelectableProvider()"
+            to: "private func ensureSelectableProfile()"
         )
         let deletionStarted = try sourceSlice(
             settingsSource,
-            from: "onProviderDeletionStarted: { id in",
+            from: "onProfileDeletionStarted: { id in",
             to: "}"
         )
         let connect = try sourceSlice(
             settingsSource,
-            from: "private func connectCustomProvider(",
+            from: "private func connectAddedProfile(",
             to: "private func cancelConnection("
         )
 
@@ -740,11 +738,11 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("connectionTask?.cancel()"))
         XCTAssertTrue(settingsSource.contains(".onDisappear {"))
         XCTAssertTrue(deletionStarted.contains("cancelConnection(for: id)"))
-        XCTAssertTrue(addSheetSource.contains("onProviderAdded: (CustomOpenAIProvider, String) -> Void"))
+        XCTAssertTrue(addSheetSource.contains("onProfileAdded: (AIProviderProfile, String) -> Void"))
         XCTAssertFalse(addSheetSource.contains("Task {"))
         XCTAssertTrue(connect.contains("await Task.yield()"))
-        XCTAssertTrue(connect.contains("guard Task.isCancelled == false else { return }"))
-        XCTAssertTrue(connect.contains("CustomOpenAIProviderStore.provider(id: providerID) != nil"))
+        XCTAssertTrue(connect.contains("guard Task.isCancelled == false"))
+        XCTAssertTrue(connect.contains("AIProviderProfileStore.profile(id: profileID) != nil"))
         XCTAssertTrue(connect.contains("selectedProviderRaw.wrappedValue == expectedSelection"))
     }
 
