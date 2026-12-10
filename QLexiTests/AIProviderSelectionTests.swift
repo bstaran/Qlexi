@@ -19,14 +19,23 @@ final class AIProviderSelectionTests: XCTestCase {
         XCTAssertEqual(AIProviderSelection(rawValue: selection.rawValue), .custom(id))
     }
 
+    func testProfileRawValueRoundTrip() {
+        let id = UUID(uuidString: "B1FFCD00-9C0B-4EF8-BB6D-6BB9BD380A22")!
+        let selection = AIProviderSelection.profile(id)
+        XCTAssertEqual(selection.rawValue, "profile:b1ffcd00-9c0b-4ef8-bb6d-6bb9bd380a22")
+        XCTAssertEqual(AIProviderSelection(rawValue: selection.rawValue), .profile(id))
+    }
+
     func testParseInvalidFallsBackToClaude() {
         XCTAssertEqual(AIProviderSelection.parse("nope"), .builtIn(.claude))
         XCTAssertEqual(AIProviderSelection.parse(nil), .builtIn(.claude))
         XCTAssertEqual(AIProviderSelection.parse("custom:not-a-uuid"), .builtIn(.claude))
+        XCTAssertEqual(AIProviderSelection.parse("profile:not-a-uuid"), .builtIn(.claude))
     }
 
     func testInitRejectsUnknownBuiltIn() {
         XCTAssertNil(AIProviderSelection(rawValue: "nope"))
         XCTAssertNil(AIProviderSelection(rawValue: "custom:not-a-uuid"))
+        XCTAssertNil(AIProviderSelection(rawValue: "profile:not-a-uuid"))
     }
 }

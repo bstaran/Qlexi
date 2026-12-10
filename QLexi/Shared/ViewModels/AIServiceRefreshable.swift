@@ -80,6 +80,33 @@ enum AIServiceHelper {
                 providerOptions: .openAI(reasoningEffort: custom.reasoningEffort)
             )
             return AIServiceFactory.create(configuration: configuration)
+
+        case .profile(let id):
+            guard let profile = AIProviderProfileStore.profile(id: id) else {
+                return nil
+            }
+            let apiKey = AIProviderProfileStore.apiKey(for: id)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let modelName = profile.modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard modelName.isEmpty == false else {
+                return nil
+            }
+            if profile.template.requiresAPIKey && apiKey.isEmpty {
+                return nil
+            }
+            let customBaseURL = profile.resolvedCustomBaseURL
+            if profile.template.requiresBaseURL && customBaseURL == nil {
+                return nil
+            }
+
+            let configuration = AIServiceConfiguration(
+                apiKey: apiKey,
+                provider: profile.aiProvider,
+                model: modelName,
+                customBaseURL: customBaseURL,
+                providerOptions: profile.providerOptions
+            )
+            return AIServiceFactory.create(configuration: configuration)
         }
     }
 
