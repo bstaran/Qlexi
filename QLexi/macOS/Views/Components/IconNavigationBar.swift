@@ -20,7 +20,7 @@ struct IconNavigationBar: View {
                     iconButton(for: tab)
                 }
             }
-            .padding(.top, MainPopoverView.Layout.workspaceHeaderHeight + AppSpacing.small)
+            .padding(.top, AppSpacing.small)
 
             Spacer()
 
@@ -37,9 +37,9 @@ struct IconNavigationBar: View {
                         en: "Opens Settings modal in the main window"
                     )
                 )
-                .padding(.bottom, AppSpacing.medium)
+                .padding(.bottom, AppSpacing.small)
         }
-        .frame(width: SidebarPresentation.iconOnly.width)
+        .frame(width: SidebarPresentation.iconOnly.width - AppSpacing.xSmall * 2)
         .liquidGlass(
             in: RoundedRectangle(
                 cornerRadius: GlassRadius.large + AppSpacing.small,
@@ -49,6 +49,9 @@ struct IconNavigationBar: View {
             fallbackFill: capsuleFill,
             clipsContent: false
         )
+        .padding(.top, MainPopoverView.Layout.workspaceHeaderHeight)
+        .padding(.horizontal, AppSpacing.xSmall)
+        .padding(.bottom, AppSpacing.small)
     }
 
     private var capsuleFill: Color {
@@ -128,6 +131,8 @@ private struct IconNavButton: View {
                 Text(tab.label(in: language))
                     .font(typography.metadata)
                     .foregroundStyle(theme.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize()
                     .padding(.horizontal, AppSpacing.small)
                     .padding(.vertical, AppSpacing.xSmall)
                     .liquidGlassPanel(

@@ -123,6 +123,7 @@ struct TranslationHeaderView: View {
                 isInsightsPresented.toggle()
             } label: {
                 Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
+                    .padding(.horizontal, AppSpacing.small)
             }
             .buttonStyle(.borderless)
             .foregroundStyle(isInsightsPresented ? theme.brandPrimary : theme.textSecondary)

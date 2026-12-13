@@ -45,7 +45,7 @@ internal struct SettingsSidebarView: View {
                 .accessibilityValue("\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .liquidGlassPane(fallbackFill: theme.outerBackground)
+        .background(theme.outerBackground)
     }
 }
 

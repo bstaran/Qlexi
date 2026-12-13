@@ -117,7 +117,6 @@ struct OCRLanguagePickerView: View {
             control()
         }
     }
-
 }
 
 // MARK: - Preview

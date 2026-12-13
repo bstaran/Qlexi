@@ -85,7 +85,8 @@ final class LiquidGlassStyleTests: XCTestCase {
     func testCoreComponentsUseSharedLiquidGlassModifier() throws {
         let stage = try sourceContents(at: "QLexi/macOS/Views/Components/ContentStage.swift")
         XCTAssertTrue(stage.contains("topLeadingRadius: GlassRadius.large"))
-        XCTAssertTrue(stage.contains(".liquidGlass(in: stageShape"))
+        XCTAssertTrue(stage.contains(".liquidGlass("))
+        XCTAssertTrue(stage.contains("in: stageShape"))
 
         let iconBar = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
         XCTAssertTrue(iconBar.contains("GlassRadius.large + AppSpacing.small"))
@@ -100,6 +101,29 @@ final class LiquidGlassStyleTests: XCTestCase {
 
         let header = try sourceContents(at: "QLexi/macOS/Views/Components/WorkspaceHeader.swift")
         XCTAssertTrue(header.contains(".liquidGlassToolbarCapsule()"))
+    }
+
+    func testLargeScrollPanesKeepSolidRoleTonesWithoutGlassNesting() throws {
+        let expectations: [(path: String, token: String)] = [
+            ("QLexi/macOS/Views/Components/OutputPaneView.swift", ".background(theme.outputBackground)"),
+            ("QLexi/macOS/Views/Components/InsightsPaneView.swift", ".background(theme.insightsBackground)"),
+            ("QLexi/macOS/Views/Components/TranslationFooterView.swift", ".background(theme.footerBackground)"),
+            ("QLexi/macOS/Views/Settings/SettingsSidebarView.swift", ".background(theme.outerBackground)"),
+            ("QLexi/macOS/Views/Settings/SettingsWorkspace.swift", ".background(theme.stageBackground)"),
+            ("QLexi/macOS/Views/Settings/SettingsComponents.swift", ".background(theme.stageBackground)")
+        ]
+        for expectation in expectations {
+            let source = try sourceContents(at: expectation.path)
+            XCTAssertTrue(source.contains(expectation.token), expectation.path)
+            XCTAssertFalse(source.contains(".liquidGlassPane("), expectation.path)
+        }
+    }
+
+    func testIconTooltipUsesFixedSizeLabel() throws {
+        let source = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
+        XCTAssertTrue(source.contains(".lineLimit(1)"))
+        XCTAssertTrue(source.contains(".fixedSize()"))
+        XCTAssertTrue(source.contains(".padding(.top, MainPopoverView.Layout.workspaceHeaderHeight)"))
     }
 
     // MARK: - Helpers

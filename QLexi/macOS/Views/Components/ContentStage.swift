@@ -22,7 +22,11 @@ internal struct ContentStage<Content: View>: View {
     internal var body: some View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .liquidGlass(in: stageShape, fallbackFill: theme.stageBackground)
+            .liquidGlass(
+                in: stageShape,
+                fallbackFill: theme.stageBackground,
+                showsTrailingBorder: false
+            )
     }
 }
 

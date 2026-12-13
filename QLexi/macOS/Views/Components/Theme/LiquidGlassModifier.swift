@@ -58,6 +58,7 @@ internal struct LiquidGlassModifier<S: Shape>: ViewModifier {
     internal var fallbackFill: Color?
     internal var showsShadow = true
     internal var showsBorder = true
+    internal var showsTrailingBorder = true
     internal var clipsContent = true
 
     internal func body(content: Content) -> some View {
@@ -71,7 +72,17 @@ internal struct LiquidGlassModifier<S: Shape>: ViewModifier {
         }
         .overlay {
             if showsBorder {
-                shape.stroke(theme.subtleBorder, lineWidth: 1)
+                Group {
+                    if showsTrailingBorder {
+                        shape.stroke(theme.subtleBorder, lineWidth: 1)
+                    } else {
+                        shape
+                            .stroke(theme.subtleBorder, lineWidth: 1)
+                            .padding(.trailing, -1)
+                            .padding(.bottom, -1)
+                    }
+                }
+                .allowsHitTesting(false)
             }
         }
         .shadow(
@@ -125,8 +136,10 @@ internal struct LiquidGlassModifier<S: Shape>: ViewModifier {
     @available(macOS 26, *)
     private func makeGlass() -> Glass {
         var glass = Glass.regular
-        if let tintColor {
-            glass = glass.tint(tintColor)
+        // Without an explicit tint, the fallback fill doubles as the native
+        // tint so role surface tones (stage, pane) survive on macOS 26.
+        if let effectiveTint = tintColor ?? fallbackFill {
+            glass = glass.tint(effectiveTint)
         }
         return glass
     }
@@ -158,6 +171,7 @@ internal struct LiquidGlassTopHighlightModifier<S: Shape>: ViewModifier {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .clipShape(shape)
+                .allowsHitTesting(false)
             }
         }
     }
@@ -191,12 +205,15 @@ internal extension View {
     /// `.glassEffect()` on macOS 26+, otherwise a `.regularMaterial`
     /// fallback with a translucent `fallbackFill` wash, the top inner
     /// highlight, a `subtle-border` stroke, and the `shadow-color` shadow.
+    /// Without an explicit `tintColor`, `fallbackFill` also tints the
+    /// native glass so role surface tones survive on every system.
     func liquidGlass<S: Shape>(
         in shape: S,
         tintColor: Color? = nil,
         fallbackFill: Color? = nil,
         showsShadow: Bool = true,
-        clipsContent: Bool = true
+        clipsContent: Bool = true,
+        showsTrailingBorder: Bool = true
     ) -> some View {
         modifier(
             LiquidGlassModifier(
@@ -205,6 +222,7 @@ internal extension View {
                 fallbackFill: fallbackFill,
                 showsShadow: showsShadow,
                 showsBorder: true,
+                showsTrailingBorder: showsTrailingBorder,
                 clipsContent: clipsContent
             )
         )
@@ -216,14 +234,26 @@ internal extension View {
         tintColor: Color? = nil,
         fallbackFill: Color? = nil,
         showsShadow: Bool = true,
-        clipsContent: Bool = true
+        clipsContent: Bool = true,
+        showsTrailingBorder: Bool = true
     ) -> some View {
         liquidGlass(
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
             tintColor: tintColor,
             fallbackFill: fallbackFill,
             showsShadow: showsShadow,
-            clipsContent: clipsContent
+            clipsContent: clipsContent,
+            showsTrailingBorder: showsTrailingBorder
+        )
+    }
+
+    /// Inline glass banner (error/recoverable notices) with `radius-small`
+    /// corners and no shadow, for collection panels that avoid radius tokens.
+    func liquidGlassBanner(fallbackFill: Color? = nil) -> some View {
+        liquidGlassPanel(
+            cornerRadius: GlassRadius.small,
+            fallbackFill: fallbackFill,
+            showsShadow: false
         )
     }
 
@@ -248,6 +278,7 @@ internal extension View {
                 fallbackFill: fallbackFill,
                 showsShadow: false,
                 showsBorder: false,
+                showsTrailingBorder: true,
                 clipsContent: false
             )
         )

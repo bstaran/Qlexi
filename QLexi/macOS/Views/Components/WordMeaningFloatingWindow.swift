@@ -73,7 +73,8 @@ struct WordMeaningWindowContentView: View {
                     isSavedWord: viewModel.vocabularyViewModel.savedWordTexts.contains(word.lowercased()),
                     sourceLanguage: viewModel.lastResolvedSourceLanguage,
                     onSave: onSave,
-                    onOpenVocab: onOpenVocab
+                    onOpenVocab: onOpenVocab,
+                    usesGlassPanel: false
                 )
             }
 
@@ -90,7 +91,8 @@ struct WordMeaningWindowContentView: View {
         .liquidGlassPanel(
             cornerRadius: GlassRadius.medium,
             tintColor: theme.glassPanelBackground.opacity(0.92),
-            fallbackFill: theme.glassPanelBackground.opacity(0.92)
+            fallbackFill: theme.glassPanelBackground.opacity(0.92),
+            showsShadow: false
         )
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height

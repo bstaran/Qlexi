@@ -77,7 +77,7 @@ struct InsightsPaneView: View {
         }
         .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .liquidGlassPane(fallbackFill: theme.insightsBackground)
+        .background(theme.insightsBackground)
     }
 
     // MARK: - Follow-up Buttons

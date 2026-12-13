@@ -49,7 +49,7 @@ struct TranslationFooterView: View {
         }
         .padding(.horizontal, compactMode ? AppSpacing.small + 2 : AppSpacing.large)
         .padding(.vertical, compactMode ? AppSpacing.small : AppSpacing.medium)
-        .liquidGlassPane(fallbackFill: theme.footerBackground)
+        .background(theme.footerBackground)
         .overlay(Rectangle().fill(theme.borderColor).frame(height: 1), alignment: .top)
     }
 }

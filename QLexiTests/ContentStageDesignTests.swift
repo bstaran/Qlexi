@@ -11,7 +11,8 @@ final class ContentStageDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("theme.stageBackground"))
         XCTAssertTrue(source.contains("UnevenRoundedRectangle"))
         XCTAssertTrue(source.contains("topLeadingRadius: GlassRadius.large"))
-        XCTAssertTrue(source.contains(".liquidGlass(in: stageShape"))
+        XCTAssertTrue(source.contains(".liquidGlass("))
+        XCTAssertTrue(source.contains("in: stageShape"))
         XCTAssertFalse(source.contains("AppSpacing.medium"))
     }
 

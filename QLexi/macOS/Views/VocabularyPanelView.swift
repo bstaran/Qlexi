@@ -426,11 +426,7 @@ struct VocabularyPanelView: View {
             .padding(.leading, 12)
             .padding(.trailing, 6)
             .padding(.vertical, 6)
-            .liquidGlassPanel(
-                cornerRadius: AppSpacing.small,
-                fallbackFill: theme.glassPanelBackground.opacity(0.82),
-                showsShadow: false
-            )
+            .liquidGlassBanner(fallbackFill: theme.glassPanelBackground.opacity(0.82))
             .transition(
                 AppMotion.subtleTransition(
                     reduceMotion: accessibilityReduceMotion,

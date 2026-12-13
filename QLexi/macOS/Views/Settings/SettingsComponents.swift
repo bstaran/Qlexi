@@ -210,7 +210,7 @@ private struct QLexiSettingsFormStyleModifier: ViewModifier {
                 .contentMargins(.bottom, AppSpacing.xLarge, for: .scrollContent)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .liquidGlassPane(fallbackFill: theme.stageBackground)
+        .background(theme.stageBackground)
     }
 }
 

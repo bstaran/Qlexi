@@ -20,10 +20,43 @@ struct WordMeaningPanelView: View {
     let sourceLanguage: String
     var onSave: () -> Void
     var onOpenVocab: () -> Void
+    /// Floating window hosts already provide the glass surface and window
+    /// shadow, so the hosted card skips its own glass panel there.
+    var usesGlassPanel = true
 
     @State private var ttsService = TTSService.shared
 
     var body: some View {
+        panelSurface
+            .transition(
+                AppMotion.subtleTransition(
+                    reduceMotion: accessibilityReduceMotion,
+                    offset: 6
+                )
+            )
+    }
+
+    @ViewBuilder
+    private var panelSurface: some View {
+        if usesGlassPanel {
+            panelContent
+                .liquidGlassPanel(
+                    cornerRadius: GlassRadius.small,
+                    tintColor: theme.cardBackground,
+                    fallbackFill: theme.cardBackground
+                )
+        } else {
+            panelContent
+                .background(theme.cardBackground)
+                .cornerRadius(GlassRadius.small)
+                .overlay(
+                    RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        .stroke(theme.borderColor, lineWidth: 1)
+                )
+        }
+    }
+
+    private var panelContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
 
@@ -38,17 +71,6 @@ struct WordMeaningPanelView: View {
             }
         }
         .padding(AppSpacing.small + 2)
-        .liquidGlassPanel(
-            cornerRadius: GlassRadius.small,
-            tintColor: theme.cardBackground,
-            fallbackFill: theme.cardBackground
-        )
-        .transition(
-            AppMotion.subtleTransition(
-                reduceMotion: accessibilityReduceMotion,
-                offset: 6
-            )
-        )
     }
 
     // MARK: - Header Row
