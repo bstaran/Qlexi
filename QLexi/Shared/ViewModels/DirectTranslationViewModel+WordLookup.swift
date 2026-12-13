@@ -61,6 +61,8 @@ extension DirectTranslationViewModel {
         let targetLanguage = lastResolvedTargetLanguage
 
         Task { [weak self] in
+            guard let self else { return }
+
             let vocabularyWord = VocabularyWord(
                 word: word,
                 meaning: meaning?.meaning ?? "",
@@ -73,9 +75,9 @@ extension DirectTranslationViewModel {
                 targetLanguage: targetLanguage
             )
 
-            let result = await vocabularyViewModel.addWordReturningResult(vocabularyWord)
+            let result = await self.vocabularyViewModel.addWordReturningResult(vocabularyWord)
 
-            guard let self, !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
 
             self.clearWordSelection()
 
