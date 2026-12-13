@@ -220,7 +220,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
         await waitForTranslationToComplete(viewModel)
 
         viewModel.selectWord("hello")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
 
         XCTAssertEqual(viewModel.selectedWordForSave, "hello")
         XCTAssertEqual(viewModel.selectedWordMeaning?.meaning, "인사말")
@@ -241,7 +241,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
         await waitForTranslationToComplete(viewModel)
 
         viewModel.selectWord("hello")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
 
         viewModel.selectWord("hello")
 
@@ -259,7 +259,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
 
         await mockService.setError(.rateLimitExceeded)
         viewModel.selectWord("hello")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
 
         XCTAssertEqual(viewModel.selectedWordMeaning?.meaning, "의미를 찾지 못했습니다")
         XCTAssertFalse(viewModel.isLookingUpWord)
@@ -274,10 +274,10 @@ final class DirectTranslationViewModelTests: XCTestCase {
         await waitForTranslationToComplete(viewModel)
 
         viewModel.selectWord("world")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
 
         viewModel.saveSelectedWord()
-        try await waitUntil(timeout: 2.0) {
+        await waitUntil(timeout: 2.0) {
             !self.viewModel.vocabularyViewModel.words.isEmpty && self.viewModel.addedWordFeedback != nil
         }
 
@@ -298,7 +298,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
         UserDefaults.standard.set(false, forKey: StorageKeys.enableStreaming)
         await mockService.setTranslateResult("번역 결과")
 
-        try await vocabularyViewModel.addWordReturningResult(
+        _ = await vocabularyViewModel.addWordReturningResult(
             VocabularyWord(
                 word: "hello",
                 originalSentence: "hello",
@@ -313,10 +313,10 @@ final class DirectTranslationViewModelTests: XCTestCase {
 
         await mockService.setChatResult(#"{"meaning":"뜻","usage":"","forms":null,"baseForm":null}"#)
         viewModel.selectWord("hello")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
 
         viewModel.saveSelectedWord()
-        try await waitUntil(timeout: 2.0) { self.viewModel.addedWordFeedback != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.addedWordFeedback != nil }
 
         XCTAssertEqual(viewModel.addedWordFeedback, "'hello' 이미 저장됨")
     }
@@ -330,7 +330,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
         await waitForTranslationToComplete(viewModel)
 
         viewModel.selectWord("first")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
         XCTAssertEqual(viewModel.selectedWordForSave, "first")
 
         viewModel.translate(text: "second text")
@@ -380,7 +380,7 @@ final class DirectTranslationViewModelTests: XCTestCase {
 
         viewModel.setOriginalTextExpanded(true)
         viewModel.selectWord("hello")
-        try await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
+        await waitUntil(timeout: 2.0) { self.viewModel.selectedWordMeaning != nil }
         XCTAssertEqual(viewModel.selectedWordForSave, "hello")
 
         viewModel.setOriginalTextExpanded(false)

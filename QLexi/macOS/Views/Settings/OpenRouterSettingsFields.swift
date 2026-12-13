@@ -17,7 +17,7 @@ internal struct OpenRouterSettingsFields: View {
     internal let purpose: AIUsagePurpose
     internal let isActive: Bool
     internal let onSettingsChanged: () -> Void
-    internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
+    internal let onConnectionStateChanged: ProviderConnectionStateHandler
 
     @Environment(\.appLanguage) private var language
     @State private var apiKey = ""
@@ -32,7 +32,7 @@ internal struct OpenRouterSettingsFields: View {
         purpose: AIUsagePurpose = .generalTranslation,
         isActive: Bool,
         onSettingsChanged: @escaping () -> Void = {},
-        onConnectionStateChanged: @escaping (ProviderConnectionViewState, String?) -> Void = { _, _ in }
+        onConnectionStateChanged: @escaping ProviderConnectionStateHandler = { _, _ in }
     ) {
         self.purpose = purpose
         self.isActive = isActive
@@ -204,7 +204,9 @@ internal struct OpenRouterSettingsFields: View {
                 ProviderSettingsStore.setConnected(connected, for: .openrouter)
                 onSettingsChanged()
             },
-            onStateChanged: onConnectionStateChanged
+            onStateChanged: { state, message in
+                onConnectionStateChanged(state, message)
+            }
         )
     }
 }

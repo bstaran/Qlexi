@@ -79,7 +79,7 @@ struct OpenRouterRequestOptions: Equatable, Sendable {
     /// OpenRouter upstream provider slug 고정 목록 (예: groq, cerebras)
     var preferredProviders: [String]
 
-    init(
+    nonisolated init(
         routingMode: OpenRouterRoutingMode = .balanced,
         preferredProviders: [String] = []
     ) {

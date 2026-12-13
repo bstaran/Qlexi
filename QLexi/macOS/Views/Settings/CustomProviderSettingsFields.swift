@@ -16,7 +16,7 @@ internal struct CustomProviderSettingsFields: View {
 
     internal let provider: CustomOpenAIProvider
     internal let onSettingsChanged: () -> Void
-    internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
+    internal let onConnectionStateChanged: ProviderConnectionStateHandler
     internal let onProviderDeletionStarted: (UUID) -> Void
     internal let onProviderDeleted: (UUID) -> Void
 
@@ -230,7 +230,9 @@ internal struct CustomProviderSettingsFields: View {
                 CustomOpenAIProviderStore.setConnected(connected, id: providerID)
                 onSettingsChanged()
             },
-            onStateChanged: onConnectionStateChanged
+            onStateChanged: { state, message in
+                onConnectionStateChanged(state, message)
+            }
         )
     }
 

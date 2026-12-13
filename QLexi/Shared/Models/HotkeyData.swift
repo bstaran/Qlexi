@@ -82,7 +82,7 @@ enum HotkeyType: String, CaseIterable, Codable {
     }
 
     /// EventHotKeyID에 사용할 고유 ID
-    var hotkeyID: UInt32 {
+    nonisolated var hotkeyID: UInt32 {
         switch self {
         case .activateApp: return 1
         case .translateSelection: return 2

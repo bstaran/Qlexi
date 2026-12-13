@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - Gemini Wire Adapter
 
-struct GeminiWireAdapter: AIProviderWireAdapter {
+nonisolated struct GeminiWireAdapter: AIProviderWireAdapter {
     let providerName = "Gemini"
 
     func makeChatRequest(

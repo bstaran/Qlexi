@@ -33,6 +33,11 @@ internal enum ProviderSettingsErrorMessage {
     }
 }
 
+// MARK: - Provider Connection State Handler
+
+internal typealias ProviderConnectionStateHandler =
+    @MainActor @Sendable (ProviderConnectionViewState, String?) -> Void
+
 // MARK: - Provider Connection Verifier
 
 @MainActor

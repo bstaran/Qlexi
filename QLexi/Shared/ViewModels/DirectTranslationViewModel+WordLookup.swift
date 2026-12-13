@@ -59,6 +59,7 @@ extension DirectTranslationViewModel {
         let meaning = selectedWordMeaning
         let sourceLanguage = lastResolvedSourceLanguage
         let targetLanguage = lastResolvedTargetLanguage
+        let vocabularyViewModel = self.vocabularyViewModel
 
         Task { [weak self] in
             let vocabularyWord = VocabularyWord(

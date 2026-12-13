@@ -90,11 +90,11 @@ final class ChatViewModel: TranslationTaskHost {
 
     init(
         historyService: HistoryService = .shared,
-        preferences: TranslationPreferences = TranslationPreferences(),
+        preferences: TranslationPreferences? = nil,
         languageDetector: ((String) -> String?)? = nil
     ) {
         self.historyService = historyService
-        self.preferences = preferences
+        self.preferences = preferences ?? TranslationPreferences()
         self.languageDetector = languageDetector
         refreshAIService()
     }
@@ -104,11 +104,11 @@ final class ChatViewModel: TranslationTaskHost {
     init(
         testService: any AIService,
         historyService: HistoryService = .shared,
-        preferences: TranslationPreferences = TranslationPreferences(),
+        preferences: TranslationPreferences? = nil,
         languageDetector: ((String) -> String?)? = nil
     ) {
         self.historyService = historyService
-        self.preferences = preferences
+        self.preferences = preferences ?? TranslationPreferences()
         self.languageDetector = languageDetector
         self.aiService = testService
         self._isTestMode = true

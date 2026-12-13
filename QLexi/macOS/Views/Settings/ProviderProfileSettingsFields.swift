@@ -16,7 +16,7 @@ internal struct ProviderProfileSettingsFields: View {
 
     internal let profile: AIProviderProfile
     internal let onSettingsChanged: () -> Void
-    internal let onConnectionStateChanged: (ProviderConnectionViewState, String?) -> Void
+    internal let onConnectionStateChanged: ProviderConnectionStateHandler
     internal let onProfileDeletionStarted: (UUID) -> Void
     internal let onProfileDeleted: (UUID) -> Void
 
@@ -39,7 +39,7 @@ internal struct ProviderProfileSettingsFields: View {
     internal init(
         profile: AIProviderProfile,
         onSettingsChanged: @escaping () -> Void = {},
-        onConnectionStateChanged: @escaping (ProviderConnectionViewState, String?) -> Void = { _, _ in },
+        onConnectionStateChanged: @escaping ProviderConnectionStateHandler = { _, _ in },
         onProfileDeletionStarted: @escaping (UUID) -> Void = { _ in },
         onProfileDeleted: @escaping (UUID) -> Void = { _ in }
     ) {
@@ -351,7 +351,9 @@ internal struct ProviderProfileSettingsFields: View {
                 AIProviderProfileStore.setConnected(connected, id: profileID)
                 onSettingsChanged()
             },
-            onStateChanged: onConnectionStateChanged
+            onStateChanged: { state, message in
+                onConnectionStateChanged(state, message)
+            }
         )
     }
 
