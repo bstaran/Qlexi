@@ -114,25 +114,33 @@ enum MainWindowFrameResolver {
     ///
     /// - No stored frame: the default frame size, clamped into `visibleFrame`
     ///   and centered there.
-    /// - Stored height equal to the visible height: treated as a frame
-    ///   corrupted by the height-growth bug and corrected to the default frame.
+    /// - Stored height equal to the visible height, while
+    ///   `correctsMaxHeight` is true: treated as a frame corrupted by the
+    ///   height-growth bug. The height resets to the default height while the
+    ///   stored width (also chosen by the user) is kept. Callers gate this
+    ///   with a one-time migration flag so a height the user later fills
+    ///   intentionally is preserved from then on.
     /// - Stored size larger than the visible frame: clamped into the visible
     ///   frame (size first, then origin so the rect stays fully inside).
     /// - Otherwise: the stored frame, clamped into the visible frame.
     static func frameToApply(
         storedFrame: NSRect?,
         visibleFrame: NSRect,
-        defaultFrameSize: NSSize
+        defaultFrameSize: NSSize,
+        correctsMaxHeight: Bool
     ) -> NSRect {
-        let defaultFrame = centeredFrame(
-            size: clampedSize(defaultFrameSize, to: visibleFrame.size),
-            in: visibleFrame
-        )
+        let defaultSize = clampedSize(defaultFrameSize, to: visibleFrame.size)
+        let defaultFrame = centeredFrame(size: defaultSize, in: visibleFrame)
 
         guard let storedFrame else { return defaultFrame }
 
-        if abs(storedFrame.height - visibleFrame.height) < heightEqualityTolerance {
-            return defaultFrame
+        if correctsMaxHeight,
+           abs(storedFrame.height - visibleFrame.height) < heightEqualityTolerance {
+            let correctedSize = NSSize(
+                width: clampedSize(storedFrame.size, to: visibleFrame.size).width,
+                height: defaultSize.height
+            )
+            return centeredFrame(size: correctedSize, in: visibleFrame)
         }
 
         let size = clampedSize(storedFrame.size, to: visibleFrame.size)

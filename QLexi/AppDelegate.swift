@@ -190,7 +190,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Window Positioning
 
-    /// 스크린: 명시 지정이 있으면 그 스크린, 없으면 마우스 커서가 있는 스크린, 없으면 메인 스크린.
+    /// One-time migration flag for issue #3: once set, a later full-height
+    /// frame is treated as the user's intentional choice and preserved.
+    private static let maxHeightCorrectionDefaultsKey = "MainWindowFrameHeightFix.v1"
+
+    /// Screen to use: the explicit target if given, otherwise the screen
+    /// containing the mouse pointer, otherwise the main screen.
     private func screenForMainWindow(targetScreen: NSScreen?) -> NSScreen? {
         if let targetScreen {
             return targetScreen
@@ -201,15 +206,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } ?? NSScreen.main
     }
 
-    /// 저장 프레임(autosave 문자열)을 읽어 보정된 초기 프레임을 명시 적용합니다 (이슈 #3).
+    /// Applies the corrected initial frame derived from the stored frame (issue #3).
     ///
-    /// - 저장 프레임 없음: 기본 콘텐츠 크기를 대상 화면 visibleFrame에 clamp해 중앙 배치
-    /// - 높이 == visibleFrame 높이로 저장됨: 버그로 손상된 프레임으로 보고 기본 크기로 보정
-    /// - 저장 크기가 현재 화면보다 큼: 대상 화면 visibleFrame 안으로 clamp
+    /// - No stored frame: default content size clamped into the target
+    ///   screen's visible frame, centered.
+    /// - Stored height equal to the visible height: corrected to the default
+    ///   height (stored width kept), but only as a one-time migration gated
+    ///   by `maxHeightCorrectionDefaultsKey`. After it runs, a full-height
+    ///   frame is preserved as the user's intentional choice.
+    /// - Stored size larger than the current screen: clamped into the target
+    ///   screen's visible frame.
     private func applyInitialFrame(
         to window: NSWindow,
         storedFrame: NSRect?,
-        targetScreen: NSScreen?
+        targetScreen: NSScreen?,
+        defaults: UserDefaults
     ) {
         guard let fallbackScreen = screenForMainWindow(targetScreen: targetScreen) else {
             window.center()
@@ -224,12 +235,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let defaultFrameSize = window.frameRect(
             forContentRect: NSRect(origin: .zero, size: MainWindowFrameResolver.defaultContentSize)
         ).size
+        let correctsMaxHeight = !defaults.bool(forKey: Self.maxHeightCorrectionDefaultsKey)
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: storedFrame,
             visibleFrame: visibleFrame,
-            defaultFrameSize: defaultFrameSize
+            defaultFrameSize: defaultFrameSize,
+            correctsMaxHeight: correctsMaxHeight
         )
         window.setFrame(frame, display: true)
+
+        if correctsMaxHeight {
+            defaults.set(true, forKey: Self.maxHeightCorrectionDefaultsKey)
+        }
     }
 
     // MARK: - Window Builders
@@ -238,7 +255,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         makeMainWindow(autosaveName: "MainWindow", defaults: .standard, targetScreen: nil)
     }
 
-    /// 테스트에서 실제 defaults를 건드리지 않도록 autosave 이름·defaults·대상 화면을 주입할 수 있게 한 빌더.
+    /// Injectable builder for tests. The stored frame is read from `defaults`
+    /// and the target screen can be pinned, while AppKit still writes the
+    /// frame autosave to `UserDefaults.standard` under `autosaveName` — tests
+    /// pass a unique name and remove that key afterwards.
     func makeMainWindow(
         autosaveName: String,
         defaults: UserDefaults,
@@ -272,8 +292,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .withTheme()
         )
         hostingController.safeAreaRegions = []
-        // hostingController를 contentViewController로 직접 설치하면 레이아웃마다 높이가 늘어납니다 (이슈 #3).
-        // 빈 컨테이너에 자식으로 넣고 4변 고정해 저장된 프레임이 그대로 유지되게 합니다.
+        // Installing the hosting controller directly as the content view
+        // controller grows the window height on every layout pass (issue #3).
+        // Nest it in an empty container pinned to all four edges instead.
         let contentController = MainWindowContentController(hostingController: hostingController)
         window.contentViewController = contentController
         window.isMovable = !mainWindowCoordinator.isSettingsPresented
@@ -285,12 +306,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             height: MainPopoverView.Layout.windowMinHeight
         )
 
-        // 위치 자동 저장/복원. 이후 보정된 초기 프레임을 명시 적용합니다 (이슈 #3).
+        // Frame autosave/restore, then explicitly apply the corrected initial frame (issue #3).
         let storedFrame = MainWindowFrameResolver.parseStoredFrame(
             defaults.string(forKey: "NSWindow Frame \(autosaveName)")
         )
         window.setFrameAutosaveName(autosaveName)
-        applyInitialFrame(to: window, storedFrame: storedFrame, targetScreen: targetScreen)
+        applyInitialFrame(to: window, storedFrame: storedFrame, targetScreen: targetScreen, defaults: defaults)
         window.isReleasedWhenClosed = false
         window.delegate = self
 

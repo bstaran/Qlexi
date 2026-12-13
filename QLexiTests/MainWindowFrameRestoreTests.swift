@@ -66,7 +66,7 @@ final class MainWindowFrameRestoreTests: XCTestCase {
 
     // MARK: - Corrupted Max-Height Correction
 
-    func testMaxHeightStoredFrameIsCorrectedToDefaultSize() throws {
+    func testMaxHeightStoredFrameIsCorrectedKeepingStoredWidth() throws {
         let screen = try XCTUnwrap(NSScreen.main)
         let visible = screen.visibleFrame
         try XCTSkipUnless(
@@ -86,9 +86,42 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let window = fixture.window
         let contentSize = window.contentRect(forFrameRect: window.frame).size
 
-        XCTAssertEqual(contentSize.width, 1180, accuracy: 1.0)
+        // Height resets to the default content height; stored width stands.
+        XCTAssertEqual(contentSize.width, 970, accuracy: 1.0)
         XCTAssertEqual(contentSize.height, 760, accuracy: 1.0)
         XCTAssertLessThan(window.frame.height, visible.height)
+    }
+
+    func testSecondLaunchPreservesIntentionallyFullHeightFrame() throws {
+        let screen = try XCTUnwrap(NSScreen.main)
+        let visible = screen.visibleFrame
+        try XCTSkipUnless(
+            visible.width >= 1180 && visible.height > 792,
+            "Correction test needs a screen taller than the default window."
+        )
+        let corrupted = NSRect(
+            x: visible.minX + 100,
+            y: visible.minY,
+            width: 970,
+            height: visible.height
+        )
+        let fixture = try makeIsolatedWindow(storedFrame: corrupted, screen: screen)
+        defer { fixture.cleanup() }
+
+        // First launch of the fixed build: one-time correction runs and the
+        // migration flag is recorded in the injected suite.
+        XCTAssertLessThan(fixture.window.frame.height, visible.height)
+
+        // Second launch with the same suite/autosave name: the stored frame
+        // still reads as full height, but the flag now preserves it.
+        let secondWindow = try makeWindow(
+            screen: screen,
+            autosaveName: fixture.autosaveName,
+            suiteName: fixture.suiteName
+        )
+        defer { secondWindow.close() }
+
+        XCTAssertEqual(secondWindow.frame.height, visible.height, accuracy: 1.0)
     }
 
     // MARK: - Resolver (pure)
@@ -113,7 +146,8 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: nil,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
         XCTAssertEqual(frame.size, NSSize(width: 1180, height: 792))
@@ -126,7 +160,8 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: nil,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
         XCTAssertEqual(frame, visible)
@@ -138,24 +173,41 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: stored,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
         XCTAssertEqual(frame, stored)
     }
 
-    func testResolverCorrectsMaxHeightStoredFrameToDefault() {
+    func testResolverCorrectsMaxHeightStoredFrameKeepingStoredWidth() {
         let visible = NSRect(x: 0, y: 0, width: 2560, height: 1410)
         let stored = NSRect(x: 991, y: 0, width: 970, height: 1410)
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: stored,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
-        XCTAssertEqual(frame.size, NSSize(width: 1180, height: 792))
+        // Height resets to the default; the user-chosen width is kept.
+        XCTAssertEqual(frame.size, NSSize(width: 970, height: 792))
         XCTAssertEqual(frame.midX, visible.midX)
         XCTAssertEqual(frame.midY, visible.midY)
+    }
+
+    func testResolverPreservesMaxHeightStoredFrameAfterCorrectionAlreadyApplied() {
+        let visible = NSRect(x: 0, y: 0, width: 2560, height: 1410)
+        let stored = NSRect(x: 991, y: 0, width: 970, height: 1410)
+        let frame = MainWindowFrameResolver.frameToApply(
+            storedFrame: stored,
+            visibleFrame: visible,
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: false
+        )
+
+        // One-time migration already ran: a full-height frame now stands.
+        XCTAssertEqual(frame, stored)
     }
 
     func testResolverClampsOversizedStoredFrameIntoVisibleFrame() {
@@ -165,7 +217,8 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: stored,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
         XCTAssertEqual(frame.size, visible.size)
@@ -180,7 +233,8 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         let frame = MainWindowFrameResolver.frameToApply(
             storedFrame: stored,
             visibleFrame: visible,
-            defaultFrameSize: NSSize(width: 1180, height: 792)
+            defaultFrameSize: NSSize(width: 1180, height: 792),
+            correctsMaxHeight: true
         )
 
         XCTAssertEqual(frame.size, stored.size)
@@ -244,6 +298,12 @@ final class MainWindowFrameRestoreTests: XCTestCase {
             defaults.set(value, forKey: "NSWindow Frame \(autosaveName)")
         }
 
+        let window = try makeWindow(screen: screen, autosaveName: autosaveName, suiteName: suiteName)
+        return IsolatedWindowFixture(window: window, autosaveName: autosaveName, suiteName: suiteName)
+    }
+
+    private func makeWindow(screen: NSScreen, autosaveName: String, suiteName: String) throws -> NSWindow {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         let delegate = AppDelegate()
         let window = delegate.makeMainWindow(
             autosaveName: autosaveName,
@@ -253,6 +313,6 @@ final class MainWindowFrameRestoreTests: XCTestCase {
         // The window's delegate is weak, but the root view retains the
         // coordinator/view model it needs, so releasing the delegate after
         // creation is safe for these assertions.
-        return IsolatedWindowFixture(window: window, autosaveName: autosaveName, suiteName: suiteName)
+        return window
     }
 }
