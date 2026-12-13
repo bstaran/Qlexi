@@ -190,32 +190,62 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Window Positioning
 
-    private func centerWindowOnCurrentScreen(_ window: NSWindow) {
-        // 마우스 커서가 있는 스크린 찾기
+    /// 스크린: 명시 지정이 있으면 그 스크린, 없으면 마우스 커서가 있는 스크린, 없으면 메인 스크린.
+    private func screenForMainWindow(targetScreen: NSScreen?) -> NSScreen? {
+        if let targetScreen {
+            return targetScreen
+        }
         let mouseLocation = NSEvent.mouseLocation
-        let currentScreen = NSScreen.screens.first { screen in
+        return NSScreen.screens.first { screen in
             screen.frame.contains(mouseLocation)
         } ?? NSScreen.main
+    }
 
-        guard let screen = currentScreen else {
+    /// 저장 프레임(autosave 문자열)을 읽어 보정된 초기 프레임을 명시 적용합니다 (이슈 #3).
+    ///
+    /// - 저장 프레임 없음: 기본 콘텐츠 크기를 대상 화면 visibleFrame에 clamp해 중앙 배치
+    /// - 높이 == visibleFrame 높이로 저장됨: 버그로 손상된 프레임으로 보고 기본 크기로 보정
+    /// - 저장 크기가 현재 화면보다 큼: 대상 화면 visibleFrame 안으로 clamp
+    private func applyInitialFrame(
+        to window: NSWindow,
+        storedFrame: NSRect?,
+        targetScreen: NSScreen?
+    ) {
+        guard let fallbackScreen = screenForMainWindow(targetScreen: targetScreen) else {
             window.center()
             return
         }
 
-        // 스크린의 visible 영역 중앙에 윈도우 배치
-        let visibleFrame = screen.visibleFrame
-        let windowSize = window.frame.size
-        let x = visibleFrame.midX - windowSize.width / 2
-        let y = visibleFrame.midY - windowSize.height / 2
-
-        window.setFrameOrigin(NSPoint(x: x, y: y))
+        let visibleFrame = MainWindowFrameResolver.targetVisibleFrame(
+            storedFrame: storedFrame,
+            visibleFrames: NSScreen.screens.map(\.visibleFrame),
+            fallbackVisibleFrame: fallbackScreen.visibleFrame
+        )
+        let defaultFrameSize = window.frameRect(
+            forContentRect: NSRect(origin: .zero, size: MainWindowFrameResolver.defaultContentSize)
+        ).size
+        let frame = MainWindowFrameResolver.frameToApply(
+            storedFrame: storedFrame,
+            visibleFrame: visibleFrame,
+            defaultFrameSize: defaultFrameSize
+        )
+        window.setFrame(frame, display: true)
     }
 
     // MARK: - Window Builders
 
     func makeMainWindow() -> NSWindow {
+        makeMainWindow(autosaveName: "MainWindow", defaults: .standard, targetScreen: nil)
+    }
+
+    /// 테스트에서 실제 defaults를 건드리지 않도록 autosave 이름·defaults·대상 화면을 주입할 수 있게 한 빌더.
+    func makeMainWindow(
+        autosaveName: String,
+        defaults: UserDefaults,
+        targetScreen: NSScreen?
+    ) -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
+            contentRect: NSRect(origin: .zero, size: MainWindowFrameResolver.defaultContentSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -242,7 +272,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .withTheme()
         )
         hostingController.safeAreaRegions = []
-        window.contentViewController = hostingController
+        // hostingController를 contentViewController로 직접 설치하면 레이아웃마다 높이가 늘어납니다 (이슈 #3).
+        // 빈 컨테이너에 자식으로 넣고 4변 고정해 저장된 프레임이 그대로 유지되게 합니다.
+        let contentController = MainWindowContentController(hostingController: hostingController)
+        window.contentViewController = contentController
         window.isMovable = !mainWindowCoordinator.isSettingsPresented
         window.isMovableByWindowBackground = false
 
@@ -252,15 +285,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             height: MainPopoverView.Layout.windowMinHeight
         )
 
-        // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
-        let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
-        window.setFrameAutosaveName("MainWindow")
-        if !hasStoredMainFrame {
-            // SwiftUI 레이아웃 완료 후 중앙 배치
-            DispatchQueue.main.async { [weak self] in
-                self?.centerWindowOnCurrentScreen(window)
-            }
-        }
+        // 위치 자동 저장/복원. 이후 보정된 초기 프레임을 명시 적용합니다 (이슈 #3).
+        let storedFrame = MainWindowFrameResolver.parseStoredFrame(
+            defaults.string(forKey: "NSWindow Frame \(autosaveName)")
+        )
+        window.setFrameAutosaveName(autosaveName)
+        applyInitialFrame(to: window, storedFrame: storedFrame, targetScreen: targetScreen)
         window.isReleasedWhenClosed = false
         window.delegate = self
 
