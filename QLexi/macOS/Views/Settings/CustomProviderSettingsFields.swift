@@ -16,7 +16,7 @@ internal struct CustomProviderSettingsFields: View {
 
     internal let provider: CustomOpenAIProvider
     internal let onSettingsChanged: () -> Void
-    internal let onConnectionStateChanged: @MainActor @Sendable (ProviderConnectionViewState, String?) -> Void
+    internal let onConnectionStateChanged: ProviderConnectionStateHandler
     internal let onProviderDeletionStarted: (UUID) -> Void
     internal let onProviderDeleted: (UUID) -> Void
 

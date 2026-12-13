@@ -18,7 +18,7 @@ internal struct ProviderSettingsFields: View {
     internal let purpose: AIUsagePurpose
     internal let isActive: Bool
     internal let onSettingsChanged: () -> Void
-    internal let onConnectionStateChanged: @MainActor @Sendable (ProviderConnectionViewState, String?) -> Void
+    internal let onConnectionStateChanged: ProviderConnectionStateHandler
 
     @Environment(\.appLanguage) private var language
     @State private var apiKey = ""
@@ -34,7 +34,7 @@ internal struct ProviderSettingsFields: View {
         purpose: AIUsagePurpose = .generalTranslation,
         isActive: Bool,
         onSettingsChanged: @escaping () -> Void = {},
-        onConnectionStateChanged: @escaping @MainActor @Sendable (ProviderConnectionViewState, String?) -> Void = { _, _ in }
+        onConnectionStateChanged: @escaping ProviderConnectionStateHandler = { _, _ in }
     ) {
         self.provider = provider
         self.purpose = purpose
