@@ -190,32 +190,82 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Window Positioning
 
-    private func centerWindowOnCurrentScreen(_ window: NSWindow) {
-        // 마우스 커서가 있는 스크린 찾기
+    /// One-time migration flag for issue #3: once set, a later full-height
+    /// frame is treated as the user's intentional choice and preserved.
+    private static let maxHeightCorrectionDefaultsKey = "MainWindowFrameHeightFix.v1"
+
+    /// Screen to use: the explicit target if given, otherwise the screen
+    /// containing the mouse pointer, otherwise the main screen.
+    private func screenForMainWindow(targetScreen: NSScreen?) -> NSScreen? {
+        if let targetScreen {
+            return targetScreen
+        }
         let mouseLocation = NSEvent.mouseLocation
-        let currentScreen = NSScreen.screens.first { screen in
+        return NSScreen.screens.first { screen in
             screen.frame.contains(mouseLocation)
         } ?? NSScreen.main
+    }
 
-        guard let screen = currentScreen else {
+    /// Applies the corrected initial frame derived from the stored frame (issue #3).
+    ///
+    /// - No stored frame: default content size clamped into the target
+    ///   screen's visible frame, centered.
+    /// - Stored height equal to the visible height: corrected to the default
+    ///   height (stored width kept), but only as a one-time migration gated
+    ///   by `maxHeightCorrectionDefaultsKey`. After it runs, a full-height
+    ///   frame is preserved as the user's intentional choice.
+    /// - Stored size larger than the current screen: clamped into the target
+    ///   screen's visible frame.
+    private func applyInitialFrame(
+        to window: NSWindow,
+        storedFrame: NSRect?,
+        targetScreen: NSScreen?,
+        defaults: UserDefaults
+    ) {
+        guard let fallbackScreen = screenForMainWindow(targetScreen: targetScreen) else {
             window.center()
             return
         }
 
-        // 스크린의 visible 영역 중앙에 윈도우 배치
-        let visibleFrame = screen.visibleFrame
-        let windowSize = window.frame.size
-        let x = visibleFrame.midX - windowSize.width / 2
-        let y = visibleFrame.midY - windowSize.height / 2
+        let visibleFrame = MainWindowFrameResolver.targetVisibleFrame(
+            storedFrame: storedFrame,
+            visibleFrames: NSScreen.screens.map(\.visibleFrame),
+            fallbackVisibleFrame: fallbackScreen.visibleFrame
+        )
+        let defaultFrameSize = window.frameRect(
+            forContentRect: NSRect(origin: .zero, size: MainWindowFrameResolver.defaultContentSize)
+        ).size
+        let correctsMaxHeight = !defaults.bool(forKey: Self.maxHeightCorrectionDefaultsKey)
+        let frame = MainWindowFrameResolver.frameToApply(
+            storedFrame: storedFrame,
+            visibleFrame: visibleFrame,
+            defaultFrameSize: defaultFrameSize,
+            correctsMaxHeight: correctsMaxHeight
+        )
+        window.setFrame(frame, display: true)
 
-        window.setFrameOrigin(NSPoint(x: x, y: y))
+        if correctsMaxHeight {
+            defaults.set(true, forKey: Self.maxHeightCorrectionDefaultsKey)
+        }
     }
 
     // MARK: - Window Builders
 
     func makeMainWindow() -> NSWindow {
+        makeMainWindow(autosaveName: "MainWindow", defaults: .standard, targetScreen: nil)
+    }
+
+    /// Injectable builder for tests. The stored frame is read from `defaults`
+    /// and the target screen can be pinned, while AppKit still writes the
+    /// frame autosave to `UserDefaults.standard` under `autosaveName` — tests
+    /// pass a unique name and remove that key afterwards.
+    func makeMainWindow(
+        autosaveName: String,
+        defaults: UserDefaults,
+        targetScreen: NSScreen?
+    ) -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
+            contentRect: NSRect(origin: .zero, size: MainWindowFrameResolver.defaultContentSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -242,7 +292,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .withTheme()
         )
         hostingController.safeAreaRegions = []
-        window.contentViewController = hostingController
+        // Installing the hosting controller directly as the content view
+        // controller grows the window height on every layout pass (issue #3).
+        // Nest it in an empty container pinned to all four edges instead.
+        let contentController = MainWindowContentController(hostingController: hostingController)
+        window.contentViewController = contentController
         window.isMovable = !mainWindowCoordinator.isSettingsPresented
         window.isMovableByWindowBackground = false
 
@@ -252,15 +306,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             height: MainPopoverView.Layout.windowMinHeight
         )
 
-        // 위치 자동 저장/복원 (최초 실행 시 현재 모니터 중앙 배치)
-        let hasStoredMainFrame = UserDefaults.standard.string(forKey: "NSWindow Frame MainWindow") != nil
-        window.setFrameAutosaveName("MainWindow")
-        if !hasStoredMainFrame {
-            // SwiftUI 레이아웃 완료 후 중앙 배치
-            DispatchQueue.main.async { [weak self] in
-                self?.centerWindowOnCurrentScreen(window)
-            }
-        }
+        // Frame autosave/restore, then explicitly apply the corrected initial frame (issue #3).
+        let storedFrame = MainWindowFrameResolver.parseStoredFrame(
+            defaults.string(forKey: "NSWindow Frame \(autosaveName)")
+        )
+        window.setFrameAutosaveName(autosaveName)
+        applyInitialFrame(to: window, storedFrame: storedFrame, targetScreen: targetScreen, defaults: defaults)
         window.isReleasedWhenClosed = false
         window.delegate = self
 
