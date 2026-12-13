@@ -104,6 +104,7 @@ internal struct AddCustomProviderSheet: View {
                 Button(language.text(ko: "취소", en: "Cancel")) {
                     dismiss()
                 }
+                .buttonStyle(.bordered)
                 .keyboardShortcut(.cancelAction)
 
                 Button(language.text(ko: "저장", en: "Save")) {

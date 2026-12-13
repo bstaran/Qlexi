@@ -88,7 +88,6 @@ struct WordMeaningWindowContentView: View {
         }
         .padding(AppSpacing.medium)
         .frame(width: WordMeaningWindowLayout.width)
-        .background(windowBackground)
         .liquidGlassSurface(in: windowSurfaceShape)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -105,11 +104,6 @@ struct WordMeaningWindowContentView: View {
 
     private var windowSurfaceShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-    }
-
-    private var windowBackground: some View {
-        VisualEffectView(material: .popover, blendingMode: .behindWindow)
-            .clipShape(windowSurfaceShape)
     }
 
     private func feedbackRow(_ feedback: String) -> some View {

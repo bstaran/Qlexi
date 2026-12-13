@@ -75,7 +75,8 @@ internal struct WorkspaceHeaderToolbar<Content: View>: View {
                 content
             }
             .padding(.horizontal, AppSpacing.xSmall)
-            .frame(height: WorkspaceHeaderToolbarMetrics.height)
+            .padding(.vertical, AppSpacing.xSmall)
+            .frame(minHeight: WorkspaceHeaderToolbarMetrics.height)
             .liquidGlassSurface(in: Capsule())
         }
     }
@@ -128,10 +129,9 @@ internal struct WorkspaceHeaderSearchContainer<Field: View>: View {
             }
         }
         .padding(.horizontal, AppSpacing.small)
-        .frame(
-            width: WorkspaceHeaderToolbarMetrics.searchWidth,
-            height: WorkspaceHeaderToolbarMetrics.controlHeight
-        )
+        .padding(.vertical, 3)
+        .frame(width: WorkspaceHeaderToolbarMetrics.searchWidth)
+        .frame(minHeight: WorkspaceHeaderToolbarMetrics.controlHeight)
         .background(
             theme.hoverOverlay,
             in: RoundedRectangle(
@@ -178,8 +178,8 @@ internal struct WorkspaceHeaderToolbarChipLabel<Content: View>: View {
         content
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, AppSpacing.small)
-            .frame(minWidth: 28)
-            .frame(height: WorkspaceHeaderToolbarMetrics.controlHeight)
+            .padding(.vertical, 2)
+            .frame(minWidth: 28, minHeight: WorkspaceHeaderToolbarMetrics.controlHeight)
             .background(backgroundColor, in: chipShape)
             .contentShape(chipShape)
             .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)

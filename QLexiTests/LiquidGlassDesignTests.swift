@@ -123,7 +123,7 @@ final class LiquidGlassDesignTests: XCTestCase {
         }
     }
 
-    func testFloatingWindowsUseNativeLiquidGlassWithoutTranslucentColorStacking() throws {
+    func testFloatingWindowsUseNativeLiquidGlassWithoutMaterialStacking() throws {
         let floatingPaths = [
             "QLexi/macOS/Views/DirectTranslationView.swift",
             "QLexi/macOS/Views/OCRLanguagePickerView.swift",
@@ -134,7 +134,8 @@ final class LiquidGlassDesignTests: XCTestCase {
             let source = try sourceContents(at: path)
             XCTAssertTrue(source.contains(".liquidGlassSurface("), path)
             XCTAssertTrue(source.contains("GlassRadius.medium"), path)
-            XCTAssertTrue(source.contains("material: .popover"), path)
+            XCTAssertFalse(source.contains("VisualEffectView"), path)
+            XCTAssertFalse(source.contains("material: .popover"), path)
             XCTAssertFalse(source.contains("glassPanelBackground.opacity("), path)
         }
 

@@ -95,7 +95,6 @@ struct OCRLanguagePickerView: View {
         }
         .padding(AppSpacing.xLarge)
         .frame(width: 320)
-        .background(panelBackground)
         .liquidGlassSurface(in: panelSurfaceShape)
     }
 
@@ -117,14 +116,6 @@ struct OCRLanguagePickerView: View {
 
     private var panelSurfaceShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-    }
-
-    private var panelBackground: some View {
-        VisualEffectView(
-            material: .popover,
-            blendingMode: .behindWindow
-        )
-        .clipShape(panelSurfaceShape)
     }
 }
 

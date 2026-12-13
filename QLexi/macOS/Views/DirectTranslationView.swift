@@ -64,7 +64,6 @@ struct DirectTranslationView: View {
             minHeight: DirectTranslationLayout.minimumHeight,
             maxHeight: DirectTranslationLayout.maximumHeight
         )
-        .background(hudBackground)
         .liquidGlassSurface(in: hudSurfaceShape)
     }
 
@@ -327,14 +326,6 @@ struct DirectTranslationView: View {
 
     private var hudSurfaceShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-    }
-
-    private var hudBackground: some View {
-        VisualEffectView(
-            material: .popover,
-            blendingMode: .behindWindow
-        )
-        .clipShape(hudSurfaceShape)
     }
 
     // MARK: - Actions

@@ -185,6 +185,7 @@ struct HotkeyRecorderView: View {
 // MARK: - Custom Button Style
 
 struct HotkeyButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let isRecording: Bool
     let theme: AnyThemeColors
 
@@ -199,7 +200,7 @@ struct HotkeyButtonStyle: ButtonStyle {
                     .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: 2)
             )
             .foregroundStyle(isRecording ? theme.textPrimary : theme.textSecondary)
-            .animation(AppMotion.feedbackAnimation, value: isRecording)
+            .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isRecording)
     }
 }
 

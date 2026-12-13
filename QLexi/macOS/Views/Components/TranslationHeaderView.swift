@@ -127,7 +127,8 @@ struct TranslationHeaderView: View {
             } label: {
                 Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
                     .padding(.horizontal, AppSpacing.small)
-                    .frame(height: WorkspaceHeaderToolbarMetrics.controlHeight)
+                    .padding(.vertical, 2)
+                    .frame(minHeight: WorkspaceHeaderToolbarMetrics.controlHeight)
                     .background(
                         isInsightsHovered ? theme.hoverOverlay : Color.clear,
                         in: RoundedRectangle(
