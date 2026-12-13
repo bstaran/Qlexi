@@ -8,6 +8,7 @@ import SwiftUI
 struct IconNavigationBar: View {
     @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var selectedTab: NavigationTab
     var isSettingsPresented = false
     var onShowSettings: (() -> Void)?
@@ -23,6 +24,12 @@ struct IconNavigationBar: View {
 
             Spacer()
 
+            Rectangle()
+                .fill(theme.dividerColor)
+                .frame(width: 28, height: 1)
+                .padding(.vertical, AppSpacing.xSmall)
+                .accessibilityHidden(true)
+
             settingsButton
                 .accessibilityHint(
                     language.text(
@@ -33,6 +40,21 @@ struct IconNavigationBar: View {
                 .padding(.bottom, AppSpacing.medium)
         }
         .frame(width: SidebarPresentation.iconOnly.width)
+        .liquidGlass(
+            in: RoundedRectangle(
+                cornerRadius: GlassRadius.large + AppSpacing.small,
+                style: .continuous
+            ),
+            tintColor: capsuleFill,
+            fallbackFill: capsuleFill,
+            clipsContent: false
+        )
+    }
+
+    private var capsuleFill: Color {
+        theme.glassPanelBackground.opacity(
+            LiquidGlassStyle.insightCardFillOpacity(isDark: colorScheme == .dark)
+        )
     }
 
     // MARK: - Icon Button
@@ -65,6 +87,7 @@ struct IconNavigationBar: View {
 
 private struct IconNavButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
     let tab: NavigationTab
     let isSelected: Bool
@@ -78,17 +101,45 @@ private struct IconNavButton: View {
                 .font(.system(size: 20))
                 .foregroundColor(iconColor)
                 .frame(width: 48, height: 48)
-                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.large, style: .continuous))
         }
         .buttonStyle(.plain)
         .background(
             selectionBackground,
-            in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
+            in: RoundedRectangle(cornerRadius: GlassRadius.large, style: .continuous)
         )
-        .help(tab.label(in: language))
+        .overlay {
+            RoundedRectangle(cornerRadius: GlassRadius.large, style: .continuous)
+                .stroke(isSelected ? theme.brandPrimaryMuted : .clear, lineWidth: 1)
+        }
+        .liquidGlassTopHighlight(
+            in: RoundedRectangle(cornerRadius: GlassRadius.large, style: .continuous),
+            isEnabled: isSelected
+        )
         .accessibilityLabel(tab.label(in: language))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .onHover { isHovered = $0 }
+        .onHover { hovering in
+            withAnimation(AppMotion.feedbackAnimation) {
+                isHovered = hovering
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isHovered {
+                Text(tab.label(in: language))
+                    .font(typography.metadata)
+                    .foregroundStyle(theme.textPrimary)
+                    .padding(.horizontal, AppSpacing.small)
+                    .padding(.vertical, AppSpacing.xSmall)
+                    .liquidGlassPanel(
+                        cornerRadius: GlassRadius.small,
+                        fallbackFill: theme.glassPanelBackground.opacity(0.82)
+                    )
+                    .offset(x: 48 + AppSpacing.small)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(AppMotion.opacityTransition)
+            }
+        }
         .padding(.vertical, AppSpacing.xSmall)
     }
 
@@ -106,7 +157,7 @@ private struct IconNavButton: View {
         if isSelected {
             return theme.brandPrimary
         }
-        return isHovered ? theme.textPrimary : theme.textTertiary
+        return isHovered ? theme.textPrimary : theme.textSecondary
     }
 }
 

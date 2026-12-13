@@ -23,11 +23,11 @@ struct InsightsPaneView: View {
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
-                    VStack(spacing: AppSpacing.small + 2) {
+                    VStack(spacing: AppSpacing.medium) {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
-                                iconColor: theme.textSecondary,
+                                iconColor: theme.brandPrimary,
                                 title: language.text(ko: "문법 팁", en: "Grammar Tips"),
                                 content: grammar
                             )
@@ -77,7 +77,7 @@ struct InsightsPaneView: View {
         }
         .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(theme.insightsBackground)
+        .liquidGlassPane(fallbackFill: theme.insightsBackground)
     }
 
     // MARK: - Follow-up Buttons
@@ -140,11 +140,16 @@ struct InsightActionButton: View {
                     .font(typography.metadata)
                     .foregroundStyle(theme.textSecondary)
             }
-            .padding(.horizontal, AppSpacing.xSmall)
-            .padding(.vertical, AppSpacing.xSmall + 2)
+            .padding(.horizontal, AppSpacing.medium)
+            .padding(.vertical, AppSpacing.small)
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.medium,
+            fallbackFill: theme.cardBackground,
+            showsShadow: false
+        )
         .accessibilityElement(children: .combine)
     }
 }

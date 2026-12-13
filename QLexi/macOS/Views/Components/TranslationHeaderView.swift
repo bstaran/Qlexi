@@ -125,7 +125,7 @@ struct TranslationHeaderView: View {
                 Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
             }
             .buttonStyle(.borderless)
-            .foregroundStyle(isInsightsPresented ? theme.textPrimary : theme.textSecondary)
+            .foregroundStyle(isInsightsPresented ? theme.brandPrimary : theme.textSecondary)
             .accessibilityLabel(language.text(ko: "인사이트", en: "Insights"))
             .accessibilityValue(
                 isInsightsPresented

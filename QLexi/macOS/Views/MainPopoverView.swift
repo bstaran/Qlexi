@@ -62,6 +62,7 @@ struct MainPopoverView: View {
             HStack(spacing: 0) {
                 sidebarColumn
                     .frame(width: coordinator.sidebarPresentation.width)
+                    .zIndex(1)
                     .animation(
                         AppMotion.sidebarAnimation(reduceMotion: accessibilityReduceMotion),
                         value: coordinator.sidebarPresentation

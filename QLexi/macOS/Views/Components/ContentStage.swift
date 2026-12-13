@@ -11,7 +11,7 @@ internal struct ContentStage<Content: View>: View {
 
     private var stageShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: GlassRadius.medium,
+            topLeadingRadius: GlassRadius.large,
             bottomLeadingRadius: 0,
             bottomTrailingRadius: 0,
             topTrailingRadius: 0,
@@ -22,15 +22,7 @@ internal struct ContentStage<Content: View>: View {
     internal var body: some View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(theme.stageBackground)
-            .clipShape(stageShape)
-            .overlay {
-                stageShape
-                    .stroke(theme.borderColor, lineWidth: 1)
-                    .padding(.trailing, -1)
-                    .padding(.bottom, -1)
-            }
-            .clipped()
+            .liquidGlass(in: stageShape, fallbackFill: theme.stageBackground)
     }
 }
 

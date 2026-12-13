@@ -37,6 +37,7 @@ internal struct WorkspaceHeader<Leading: View, Trailing: View>: View {
             leading
             Spacer(minLength: AppSpacing.medium)
             trailing
+                .liquidGlassToolbarCapsule()
         }
         .font(typography.control)
         .padding(.leading, AppSpacing.large + leadingClearance)
