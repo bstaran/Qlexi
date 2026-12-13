@@ -21,55 +21,82 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("Color.black.opacity("))
     }
 
-    // MARK: - GlassProposal Core Components
+    // MARK: - Main Window Chrome & Insight Surface Discipline
 
-    func testIconNavigationBarUsesFloatingCapsuleGlassAndImprovedContrast() throws {
+    func testMainWindowChromeAndInsightViewsForbidLiquidGlass() throws {
+        let nonGlassPaths = [
+            "QLexi/macOS/Views/Components/InsightCard.swift",
+            "QLexi/macOS/Views/Components/InsightsPaneView.swift",
+            "QLexi/macOS/Views/Components/IconNavigationBar.swift",
+            "QLexi/macOS/Views/Components/WorkspaceHeader.swift",
+            "QLexi/macOS/Views/Components/TranslationHeaderView.swift"
+        ]
+
+        for path in nonGlassPaths {
+            let source = try sourceContents(at: path)
+            XCTAssertFalse(source.contains(".liquidGlassSurface("), path)
+            XCTAssertFalse(source.contains(".glassEffect("), path)
+            XCTAssertFalse(source.contains("LiquidGlassContainer"), path)
+        }
+    }
+
+    func testIconNavigationBarImprovesDefaultContrastWithoutGlassCapsule() throws {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/IconNavigationBar.swift"
         )
 
-        XCTAssertTrue(source.contains("LiquidGlassContainer"))
-        XCTAssertTrue(source.contains(".liquidGlassSurface(in: Capsule())"))
-        XCTAssertTrue(source.contains("GlassRadius.large"))
+        XCTAssertTrue(source.contains("GlassRadius.medium"))
         XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
         XCTAssertTrue(source.contains("theme.brandPrimary"))
-        XCTAssertTrue(source.contains("theme.subtleBorder"))
         XCTAssertTrue(source.contains("theme.textSecondary"))
-        XCTAssertTrue(source.contains("theme.dividerColor"))
+        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
         XCTAssertFalse(source.contains("theme.textTertiary"))
+        XCTAssertFalse(source.contains("Capsule()"))
+        XCTAssertFalse(source.contains("LiquidGlassContainer"))
+        XCTAssertFalse(source.contains(".liquidGlassSurface("))
+        XCTAssertFalse(source.contains(".glassEffect("))
         XCTAssertFalse(source.contains("VisualEffectView"))
         XCTAssertFalse(source.contains(".shadow("))
     }
 
-    func testWorkspaceHeaderUsesGlassCapsuleToolbarAndHoverOverlaySearch() throws {
-        let source = try sourceContents(
+    func testWorkspaceHeaderUsesNativeControlsWithoutGlassToolbarWrapper() throws {
+        let header = try sourceContents(
             at: "QLexi/macOS/Views/Components/WorkspaceHeader.swift"
         )
+        let translationHeader = try sourceContents(
+            at: "QLexi/macOS/Views/Components/TranslationHeaderView.swift"
+        )
 
-        XCTAssertTrue(source.contains("WorkspaceHeaderToolbar"))
-        XCTAssertTrue(source.contains("LiquidGlassContainer"))
-        XCTAssertTrue(source.contains(".liquidGlassSurface(in: Capsule())"))
-        XCTAssertEqual(WorkspaceHeaderToolbarMetrics.height, 32)
-        XCTAssertEqual(WorkspaceHeaderToolbarMetrics.cornerRadius, GlassRadius.large)
-        XCTAssertTrue(source.contains("theme.hoverOverlay"))
-        XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(source.contains("theme.brandPrimary"))
+        XCTAssertFalse(header.contains("WorkspaceHeaderToolbar"))
+        XCTAssertFalse(header.contains("WorkspaceHeaderSearchContainer"))
+        XCTAssertFalse(header.contains("WorkspaceHeaderToolbarChipLabel"))
+        XCTAssertFalse(header.contains("LiquidGlassContainer"))
+        XCTAssertFalse(header.contains(".liquidGlassSurface("))
+        XCTAssertFalse(header.contains(".glassEffect("))
+
+        XCTAssertFalse(translationHeader.contains("WorkspaceHeaderToolbar"))
+        XCTAssertFalse(translationHeader.contains("LiquidGlassContainer"))
+        XCTAssertFalse(translationHeader.contains(".liquidGlassSurface("))
+        XCTAssertFalse(translationHeader.contains(".glassEffect("))
+        XCTAssertTrue(translationHeader.contains("accessibilityReduceMotion"))
     }
 
-    func testCollectionHeadersDisplayItemCountsAndToolbarControls() throws {
+    func testCollectionHeadersUseNativeSearchAndPickersWithTokenizedStatusColors() throws {
         let history = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
         let vocabulary = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
 
-        XCTAssertTrue(history.contains("displayedSessions.count"))
-        XCTAssertTrue(history.contains("typography.metadata"))
-        XCTAssertTrue(history.contains("WorkspaceHeaderSearchContainer"))
-        XCTAssertTrue(history.contains("WorkspaceHeaderToolbarChipLabel"))
+        XCTAssertTrue(history.contains(".textFieldStyle(.roundedBorder)"))
+        XCTAssertTrue(history.contains(".pickerStyle(.menu)"))
         XCTAssertTrue(history.contains(".tint(theme.brandPrimary)"))
+        XCTAssertFalse(history.contains("WorkspaceHeaderSearchContainer"))
+        XCTAssertFalse(history.contains("WorkspaceHeaderToolbarChipLabel"))
+        XCTAssertFalse(history.contains("displayedSessions.count"))
+        XCTAssertFalse(history.contains(".liquidGlassSurface("))
+        XCTAssertFalse(history.contains(".glassEffect("))
+        XCTAssertFalse(history.contains("LiquidGlassContainer"))
 
-        XCTAssertTrue(vocabulary.contains("vocabularyViewModel.filteredWords.count"))
-        XCTAssertTrue(vocabulary.contains("typography.metadata"))
-        XCTAssertTrue(vocabulary.contains("WorkspaceHeaderSearchContainer"))
-        XCTAssertTrue(vocabulary.contains("WorkspaceHeaderToolbarChipLabel"))
+        XCTAssertTrue(vocabulary.contains(".textFieldStyle(.roundedBorder)"))
+        XCTAssertTrue(vocabulary.contains(".pickerStyle(.menu)"))
         XCTAssertTrue(vocabulary.contains(".tint(theme.brandPrimary)"))
         XCTAssertTrue(vocabulary.contains("theme.statusInfo"))
         XCTAssertTrue(vocabulary.contains("theme.statusWarning"))
@@ -77,26 +104,31 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertFalse(vocabulary.contains("return .blue"))
         XCTAssertFalse(vocabulary.contains("return .orange"))
         XCTAssertFalse(vocabulary.contains("return .green"))
+        XCTAssertFalse(vocabulary.contains("WorkspaceHeaderSearchContainer"))
+        XCTAssertFalse(vocabulary.contains("WorkspaceHeaderToolbarChipLabel"))
+        XCTAssertFalse(vocabulary.contains("filteredWords.count"))
+        XCTAssertFalse(vocabulary.contains(".liquidGlassSurface("))
+        XCTAssertFalse(vocabulary.contains(".glassEffect("))
+        XCTAssertFalse(vocabulary.contains("LiquidGlassContainer"))
     }
 
-    func testInsightCardUsesGlassSurfaceIconChipPrimaryTitleAndMarkdown() throws {
+    func testInsightCardRendersMarkdownWithoutGlassSurfaceAndKeepsFlatInsightsPane() throws {
         let card = try sourceContents(at: "QLexi/macOS/Views/Components/InsightCard.swift")
         let pane = try sourceContents(at: "QLexi/macOS/Views/Components/InsightsPaneView.swift")
         let markdown = try sourceContents(
             at: "QLexi/macOS/Views/Components/HUDMarkdownDocumentView.swift"
         )
 
-        XCTAssertTrue(card.contains(".liquidGlassSurface(in:"))
-        XCTAssertTrue(card.contains("GlassRadius.large"))
-        XCTAssertTrue(card.contains("GlassRadius.small"))
-        XCTAssertTrue(card.contains("width: 28, height: 28"))
-        XCTAssertTrue(card.contains("AppSpacing.medium"))
-        XCTAssertTrue(card.contains(".foregroundStyle(theme.textPrimary)"))
+        XCTAssertTrue(card.contains("Label(title, systemImage: icon)"))
         XCTAssertTrue(card.contains("HUDMarkdownDocumentView(markdown: content, bodyRole: .supporting)"))
-        XCTAssertFalse(card.contains("Label(title, systemImage: icon)"))
+        XCTAssertFalse(card.contains(".liquidGlassSurface("))
+        XCTAssertFalse(card.contains(".glassEffect("))
+        XCTAssertFalse(card.contains("LiquidGlassContainer"))
+        XCTAssertFalse(card.contains("GlassRadius.large"))
+        XCTAssertFalse(card.contains("chipBackground"))
 
-        XCTAssertTrue(pane.contains("LiquidGlassContainer"))
         XCTAssertTrue(pane.contains(".background(theme.insightsBackground)"))
+        XCTAssertFalse(pane.contains("LiquidGlassContainer"))
         XCTAssertFalse(pane.contains(".liquidGlassSurface("))
         XCTAssertFalse(pane.contains(".glassEffect("))
 
@@ -118,6 +150,7 @@ final class LiquidGlassDesignTests: XCTestCase {
             let source = try sourceContents(at: path)
             XCTAssertFalse(source.contains(".liquidGlassSurface("), path)
             XCTAssertFalse(source.contains(".glassEffect("), path)
+            XCTAssertFalse(source.contains("LiquidGlassContainer"), path)
             XCTAssertFalse(source.contains(".regularMaterial"), path)
             XCTAssertFalse(source.contains("glassPanelBackground"), path)
         }
@@ -153,6 +186,7 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("settingsFooterIconColor"))
         XCTAssertTrue(source.contains("theme.brandPrimary"))
         XCTAssertTrue(source.contains("theme.textPrimary"))
+        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
     }
 
     func testSettingsSegmentedPickersTintWithBrandPrimary() throws {
@@ -169,6 +203,22 @@ final class LiquidGlassDesignTests: XCTestCase {
                 normalized.contains(".pickerStyle(.segmented).tint(theme.brandPrimary)"),
                 "\(path) segmented picker should tint with theme.brandPrimary"
             )
+        }
+    }
+
+    func testReduceMotionAndCancelButtonConsistency() throws {
+        let hotkey = try sourceContents(
+            at: "QLexi/macOS/Views/Components/HotkeyRecorderView.swift"
+        )
+        XCTAssertTrue(hotkey.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(hotkey.contains("reduceMotion ? nil : AppMotion.feedbackAnimation"))
+
+        for sheetPath in [
+            "QLexi/macOS/Views/Settings/AddProviderProfileSheet.swift",
+            "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift"
+        ] {
+            let source = try sourceContents(at: sheetPath)
+            XCTAssertTrue(source.contains(".buttonStyle(.bordered)"), sheetPath)
         }
     }
 
