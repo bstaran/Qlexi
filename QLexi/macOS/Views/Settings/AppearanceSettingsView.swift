@@ -113,6 +113,7 @@ internal struct AppearanceSettingsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
+            .tint(theme.brandPrimary)
             .fixedSize()
             .accessibilityLabel(language.text(ko: "화면 모드", en: "Appearance"))
         }

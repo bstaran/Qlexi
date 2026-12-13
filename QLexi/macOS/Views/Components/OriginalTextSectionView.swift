@@ -72,6 +72,7 @@ struct OriginalTextSectionView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(isPlayingOriginal ? theme.brandPrimary : theme.textSecondary)
             .help(
                 isPlayingOriginal
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")

@@ -73,6 +73,7 @@ struct InputPaneView: View {
                             .font(typography.control)
                     }
                     .buttonStyle(.borderless)
+                    .foregroundStyle(theme.textSecondary)
                     .keyboardShortcut(.delete, modifiers: .command)
                     .help(language.text(ko: "원문 지우기", en: "Clear source text"))
                     .accessibilityLabel(language.text(ko: "원문 지우기", en: "Clear source text"))

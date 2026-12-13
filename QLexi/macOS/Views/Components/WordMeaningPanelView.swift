@@ -18,12 +18,38 @@ struct WordMeaningPanelView: View {
     let isAddingWord: Bool
     let isSavedWord: Bool
     let sourceLanguage: String
+    var showsCardChrome = true
     var onSave: () -> Void
     var onOpenVocab: () -> Void
 
     @State private var ttsService = TTSService.shared
 
     var body: some View {
+        Group {
+            if showsCardChrome {
+                panelBody
+                    .padding(AppSpacing.small + 2)
+                    .background(
+                        theme.cardBackground,
+                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                            .stroke(theme.borderColor, lineWidth: 1)
+                    )
+            } else {
+                panelBody
+            }
+        }
+        .transition(
+            AppMotion.subtleTransition(
+                reduceMotion: accessibilityReduceMotion,
+                offset: 6
+            )
+        )
+    }
+
+    private var panelBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
 
@@ -37,19 +63,6 @@ struct WordMeaningPanelView: View {
                     .transition(AppMotion.opacityTransition)
             }
         }
-        .padding(AppSpacing.small + 2)
-        .background(theme.cardBackground)
-        .cornerRadius(GlassRadius.small)
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
-        .transition(
-            AppMotion.subtleTransition(
-                reduceMotion: accessibilityReduceMotion,
-                offset: 6
-            )
-        )
     }
 
     // MARK: - Header Row
@@ -62,22 +75,23 @@ struct WordMeaningPanelView: View {
                     .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
+                let isPlayingWord = ttsService.isSpeaking && ttsService.currentText == word
                 Button(
                     action: {
-                        if ttsService.isSpeaking && ttsService.currentText == word {
+                        if isPlayingWord {
                             ttsService.stop()
                         } else {
                             ttsService.speakWord(word: word, languageCode: sourceLanguage)
                         }
                     },
                     label: {
-                        Image(systemName: ttsService.isSpeaking && ttsService.currentText == word
-                              ? "stop.fill" : "speaker.wave.2")
+                        Image(systemName: isPlayingWord ? "stop.fill" : "speaker.wave.2")
                             .font(typography.control)
                             .frame(width: 28, height: 28)
                     }
                 )
                 .buttonStyle(.borderless)
+                .foregroundStyle(isPlayingWord ? theme.brandPrimary : theme.textSecondary)
                 .help(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
                 .accessibilityLabel(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
 
@@ -179,8 +193,10 @@ struct WordMeaningPanelView: View {
                 .foregroundStyle(theme.textSecondary)
                 .padding(.horizontal, AppSpacing.xSmall)
                 .padding(.vertical, 1)
-                .background(theme.hoverOverlay)
-                .cornerRadius(3)
+                .background(
+                    theme.hoverOverlay,
+                    in: RoundedRectangle(cornerRadius: 3, style: .continuous)
+                )
                 .lineLimit(1)
 
             Text(entry.value)

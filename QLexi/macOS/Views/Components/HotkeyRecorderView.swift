@@ -199,6 +199,7 @@ struct HotkeyButtonStyle: ButtonStyle {
                     .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: 2)
             )
             .foregroundStyle(isRecording ? theme.textPrimary : theme.textSecondary)
+            .animation(AppMotion.feedbackAnimation, value: isRecording)
     }
 }
 
