@@ -114,84 +114,48 @@ struct VocabularyPanelView: View {
 
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xSmall + 2) {
-                Text(language.text(ko: "단어장", en: "Vocabulary"))
-                    .font(typography.workspaceTitle)
-                    .foregroundStyle(theme.textPrimary)
-
-                if !vocabularyViewModel.isLoading {
-                    Text("\(vocabularyViewModel.filteredWords.count)")
-                        .font(typography.metadata.monospacedDigit())
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
+            Text(language.text(ko: "단어장", en: "Vocabulary"))
+                .font(typography.workspaceTitle)
         } trailing: {
-            WorkspaceHeaderSearchContainer(
-                hasText: !vocabularyViewModel.searchText.isEmpty,
-                clearHelp: language.text(ko: "검색어 지우기", en: "Clear search"),
-                onClear: { vocabularyViewModel.searchText = "" }
-            ) {
+            HStack(spacing: AppSpacing.small) {
                 TextField(
                     language.text(ko: "단어 검색", en: "Search words"),
                     text: $vocabularyViewModel.searchText
                 )
-                .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
-            }
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                    .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
 
-            filterPicker
+                filterPicker
 
-            Button(role: .destructive) {
-                showClearConfirmation = true
-            } label: {
-                WorkspaceHeaderToolbarChipLabel(
-                    isDestructive: true,
-                    isDisabled: vocabularyViewModel.words.isEmpty
-                ) {
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
                     Image(systemName: "trash")
-                        .font(typography.control)
+                        .frame(width: 28, height: 28)
                 }
+                .buttonStyle(.borderless)
+                .disabled(vocabularyViewModel.words.isEmpty)
+                .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
+                .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
             }
-            .buttonStyle(.borderless)
-            .disabled(vocabularyViewModel.words.isEmpty)
-            .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
-            .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
         }
     }
 
     // MARK: - Filter
 
     private var filterPicker: some View {
-        Menu {
-            Picker(language.text(ko: "단어 필터", en: "Filter words"), selection: $vocabularyViewModel.filterStatus) {
-                Text(language.text(ko: "전체", en: "All")).tag(nil as MemorizationStatus?)
+        Picker(language.text(ko: "단어 필터", en: "Filter words"), selection: $vocabularyViewModel.filterStatus) {
+            Text(language.text(ko: "전체", en: "All")).tag(nil as MemorizationStatus?)
 
-                ForEach(MemorizationStatus.allCases, id: \.self) { status in
-                    Text(status.displayName(in: language)).tag(status as MemorizationStatus?)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            WorkspaceHeaderToolbarChipLabel(isActive: vocabularyViewModel.filterStatus != nil) {
-                HStack(spacing: AppSpacing.xSmall) {
-                    Image(systemName: "line.3.horizontal.decrease")
-                        .font(typography.metadata)
-                    Text(currentFilterLabel)
-                        .font(typography.control)
-                        .lineLimit(1)
-                }
+            ForEach(MemorizationStatus.allCases, id: \.self) { status in
+                Text(status.displayName(in: language)).tag(status as MemorizationStatus?)
             }
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .frame(width: 110)
         .help(language.text(ko: "암기 상태로 필터", en: "Filter by memorization status"))
-        .accessibilityLabel(language.text(ko: "단어 필터", en: "Filter words"))
-        .accessibilityValue(currentFilterLabel)
-    }
-
-    private var currentFilterLabel: String {
-        vocabularyViewModel.filterStatus?.displayName(in: language)
-            ?? language.text(ko: "전체", en: "All")
     }
 
     // MARK: - Word List

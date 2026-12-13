@@ -116,75 +116,44 @@ struct HistoryPanelView: View {
 
     private var historyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xSmall + 2) {
-                Text(language.text(ko: "기록", en: "History"))
-                    .font(typography.workspaceTitle)
-                    .foregroundStyle(theme.textPrimary)
-
-                if !historyViewModel.isLoading {
-                    Text("\(displayedSessions.count)")
-                        .font(typography.metadata.monospacedDigit())
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
+            Text(language.text(ko: "기록", en: "History"))
+                .font(typography.workspaceTitle)
         } trailing: {
-            WorkspaceHeaderSearchContainer(
-                hasText: !historyViewModel.searchText.isEmpty,
-                clearHelp: language.text(ko: "검색어 지우기", en: "Clear search"),
-                onClear: { historyViewModel.searchText = "" }
-            ) {
+            HStack(spacing: AppSpacing.small) {
                 TextField(
                     language.text(ko: "기록 검색", en: "Search history"),
                     text: $historyViewModel.searchText
                 )
-                .accessibilityLabel(language.text(ko: "기록 검색", en: "Search history"))
-            }
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                    .accessibilityLabel(language.text(ko: "기록 검색", en: "Search history"))
 
-            sortOrderPicker
+                sortOrderPicker
 
-            Button(role: .destructive) {
-                showClearConfirmation = true
-            } label: {
-                WorkspaceHeaderToolbarChipLabel(
-                    isDestructive: true,
-                    isDisabled: historyViewModel.sessions.isEmpty
-                ) {
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
                     Image(systemName: "trash")
-                        .font(typography.control)
+                        .frame(width: 28, height: 28)
                 }
+                .buttonStyle(.borderless)
+                .disabled(historyViewModel.sessions.isEmpty)
+                .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
+                .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))
             }
-            .buttonStyle(.borderless)
-            .disabled(historyViewModel.sessions.isEmpty)
-            .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
-            .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))
         }
     }
 
     private var sortOrderPicker: some View {
-        Menu {
-            Picker(language.text(ko: "기록 정렬", en: "Sort History"), selection: historySortOrderBinding) {
-                ForEach(HistorySortOrder.allCases) { order in
-                    Text(order.displayName(in: language)).tag(order.rawValue)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            WorkspaceHeaderToolbarChipLabel(isActive: historySortOrder != .newest) {
-                HStack(spacing: AppSpacing.xSmall) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(typography.metadata)
-                    Text(historySortOrder.displayName(in: language))
-                        .font(typography.control)
-                        .lineLimit(1)
-                }
+        Picker(language.text(ko: "기록 정렬", en: "Sort History"), selection: historySortOrderBinding) {
+            ForEach(HistorySortOrder.allCases) { order in
+                Text(order.displayName(in: language)).tag(order.rawValue)
             }
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .frame(width: 110)
         .help(language.text(ko: "번역 기록 정렬", en: "Sort translation history"))
-        .accessibilityLabel(language.text(ko: "기록 정렬", en: "Sort History"))
-        .accessibilityValue(historySortOrder.displayName(in: language))
     }
 
     // MARK: - Session List

@@ -6,43 +6,23 @@
 import SwiftUI
 
 struct InsightCard: View {
-    @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
-    @Environment(\.compactMode) private var compactMode
     let icon: String
     let iconColor: Color
-    var chipBackground: Color?
     let title: String
     let content: String
 
-    private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.large, style: .continuous)
-    }
-
-    private var iconChipShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            HStack(spacing: AppSpacing.small) {
-                Image(systemName: icon)
-                    .font(typography.control)
-                    .foregroundStyle(iconColor)
-                    .frame(width: 28, height: 28)
-                    .background(chipBackground ?? theme.hoverOverlay, in: iconChipShape)
-                    .accessibilityHidden(true)
-
-                Text(title)
-                    .font(typography.control)
-                    .foregroundStyle(theme.textPrimary)
-            }
+            Label(title, systemImage: icon)
+                .font(typography.control)
+                .foregroundStyle(iconColor)
 
             HUDMarkdownDocumentView(markdown: content, bodyRole: .supporting)
         }
-        .padding(compactMode ? AppSpacing.small : AppSpacing.medium)
+        .padding(.horizontal, AppSpacing.xSmall)
+        .padding(.vertical, AppSpacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .liquidGlassSurface(in: cardShape)
     }
 }
 

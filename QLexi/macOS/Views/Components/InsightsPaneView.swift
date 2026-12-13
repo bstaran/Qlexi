@@ -11,7 +11,6 @@ import SwiftUI
 struct InsightsPaneView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
-    @Environment(\.compactMode) private var compactMode
     @Environment(\.appLanguage) private var language
     let viewModel: ChatViewModel
 
@@ -24,40 +23,35 @@ struct InsightsPaneView: View {
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
-                    LiquidGlassContainer(spacing: AppSpacing.medium) {
-                        VStack(spacing: AppSpacing.medium) {
-                            if let grammar = viewModel.lastGrammarExplanation {
-                                InsightCard(
-                                    icon: "lightbulb",
-                                    iconColor: theme.brandPrimary,
-                                    chipBackground: theme.brandPrimaryMuted,
-                                    title: language.text(ko: "문법 팁", en: "Grammar Tips"),
-                                    content: grammar
-                                )
-                            }
-
-                            if let alternatives = viewModel.lastAlternativeSuggestions {
-                                InsightCard(
-                                    icon: "sparkles",
-                                    iconColor: theme.statusInfo,
-                                    title: language.text(ko: "일상 표현", en: "Alternatives"),
-                                    content: alternatives
-                                )
-                            }
-
-                            if let vocabulary = viewModel.lastVocabularyExplanation {
-                                InsightCard(
-                                    icon: "character.book.closed",
-                                    iconColor: theme.statusWarning,
-                                    title: language.text(ko: "어휘", en: "Vocabulary"),
-                                    content: vocabulary
-                                )
-                            }
+                    VStack(spacing: AppSpacing.small + 2) {
+                        if let grammar = viewModel.lastGrammarExplanation {
+                            InsightCard(
+                                icon: "lightbulb",
+                                iconColor: theme.textSecondary,
+                                title: language.text(ko: "문법 팁", en: "Grammar Tips"),
+                                content: grammar
+                            )
                         }
-                        .padding(AppSpacing.xSmall)
+
+                        if let alternatives = viewModel.lastAlternativeSuggestions {
+                            InsightCard(
+                                icon: "sparkles",
+                                iconColor: theme.statusInfo,
+                                title: language.text(ko: "일상 표현", en: "Alternatives"),
+                                content: alternatives
+                            )
+                        }
+
+                        if let vocabulary = viewModel.lastVocabularyExplanation {
+                            InsightCard(
+                                icon: "character.book.closed",
+                                iconColor: theme.statusWarning,
+                                title: language.text(ko: "어휘", en: "Vocabulary"),
+                                content: vocabulary
+                            )
+                        }
                     }
                 }
-                .scrollIndicators(.never)
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
                 ProgressView(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
                     .font(typography.supporting)
@@ -81,7 +75,7 @@ struct InsightsPaneView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(compactMode ? AppSpacing.small : AppSpacing.medium)
+        .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(theme.insightsBackground)
     }
@@ -118,24 +112,17 @@ struct InsightsPaneView: View {
 struct InsightActionButton: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let icon: String
     let title: String
     let description: String
     let action: () -> Void
-
-    @State private var isHovered = false
-
-    private var buttonShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-    }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: AppSpacing.small + 2) {
                 Image(systemName: icon)
                     .font(typography.supporting)
-                    .foregroundStyle(isHovered ? theme.textPrimary : theme.textSecondary)
+                    .foregroundStyle(theme.textSecondary)
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -155,12 +142,9 @@ struct InsightActionButton: View {
             }
             .padding(.horizontal, AppSpacing.xSmall)
             .padding(.vertical, AppSpacing.xSmall + 2)
-            .background(isHovered ? theme.hoverOverlay : .clear, in: buttonShape)
-            .contentShape(buttonShape)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
-        .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
     }
 }
