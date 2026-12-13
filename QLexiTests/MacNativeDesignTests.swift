@@ -173,10 +173,12 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("GlassPrimaryButtonStyle"))
     }
 
-    func testDirectTranslationHUDUsesPopoverMaterial() throws {
+    func testDirectTranslationHUDUsesLiquidGlassPanel() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/DirectTranslationView.swift")
 
-        XCTAssertTrue(source.contains("material: .popover"))
+        XCTAssertTrue(source.contains(".liquidGlassPanel("))
+        XCTAssertTrue(source.contains("GlassRadius.medium"))
+        XCTAssertFalse(source.contains("material: .popover"))
         XCTAssertFalse(source.contains("material: .hudWindow"))
     }
 

@@ -77,7 +77,7 @@ struct OutputPaneView: View {
             )
         }
         .padding(compactMode ? AppSpacing.small + 2 : AppSpacing.large)
-        .background(theme.outputBackground)
+        .liquidGlassPane(fallbackFill: theme.outputBackground)
         .onDisappear(perform: cancelTransientWork)
     }
 

@@ -114,15 +114,28 @@ struct VocabularyPanelView: View {
 
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text(language.text(ko: "단어장", en: "Vocabulary"))
-                .font(typography.workspaceTitle)
+            HStack(spacing: AppSpacing.xSmall) {
+                Text(language.text(ko: "단어장", en: "Vocabulary"))
+                    .font(typography.workspaceTitle)
+
+                Text("\(vocabularyViewModel.words.count)")
+                    .font(typography.metadata)
+                    .foregroundStyle(theme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                language.text(
+                    ko: "단어장 \(vocabularyViewModel.words.count)",
+                    en: "Vocabulary \(vocabularyViewModel.words.count)"
+                )
+            )
         } trailing: {
-            HStack(spacing: AppSpacing.small) {
+            HStack(spacing: AppSpacing.xSmall / 2) {
                 TextField(
                     language.text(ko: "단어 검색", en: "Search words"),
                     text: $vocabularyViewModel.searchText
                 )
-                    .textFieldStyle(.roundedBorder)
+                    .liquidGlassSearchField()
                     .frame(width: 220)
                     .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
 
@@ -132,9 +145,10 @@ struct VocabularyPanelView: View {
                     showClearConfirmation = true
                 } label: {
                     Image(systemName: "trash")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 28, height: 24)
                 }
                 .buttonStyle(.borderless)
+                .foregroundStyle(theme.deleteAction)
                 .disabled(vocabularyViewModel.words.isEmpty)
                 .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
                 .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
@@ -412,7 +426,11 @@ struct VocabularyPanelView: View {
             .padding(.leading, 12)
             .padding(.trailing, 6)
             .padding(.vertical, 6)
-            .background(.regularMaterial)
+            .liquidGlassPanel(
+                cornerRadius: AppSpacing.small,
+                fallbackFill: theme.glassPanelBackground.opacity(0.82),
+                showsShadow: false
+            )
             .transition(
                 AppMotion.subtleTransition(
                     reduceMotion: accessibilityReduceMotion,

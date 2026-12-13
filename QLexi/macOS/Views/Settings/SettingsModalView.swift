@@ -72,12 +72,7 @@ internal struct SettingsModalView: View {
     // MARK: - Modal Card
 
     private var modalCard: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: SettingsModalLayout.cornerRadius,
-            style: .continuous
-        )
-
-        return HStack(spacing: 0) {
+        HStack(spacing: 0) {
             SettingsSidebarView(selectedCategory: $selectedCategory)
                 .frame(width: SettingsModalLayout.sidebarWidth)
 
@@ -86,10 +81,11 @@ internal struct SettingsModalView: View {
                 onClose: onClose
             )
         }
-        .clipShape(shape)
-        .overlay {
-            shape.stroke(theme.borderColor, lineWidth: 1)
-        }
+        .liquidGlassPanel(
+            cornerRadius: SettingsModalLayout.cornerRadius,
+            fallbackFill: theme.surfaceOverlay,
+            showsShadow: false
+        )
         .shadow(
             color: Color.black.opacity(colorScheme == .dark ? 0.48 : 0.22),
             radius: 28,

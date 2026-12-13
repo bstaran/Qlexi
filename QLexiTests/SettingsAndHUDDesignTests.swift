@@ -772,8 +772,8 @@ extension SettingsAndHUDDesignTests {
         let actions = String(try sourceSlice(
             source,
             from: "private var actionButtons: some View {",
-            to: "// MARK: - Background"
-        )) + "// MARK: - Background"
+            to: "// MARK: - Actions"
+        )) + "// MARK: - Actions"
         let contracts = [
             (icon: "xmark.circle", help: "번역 취소", action: "viewModel.cancelRequest()"),
             (icon: "speaker.wave.2", help: "번역 읽기", action: "speakTranslation()"),
@@ -786,7 +786,7 @@ extension SettingsAndHUDDesignTests {
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
                 ? "icon: \"\(contracts[index + 1].icon)\""
-                : "// MARK: - Background"
+                : "// MARK: - Actions"
             let buttonCall = try sourceSlice(
                 actions,
                 from: "icon: \"\(contract.icon)\"",

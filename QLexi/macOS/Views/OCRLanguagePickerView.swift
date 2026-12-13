@@ -95,13 +95,11 @@ struct OCRLanguagePickerView: View {
         }
         .padding(AppSpacing.xLarge)
         .frame(width: 320)
-        .background(panelBackground)
-        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.medium,
+            tintColor: theme.glassPanelBackground.opacity(0.82),
+            fallbackFill: theme.glassPanelBackground.opacity(0.82)
         )
-        .shadow(color: theme.shadowColor, radius: 15, x: 0, y: 10)
     }
 
     // MARK: - Subviews
@@ -120,15 +118,6 @@ struct OCRLanguagePickerView: View {
         }
     }
 
-    private var panelBackground: some View {
-        ZStack {
-            VisualEffectView(
-                material: .popover,
-                blendingMode: .behindWindow
-            )
-            theme.glassPanelBackground.opacity(0.82)
-        }
-    }
 }
 
 // MARK: - Preview

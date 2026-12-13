@@ -94,13 +94,13 @@ internal struct AddProviderProfileSheet: View {
             .scrollContentBackground(.hidden)
             .contentMargins(.horizontal, AppSpacing.large, for: .scrollContent)
             .contentMargins(.vertical, AppSpacing.small, for: .scrollContent)
-            .background(theme.stageBackground)
 
             Divider()
 
             footerBar
         }
         .frame(width: 640, height: 580)
+        .liquidGlassPane(fallbackFill: theme.stageBackground)
         .onAppear {
             prefillAPIKeyIfAvailable(for: template)
         }
@@ -151,7 +151,6 @@ internal struct AddProviderProfileSheet: View {
         }
         .padding(.horizontal, AppSpacing.large)
         .padding(.vertical, AppSpacing.medium)
-        .background(theme.stageBackground)
     }
 
     private var footerBar: some View {
@@ -172,7 +171,6 @@ internal struct AddProviderProfileSheet: View {
         }
         .padding(.horizontal, AppSpacing.large)
         .padding(.vertical, AppSpacing.medium)
-        .background(theme.stageBackground)
     }
 
     // MARK: - Fields

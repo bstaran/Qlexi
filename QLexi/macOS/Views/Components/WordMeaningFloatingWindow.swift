@@ -87,11 +87,10 @@ struct WordMeaningWindowContentView: View {
         }
         .padding(AppSpacing.medium)
         .frame(width: WordMeaningWindowLayout.width)
-        .background(windowBackground)
-        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.medium,
+            tintColor: theme.glassPanelBackground.opacity(0.92),
+            fallbackFill: theme.glassPanelBackground.opacity(0.92)
         )
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -103,13 +102,6 @@ struct WordMeaningWindowContentView: View {
             if newValue == nil && viewModel.addedWordFeedback == nil {
                 onEmptyState()
             }
-        }
-    }
-
-    private var windowBackground: some View {
-        ZStack {
-            VisualEffectView(material: .popover, blendingMode: .behindWindow)
-            theme.glassPanelBackground.opacity(0.92)
         }
     }
 

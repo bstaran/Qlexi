@@ -64,13 +64,11 @@ struct DirectTranslationView: View {
             minHeight: DirectTranslationLayout.minimumHeight,
             maxHeight: DirectTranslationLayout.maximumHeight
         )
-        .background(hudBackground)
-        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.medium,
+            tintColor: theme.glassPanelBackground.opacity(0.82),
+            fallbackFill: theme.glassPanelBackground.opacity(0.82)
         )
-        .shadow(color: theme.shadowColor, radius: 15, x: 0, y: 10)
     }
 
     // MARK: - Content Views
@@ -323,18 +321,6 @@ struct DirectTranslationView: View {
             ) {
                 onDismiss()
             }
-        }
-    }
-
-    // MARK: - Background
-
-    private var hudBackground: some View {
-        ZStack {
-            VisualEffectView(
-                material: .popover,
-                blendingMode: .behindWindow
-            )
-            theme.glassPanelBackground.opacity(0.82)
         }
     }
 

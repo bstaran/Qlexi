@@ -60,7 +60,11 @@ struct TranslationWorkspaceView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppSpacing.large)
                     .padding(.vertical, AppSpacing.xSmall)
-                    .background(theme.hoverOverlay)
+                    .liquidGlassPanel(
+                        cornerRadius: GlassRadius.small,
+                        fallbackFill: theme.hoverOverlay,
+                        showsShadow: false
+                    )
                     .accessibilityLabel(feedback)
             }
 

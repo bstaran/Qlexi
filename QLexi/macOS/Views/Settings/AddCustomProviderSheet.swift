@@ -94,7 +94,6 @@ internal struct AddCustomProviderSheet: View {
             .scrollContentBackground(.hidden)
             .contentMargins(.horizontal, AppSpacing.large, for: .scrollContent)
             .contentMargins(.vertical, AppSpacing.small, for: .scrollContent)
-            .background(theme.stageBackground)
 
             Divider()
 
@@ -115,9 +114,9 @@ internal struct AddCustomProviderSheet: View {
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.vertical, AppSpacing.medium)
-            .background(theme.stageBackground)
         }
         .frame(width: 640, height: 530)
+        .liquidGlassPane(fallbackFill: theme.stageBackground)
     }
 
     // MARK: - Sheet Header
@@ -155,7 +154,6 @@ internal struct AddCustomProviderSheet: View {
         }
         .padding(.horizontal, AppSpacing.large)
         .padding(.vertical, AppSpacing.medium)
-        .background(theme.stageBackground)
     }
 
     // MARK: - API Key Field

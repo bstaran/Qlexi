@@ -75,6 +75,14 @@ internal struct MainSidebarView: View {
             settingsFooterBackground(isSelected: isSelected),
             in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                .stroke(isSelected ? theme.brandPrimaryMuted : .clear, lineWidth: 1)
+        }
+        .liquidGlassTopHighlight(
+            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous),
+            isEnabled: isSelected
+        )
         .contentShape(Rectangle())
         .help(settingsTitle)
         .accessibilityLabel(settingsTitle)

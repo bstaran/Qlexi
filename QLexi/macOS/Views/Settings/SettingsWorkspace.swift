@@ -100,7 +100,7 @@ struct SettingsWorkspace: View {
                 )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.stageBackground)
+        .liquidGlassPane(fallbackFill: theme.stageBackground)
     }
 
     // MARK: - Header
@@ -141,7 +141,6 @@ struct SettingsWorkspace: View {
         .padding(.horizontal, AppSpacing.xLarge)
         .padding(.top, AppSpacing.large + 4)
         .padding(.bottom, AppSpacing.medium + 2)
-        .background(theme.stageBackground)
     }
 
     // MARK: - Detail

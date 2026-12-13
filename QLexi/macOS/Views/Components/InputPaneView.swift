@@ -55,6 +55,11 @@ struct InputPaneView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .liquidGlassPanel(
+                cornerRadius: GlassRadius.medium,
+                tintColor: theme.inputBackground.opacity(0.82),
+                fallbackFill: theme.inputBackground
+            )
 
             HStack {
                 Text(

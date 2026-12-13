@@ -116,15 +116,28 @@ struct HistoryPanelView: View {
 
     private var historyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text(language.text(ko: "기록", en: "History"))
-                .font(typography.workspaceTitle)
+            HStack(spacing: AppSpacing.xSmall) {
+                Text(language.text(ko: "기록", en: "History"))
+                    .font(typography.workspaceTitle)
+
+                Text("\(historyViewModel.sessions.count)")
+                    .font(typography.metadata)
+                    .foregroundStyle(theme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                language.text(
+                    ko: "기록 \(historyViewModel.sessions.count)",
+                    en: "History \(historyViewModel.sessions.count)"
+                )
+            )
         } trailing: {
-            HStack(spacing: AppSpacing.small) {
+            HStack(spacing: AppSpacing.xSmall / 2) {
                 TextField(
                     language.text(ko: "기록 검색", en: "Search history"),
                     text: $historyViewModel.searchText
                 )
-                    .textFieldStyle(.roundedBorder)
+                    .liquidGlassSearchField()
                     .frame(width: 220)
                     .accessibilityLabel(language.text(ko: "기록 검색", en: "Search history"))
 
@@ -134,9 +147,10 @@ struct HistoryPanelView: View {
                     showClearConfirmation = true
                 } label: {
                     Image(systemName: "trash")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 28, height: 24)
                 }
                 .buttonStyle(.borderless)
+                .foregroundStyle(theme.deleteAction)
                 .disabled(historyViewModel.sessions.isEmpty)
                 .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
                 .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))
@@ -316,7 +330,11 @@ struct HistoryPanelView: View {
             .padding(.leading, 12)
             .padding(.trailing, 6)
             .padding(.vertical, 6)
-            .background(.regularMaterial)
+            .liquidGlassPanel(
+                cornerRadius: AppSpacing.small,
+                fallbackFill: theme.glassPanelBackground.opacity(0.82),
+                showsShadow: false
+            )
             .transition(
                 AppMotion.subtleTransition(
                     reduceMotion: accessibilityReduceMotion,

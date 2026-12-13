@@ -45,7 +45,7 @@ internal struct SettingsSidebarView: View {
                 .accessibilityValue("\(SettingsWorkspace.appVersion) (\(SettingsWorkspace.buildNumber))")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(theme.outerBackground)
+        .liquidGlassPane(fallbackFill: theme.outerBackground)
     }
 }
 
@@ -87,6 +87,14 @@ private struct SettingsModalCategoryRow: View {
         .background(
             rowBackground,
             in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                .stroke(isSelected ? theme.brandPrimaryMuted : .clear, lineWidth: 1)
+        }
+        .liquidGlassTopHighlight(
+            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous),
+            isEnabled: isSelected
         )
         .animation(AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }

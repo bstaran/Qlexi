@@ -38,11 +38,10 @@ struct WordMeaningPanelView: View {
             }
         }
         .padding(AppSpacing.small + 2)
-        .background(theme.cardBackground)
-        .cornerRadius(GlassRadius.small)
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.small,
+            tintColor: theme.cardBackground,
+            fallbackFill: theme.cardBackground
         )
         .transition(
             AppMotion.subtleTransition(

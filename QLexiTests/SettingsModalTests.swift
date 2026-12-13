@@ -72,7 +72,7 @@ final class SettingsModalTests: XCTestCase {
 
         XCTAssertTrue(modal.contains(".ignoresSafeArea(.container, edges: .top)"))
         XCTAssertFalse(modal.contains("Divider()"))
-        XCTAssertTrue(sidebar.contains(".background(theme.outerBackground)"))
+        XCTAssertTrue(sidebar.contains(".liquidGlassPane(fallbackFill: theme.outerBackground)"))
         XCTAssertFalse(sidebar.contains("Divider()"))
     }
 

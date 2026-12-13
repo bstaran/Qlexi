@@ -210,7 +210,7 @@ private struct QLexiSettingsFormStyleModifier: ViewModifier {
                 .contentMargins(.bottom, AppSpacing.xLarge, for: .scrollContent)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(theme.stageBackground)
+        .liquidGlassPane(fallbackFill: theme.stageBackground)
     }
 }
 
@@ -446,9 +446,11 @@ internal struct SettingsCalloutBanner: View {
         .foregroundStyle(tint)
         .padding(.horizontal, AppSpacing.medium)
         .padding(.vertical, AppSpacing.small + 2)
-        .background(
-            tint.opacity(0.10),
-            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+        .liquidGlassPanel(
+            cornerRadius: GlassRadius.small,
+            tintColor: tint.opacity(0.10),
+            fallbackFill: tint.opacity(0.10),
+            showsShadow: false
         )
         .overlay {
             RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
