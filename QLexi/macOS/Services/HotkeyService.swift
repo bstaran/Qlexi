@@ -529,7 +529,7 @@ final class HotkeyService: ObservableObject {
 
 extension HotkeyType {
     /// 터미널 등 특수 앱에서 CGEventTap 선제 가로채기를 적용할 번역 관련 단축키 여부
-    internal var usesEventTapInterception: Bool {
+    internal nonisolated var usesEventTapInterception: Bool {
         switch self {
         case .translateSelection, .captureScreen:
             return true
