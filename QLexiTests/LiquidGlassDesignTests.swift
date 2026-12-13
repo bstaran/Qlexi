@@ -37,6 +37,9 @@ final class LiquidGlassDesignTests: XCTestCase {
             XCTAssertFalse(source.contains(".liquidGlassSurface("), path)
             XCTAssertFalse(source.contains(".glassEffect("), path)
             XCTAssertFalse(source.contains("LiquidGlassContainer"), path)
+            XCTAssertFalse(source.contains(".regularMaterial"), path)
+            XCTAssertFalse(source.contains("glassPanelBackground"), path)
+            XCTAssertFalse(source.contains("VisualEffectView"), path)
         }
     }
 
