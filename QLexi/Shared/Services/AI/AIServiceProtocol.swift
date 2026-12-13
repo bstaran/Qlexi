@@ -52,7 +52,7 @@ protocol AIService: Actor {
 
 // MARK: - Translation / Explain Defaults
 
-private let aiServiceExplainSystemPrompt =
+nonisolated private let aiServiceExplainSystemPrompt =
     "You are a language teacher. Explain the meaning, grammar, and usage of the given text in detail. Respond in Korean."
 
 extension AIService {

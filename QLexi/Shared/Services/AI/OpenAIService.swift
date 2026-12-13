@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - OpenAI Wire Adapter
 
-struct OpenAIWireAdapter: AIProviderWireAdapter {
+nonisolated struct OpenAIWireAdapter: AIProviderWireAdapter {
     let providerName: String
 
     init(provider: AIProvider = .openai) {

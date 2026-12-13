@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - Claude Wire Adapter
 
-struct ClaudeWireAdapter: AIProviderWireAdapter {
+nonisolated struct ClaudeWireAdapter: AIProviderWireAdapter {
     let providerName = "Claude"
 
     func makeChatRequest(

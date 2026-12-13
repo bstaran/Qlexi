@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - Ollama Wire Adapter
 
-struct OllamaWireAdapter: AIProviderWireAdapter {
+nonisolated struct OllamaWireAdapter: AIProviderWireAdapter {
     let providerName = "Ollama"
 
     func makeChatRequest(
@@ -119,7 +119,7 @@ actor OllamaService: AIService {
 
 // MARK: - Ollama DTOs
 
-private struct OllamaRequest: Encodable {
+nonisolated private struct OllamaRequest: Encodable {
     struct Message: Encodable {
         let role: String
         let content: String
@@ -132,7 +132,7 @@ private struct OllamaRequest: Encodable {
     let stream: Bool
 }
 
-private struct OllamaResponse: Decodable {
+nonisolated private struct OllamaResponse: Decodable {
     struct Choice: Decodable {
         struct Message: Decodable {
             let role: String

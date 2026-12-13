@@ -8,7 +8,7 @@ import Foundation
 // MARK: - Wire Adapter
 
 /// Provider-specific HTTP wire format: request assembly and response text extraction.
-protocol AIProviderWireAdapter: Sendable {
+nonisolated protocol AIProviderWireAdapter: Sendable {
     var providerName: String { get }
 
     func makeChatRequest(
@@ -26,7 +26,7 @@ protocol AIProviderWireAdapter: Sendable {
 }
 
 extension AIProviderWireAdapter {
-    func makeChatRequest(
+    nonisolated func makeChatRequest(
         messages: [Message],
         configuration: AIServiceConfiguration,
         stream: Bool
@@ -39,14 +39,14 @@ extension AIProviderWireAdapter {
         )
     }
 
-    func errorMessage(statusCode: Int, data: Data) -> String? {
+    nonisolated func errorMessage(statusCode: Int, data: Data) -> String? {
         String(data: data, encoding: .utf8)
     }
 }
 
 // MARK: - HTTP Status Mapping
 
-enum AIHTTPStatusMapper {
+nonisolated enum AIHTTPStatusMapper {
     static func map(
         statusCode: Int,
         data: Data,

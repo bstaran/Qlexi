@@ -144,7 +144,7 @@ enum CustomOpenAIProviderStore {
     /// Validates and normalizes an OpenAI-compatible API root.
     /// Strips trailing slashes and accidental endpoint suffixes like `/chat/completions`
     /// so callers can safely append `models` / `chat/completions`.
-    static func validateBaseURL(_ string: String) -> URL? {
+    nonisolated static func validateBaseURL(_ string: String) -> URL? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed),
               let scheme = url.scheme?.lowercased(),
