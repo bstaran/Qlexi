@@ -88,10 +88,13 @@ enum LanguageConstants {
 struct TranslationHeaderView: View {
     @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var sourceLanguage: String
     @Binding var targetLanguage: String
     @Binding var isInsightsPresented: Bool
     let headerHeight: CGFloat
+
+    @State private var isInsightsHovered = false
 
     var body: some View {
         WorkspaceHeader(height: headerHeight) {
@@ -123,9 +126,26 @@ struct TranslationHeaderView: View {
                 isInsightsPresented.toggle()
             } label: {
                 Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
+                    .padding(.horizontal, AppSpacing.small)
+                    .frame(height: WorkspaceHeaderToolbarMetrics.controlHeight)
+                    .background(
+                        isInsightsHovered ? theme.hoverOverlay : Color.clear,
+                        in: RoundedRectangle(
+                            cornerRadius: WorkspaceHeaderToolbarMetrics.controlCornerRadius,
+                            style: .continuous
+                        )
+                    )
+                    .contentShape(
+                        RoundedRectangle(
+                            cornerRadius: WorkspaceHeaderToolbarMetrics.controlCornerRadius,
+                            style: .continuous
+                        )
+                    )
             }
             .buttonStyle(.borderless)
-            .foregroundStyle(isInsightsPresented ? theme.textPrimary : theme.textSecondary)
+            .foregroundStyle(isInsightsPresented || isInsightsHovered ? theme.textPrimary : theme.textSecondary)
+            .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isInsightsHovered)
+            .onHover { isInsightsHovered = $0 }
             .accessibilityLabel(language.text(ko: "인사이트", en: "Insights"))
             .accessibilityValue(
                 isInsightsPresented
@@ -155,6 +175,7 @@ struct LanguageMenuButton: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let options: [LanguageOption]
     @Binding var selection: String
     let isPrimary: Bool
@@ -179,10 +200,10 @@ struct LanguageMenuButton: View {
                 Text(currentLabel)
                     .font(typography.control)
                     .tracking(0.5)
-                    .foregroundColor(theme.textPrimary)
+                    .foregroundStyle(theme.textPrimary)
                 Image(systemName: "chevron.down")
                     .font(typography.metadata)
-                    .foregroundColor(theme.textSecondary)
+                    .foregroundStyle(theme.textSecondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, AppSpacing.small)
@@ -194,6 +215,7 @@ struct LanguageMenuButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(accessibilityValue)
         .onHover { hovering in

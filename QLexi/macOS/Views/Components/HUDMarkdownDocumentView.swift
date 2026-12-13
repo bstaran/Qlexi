@@ -7,9 +7,11 @@ internal struct HUDMarkdownDocumentView: View {
     @Environment(\.typography) private var typography
 
     private let document: HUDMarkdownDocument
+    private let bodyRole: AppTypographyRole
 
-    internal init(markdown: String) {
+    internal init(markdown: String, bodyRole: AppTypographyRole = .body) {
         self.document = HUDMarkdownDocument(markdown: markdown)
+        self.bodyRole = bodyRole
     }
 
     internal var body: some View {
@@ -36,7 +38,7 @@ private extension HUDMarkdownDocumentView {
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .paragraph:
-            textView(block.text, font: typography.body)
+            textView(block.text, font: typography.font(for: bodyRole))
         case let .unorderedListItem(depth):
             listItemView(marker: "•", depth: depth, text: block.text)
         case let .orderedListItem(depth, ordinal):
@@ -71,7 +73,7 @@ private extension HUDMarkdownDocumentView {
                 .font(typography.font(for: .supporting, weight: .semibold))
                 .foregroundStyle(theme.textSecondary)
                 .frame(minWidth: AppSpacing.medium, alignment: .trailing)
-            textView(text, font: typography.body)
+            textView(text, font: typography.font(for: bodyRole))
         }
         .padding(.leading, CGFloat(depth) * AppSpacing.large)
     }

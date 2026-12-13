@@ -114,48 +114,84 @@ struct VocabularyPanelView: View {
 
     private var vocabularyHeader: some View {
         WorkspaceHeader(height: MainPopoverView.Layout.workspaceHeaderHeight) {
-            Text(language.text(ko: "단어장", en: "Vocabulary"))
-                .font(typography.workspaceTitle)
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xSmall + 2) {
+                Text(language.text(ko: "단어장", en: "Vocabulary"))
+                    .font(typography.workspaceTitle)
+                    .foregroundStyle(theme.textPrimary)
+
+                if !vocabularyViewModel.isLoading {
+                    Text("\(vocabularyViewModel.filteredWords.count)")
+                        .font(typography.metadata.monospacedDigit())
+                        .foregroundStyle(theme.textSecondary)
+                }
+            }
         } trailing: {
-            HStack(spacing: AppSpacing.small) {
+            WorkspaceHeaderSearchContainer(
+                hasText: !vocabularyViewModel.searchText.isEmpty,
+                clearHelp: language.text(ko: "검색어 지우기", en: "Clear search"),
+                onClear: { vocabularyViewModel.searchText = "" }
+            ) {
                 TextField(
                     language.text(ko: "단어 검색", en: "Search words"),
                     text: $vocabularyViewModel.searchText
                 )
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 220)
-                    .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
-
-                filterPicker
-
-                Button(role: .destructive) {
-                    showClearConfirmation = true
-                } label: {
-                    Image(systemName: "trash")
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.borderless)
-                .disabled(vocabularyViewModel.words.isEmpty)
-                .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
-                .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
+                .accessibilityLabel(language.text(ko: "단어 검색", en: "Search words"))
             }
+
+            filterPicker
+
+            Button(role: .destructive) {
+                showClearConfirmation = true
+            } label: {
+                WorkspaceHeaderToolbarChipLabel(
+                    isDestructive: true,
+                    isDisabled: vocabularyViewModel.words.isEmpty
+                ) {
+                    Image(systemName: "trash")
+                        .font(typography.control)
+                }
+            }
+            .buttonStyle(.borderless)
+            .disabled(vocabularyViewModel.words.isEmpty)
+            .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
+            .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
         }
     }
 
     // MARK: - Filter
 
     private var filterPicker: some View {
-        Picker(language.text(ko: "단어 필터", en: "Filter words"), selection: $vocabularyViewModel.filterStatus) {
-            Text(language.text(ko: "전체", en: "All")).tag(nil as MemorizationStatus?)
+        Menu {
+            Picker(language.text(ko: "단어 필터", en: "Filter words"), selection: $vocabularyViewModel.filterStatus) {
+                Text(language.text(ko: "전체", en: "All")).tag(nil as MemorizationStatus?)
 
-            ForEach(MemorizationStatus.allCases, id: \.self) { status in
-                Text(status.displayName(in: language)).tag(status as MemorizationStatus?)
+                ForEach(MemorizationStatus.allCases, id: \.self) { status in
+                    Text(status.displayName(in: language)).tag(status as MemorizationStatus?)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            WorkspaceHeaderToolbarChipLabel(isActive: vocabularyViewModel.filterStatus != nil) {
+                HStack(spacing: AppSpacing.xSmall) {
+                    Image(systemName: "line.3.horizontal.decrease")
+                        .font(typography.metadata)
+                    Text(currentFilterLabel)
+                        .font(typography.control)
+                        .lineLimit(1)
+                }
             }
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .frame(width: 110)
+        .menuStyle(.borderlessButton)
+        .fixedSize()
         .help(language.text(ko: "암기 상태로 필터", en: "Filter by memorization status"))
+        .accessibilityLabel(language.text(ko: "단어 필터", en: "Filter words"))
+        .accessibilityValue(currentFilterLabel)
+    }
+
+    private var currentFilterLabel: String {
+        vocabularyViewModel.filterStatus?.displayName(in: language)
+            ?? language.text(ko: "전체", en: "All")
     }
 
     // MARK: - Word List
@@ -191,6 +227,7 @@ struct VocabularyPanelView: View {
             }
         }
         .listStyle(.inset)
+        .tint(theme.brandPrimary)
     }
 
     // MARK: - Word Row
@@ -380,9 +417,9 @@ struct VocabularyPanelView: View {
 
     private func statusColor(_ status: MemorizationStatus) -> Color {
         switch status {
-        case .new: return .blue
-        case .learning: return .orange
-        case .memorized: return .green
+        case .new: return theme.statusInfo
+        case .learning: return theme.statusWarning
+        case .memorized: return theme.statusSuccess
         }
     }
 
