@@ -334,7 +334,7 @@ struct VocabularyPanelView: View {
             .transition(AppMotion.opacityTransition)
         case .noResults:
             EmptyState(
-                language.text(ko: "검색 결과 없음", en: "No Matching Words"),
+                language.text(ko: "검색 결과 없음", en: "No Matching Results"),
                 systemImage: "magnifyingglass",
                 description: language.text(
                     ko: "다른 검색어나 암기 필터로 다시 시도해 보세요.",

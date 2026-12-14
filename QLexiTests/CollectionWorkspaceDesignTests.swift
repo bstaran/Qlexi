@@ -198,6 +198,11 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(normalized(source).contains("letonGoToTranslate:(()->Void)?"))
         XCTAssertTrue(emptyOverlay.contains("번역으로 이동"))
         XCTAssertTrue(normalized(emptyOverlay).contains("onGoToTranslate?()"))
+
+        let history = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
+        XCTAssertTrue(history.contains("en: \"No Matching Results\""))
+        XCTAssertTrue(source.contains("en: \"No Matching Results\""))
+        XCTAssertFalse(source.contains("en: \"No Matching Words\""))
     }
 
     func testVocabularyRetranslateReusesOpenTranslateSeam() throws {
