@@ -88,12 +88,16 @@ final class TranslationPaneSpacingDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/WordTokenizedView.swift"
         )
+        let directHUD = try sourceContents(
+            at: "QLexi/macOS/Views/DirectTranslationView.swift"
+        )
 
         XCTAssertFalse(source.contains(".padding(.vertical, AppSpacing.xxSmall)"))
         XCTAssertTrue(source.contains("FlowLayout(spacing: 0, lineSpacing: Self.tokenLineSpacing)"))
         XCTAssertTrue(source.contains("var alignsLeadingTextEdge = false"))
         XCTAssertTrue(source.contains("alignsLeadingTextEdge ? -Self.tokenHorizontalPadding : 0"))
         XCTAssertTrue(source.contains("struct TokenAlignedScrollView"))
+        XCTAssertFalse(directHUD.contains("alignsLeadingTextEdge"))
     }
 
     func testHardcodedLayoutValuesAreTokenizedAndRestoreFeedbackHasNoBox() throws {
