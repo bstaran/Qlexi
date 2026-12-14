@@ -30,18 +30,14 @@ struct TranslationFooterView: View {
                             .font(typography.control)
                     }
                 )
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(theme.statusError)
+                .appButtonStyle(.stop)
                 .help(language.text(ko: "스트리밍 중지", en: "Stop streaming"))
             } else {
                 Button(action: onTranslate) {
                     Label(language.text(ko: "번역", en: "Translate"), systemImage: "sparkles")
                         .font(typography.control)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(theme.primaryColor)
+                .appButtonStyle(.primary)
                 .disabled(inputText.isEmpty || isLoading)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help(language.text(ko: "번역 (Cmd+Return)", en: "Translate (Cmd+Return)"))

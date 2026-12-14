@@ -492,23 +492,31 @@ final class SettingsAndHUDDesignTests: XCTestCase {
 
     func testDirectTranslationHUDUsesSharedReadableLayoutAndSemanticStyling() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/DirectTranslationView.swift")
+        let iconButton = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
+        )
 
         XCTAssertTrue(source.contains(".frame(width: DirectTranslationLayout.width)"))
         XCTAssertTrue(source.contains("minHeight: DirectTranslationLayout.minimumHeight"))
         XCTAssertTrue(source.contains("maxHeight: DirectTranslationLayout.maximumHeight"))
-        XCTAssertTrue(source.contains("width: DirectTranslationLayout.actionSize"))
-        XCTAssertTrue(source.contains("height: DirectTranslationLayout.actionSize"))
+        XCTAssertTrue(source.contains("IconButton("))
+        XCTAssertTrue(source.contains("InlineStatus."))
+        XCTAssertTrue(iconButton.contains("AppLayout.controlMedium"))
         XCTAssertTrue(source.contains("typography.body"))
         XCTAssertTrue(source.contains("typography.supporting"))
-        XCTAssertTrue(source.contains("theme.textPrimary"))
+        XCTAssertTrue(iconButton.contains("theme.textPrimary"))
         XCTAssertTrue(source.contains(".accessibilityLabel("))
         XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
         XCTAssertFalse(source.contains(".foregroundColor(theme.primaryColor)"))
         XCTAssertFalse(source.contains("panel.setFrame"))
+        XCTAssertFalse(source.contains("struct HUDIconButton"))
     }
 
     func testDirectTranslationHUDUsesSharedDesignTokensAndKoreanChrome() throws {
         let view = try sourceContents(at: "QLexi/macOS/Views/DirectTranslationView.swift")
+        let iconButton = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
+        )
         let layout = try sourceContents(
             at: "QLexi/macOS/Views/Components/DirectTranslationLayout.swift"
         )
@@ -516,7 +524,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(view.contains("AppSpacing"))
         XCTAssertTrue(view.contains("GlassRadius"))
         XCTAssertTrue(
-            view.contains("theme.primaryColor") || view.contains("theme.brandPrimary"),
+            iconButton.contains("theme.primaryColor") || iconButton.contains("theme.brandPrimary"),
             "HUD chrome should accent with brand primary"
         )
         XCTAssertTrue(view.contains("GlassRadius.medium"))
@@ -551,7 +559,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("@State private var isPinned = false"))
         XCTAssertTrue(source.contains("var onPinChange: (Bool) -> Void"))
         XCTAssertFalse(source.contains("var onPin: () -> Void"))
-        XCTAssertTrue(pinButton.contains("icon: isPinned ? \"pin.fill\" : \"pin\""))
+        XCTAssertTrue(pinButton.contains("isPinned ? \"pin.fill\" : \"pin\""))
         XCTAssertTrue(pinButton.contains("고정 해제"))
         XCTAssertTrue(pinButton.contains("계속 열기"))
 
@@ -568,14 +576,14 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let originalButton = try sourceSlice(
             viewSource,
             from: "if canShowOriginalText {",
-            to: "icon: \"speaker.wave.2\""
+            to: "\"speaker.wave.2\""
         )
 
         XCTAssertTrue(viewSource.contains("if showsOriginalTextSection {"))
         XCTAssertTrue(viewSource.contains("var onOriginalTextVisibilityChange: (Bool) -> Void"))
         XCTAssertTrue(
             originalButton.contains(
-                "icon: viewModel.isOriginalTextExpanded ? \"doc.plaintext.fill\" : \"doc.plaintext\""
+                "viewModel.isOriginalTextExpanded ? \"doc.plaintext.fill\" : \"doc.plaintext\""
             )
         )
         XCTAssertTrue(originalButton.contains("원문 숨기기"))
@@ -782,14 +790,15 @@ extension SettingsAndHUDDesignTests {
             (icon: "xmark", help: "닫기", action: "onDismiss()")
         ]
 
-        XCTAssertEqual(actions.components(separatedBy: "HUDIconButton").count - 1, contracts.count + 2)
+        XCTAssertEqual(actions.components(separatedBy: "IconButton(").count - 1, contracts.count + 2)
+        XCTAssertFalse(source.contains("struct HUDIconButton"))
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
-                ? "icon: \"\(contracts[index + 1].icon)\""
+                ? "\"\(contracts[index + 1].icon)\""
                 : "// MARK: - Background"
             let buttonCall = try sourceSlice(
                 actions,
-                from: "icon: \"\(contract.icon)\"",
+                from: "\"\(contract.icon)\"",
                 to: nextMarker
             )
 
@@ -797,14 +806,11 @@ extension SettingsAndHUDDesignTests {
             XCTAssertTrue(buttonCall.contains(contract.action), contract.icon)
         }
 
-        let button = try sourceSlice(
-            source,
-            from: "private struct HUDIconButton: View",
-            to: "// MARK: - Preview"
+        let button = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
         )
-        XCTAssertTrue(button.contains("let help: String"))
-        XCTAssertTrue(button.contains(".help(help)"))
-        XCTAssertTrue(button.contains(".accessibilityLabel(help)"))
+        XCTAssertTrue(button.contains(".help(helpText)"))
+        XCTAssertTrue(button.contains(".accessibilityLabel(accessibilityLabelText)"))
     }
 
     func testMainSidebarPreservesNativeSelectionWiring() throws {

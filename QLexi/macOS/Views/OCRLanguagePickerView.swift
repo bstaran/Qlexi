@@ -72,8 +72,7 @@ struct OCRLanguagePickerView: View {
                     onCancel()
                 }
                 .keyboardShortcut(.cancelAction)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .appButtonStyle(.secondary)
                 .font(typography.control)
                 .accessibilityLabel(language.text(ko: "취소", en: "Cancel"))
 
@@ -86,9 +85,7 @@ struct OCRLanguagePickerView: View {
                     )
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .tint(theme.brandPrimary)
-                .controlSize(.large)
+                .appButtonStyle(.primary)
                 .font(typography.control)
                 .accessibilityLabel(mode.continueTitle(in: language))
             }

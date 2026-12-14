@@ -276,9 +276,10 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             "QLexi/macOS/Views/Components/InputPaneView.swift",
             "QLexi/macOS/Views/Components/TranslationResultSectionView.swift",
             "QLexi/macOS/Views/Components/OutputStatusBarView.swift",
-            "QLexi/macOS/Views/Components/OriginalTextSectionView.swift",
             "QLexi/macOS/Views/Components/WordMeaningPanelView.swift",
-            "QLexi/macOS/Views/Components/InsightsPaneView.swift"
+            "QLexi/macOS/Views/Components/InsightsPaneView.swift",
+            "QLexi/macOS/Views/Components/Primitives/SectionHeader.swift",
+            "QLexi/macOS/Views/Components/Primitives/InlineStatus.swift"
         ]
 
         for path in paths {
@@ -307,10 +308,14 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/OutputStatusBarView.swift"
         )
+        let iconButton = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
+        )
 
         XCTAssertFalse(source.contains("ACCURATE"))
         XCTAssertFalse(source.contains("isHoveringOutput"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("IconButton("))
+        XCTAssertTrue(iconButton.contains(".accessibilityLabel("))
     }
 
     func testInputPaneDoesNotExposeNonfunctionalVoiceInput() throws {
@@ -467,8 +472,12 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/InsightsPaneView.swift"
         )
+        let emptyState = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/EmptyState.swift"
+        )
 
-        XCTAssertTrue(source.contains("ContentUnavailableView"))
+        XCTAssertTrue(source.contains("EmptyState("))
+        XCTAssertTrue(emptyState.contains("ContentUnavailableView"))
         XCTAssertFalse(source.contains("struct FollowUpButton"))
         XCTAssertTrue(source.contains("아직 인사이트가 없습니다"))
         XCTAssertTrue(source.contains("문법 팁"))

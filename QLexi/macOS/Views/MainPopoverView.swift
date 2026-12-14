@@ -135,7 +135,7 @@ struct MainPopoverView: View {
         translationWorkspace.sessionRestoreFeedback = message
         coordinator.selectTab(.translate)
         Task {
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(AppMotion.successFeedbackDuration))
             if translationWorkspace.sessionRestoreFeedback == message {
                 translationWorkspace.sessionRestoreFeedback = nil
             }

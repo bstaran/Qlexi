@@ -54,8 +54,6 @@ enum WordMeaningWindowLayout {
 // MARK: - Content View
 
 struct WordMeaningWindowContentView: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.typography) private var typography
     var viewModel: DirectTranslationViewModel
     var onSave: () -> Void
     var onOpenVocab: () -> Void
@@ -107,15 +105,7 @@ struct WordMeaningWindowContentView: View {
     }
 
     private func feedbackRow(_ feedback: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(typography.metadata)
-                .foregroundStyle(theme.statusSuccess)
-            Text(feedback)
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-        }
-        .transition(AppMotion.opacityTransition)
+        InlineStatus.success(feedback)
     }
 }
 

@@ -102,14 +102,11 @@ struct TranslationHeaderView: View {
                     isPrimary: false
                 )
 
-                Button(action: swapLanguages) {
-                    Image(systemName: "arrow.left.arrow.right")
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(theme.textSecondary)
-                .help(language.text(ko: "언어 바꾸기", en: "Swap languages"))
-                .accessibilityLabel(language.text(ko: "언어 바꾸기", en: "Swap languages"))
+                IconButton(
+                    "arrow.left.arrow.right",
+                    help: language.text(ko: "언어 바꾸기", en: "Swap languages"),
+                    action: swapLanguages
+                )
                 .disabled(sourceLanguage == "auto")
 
                 LanguageMenuButton(
@@ -124,7 +121,7 @@ struct TranslationHeaderView: View {
             } label: {
                 Label(language.text(ko: "인사이트", en: "Insights"), systemImage: "sidebar.right")
             }
-            .buttonStyle(.borderless)
+            .appButtonStyle(.lightweight)
             .foregroundStyle(isInsightsPresented ? theme.textPrimary : theme.textSecondary)
             .accessibilityLabel(language.text(ko: "인사이트", en: "Insights"))
             .accessibilityValue(

@@ -53,23 +53,18 @@ struct InsightsPaneView: View {
                     }
                 }
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
-                ProgressView(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
-                    .font(typography.supporting)
-                    .controlSize(.small)
-                    .foregroundStyle(theme.textSecondary)
+                InlineStatus.progress(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, AppSpacing.small)
             } else if viewModel.canShowFollowUpButtons {
                 insightFollowUpButtons
             } else {
-                ContentUnavailableView(
+                EmptyState(
                     language.text(ko: "아직 인사이트가 없습니다", en: "No Insights Yet"),
                     systemImage: "sparkles",
-                    description: Text(
-                        language.text(
-                            ko: "번역 후 문법과 표현 팁이 여기에 표시됩니다.",
-                            en: "Grammar and expression tips will appear here after translation."
-                        )
+                    description: language.text(
+                        ko: "번역 후 문법과 표현 팁이 여기에 표시됩니다.",
+                        en: "Grammar and expression tips will appear here after translation."
                     )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,7 +139,7 @@ struct InsightActionButton: View {
             .padding(.vertical, AppSpacing.xSmall + 2)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .appButtonStyle(.lightweight)
         .accessibilityElement(children: .combine)
     }
 }
