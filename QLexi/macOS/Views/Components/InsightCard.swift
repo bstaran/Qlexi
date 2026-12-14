@@ -6,7 +6,6 @@
 import SwiftUI
 
 struct InsightCard: View {
-    @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     let icon: String
     let iconColor: Color
@@ -19,10 +18,7 @@ struct InsightCard: View {
                 .font(typography.control)
                 .foregroundStyle(iconColor)
 
-            Text(content)
-                .font(typography.supporting)
-                .foregroundStyle(theme.textPrimary)
-                .textSelection(.enabled)
+            HUDMarkdownDocumentView(markdown: content, bodyRole: .supporting)
         }
         .padding(.horizontal, AppSpacing.xSmall)
         .padding(.vertical, AppSpacing.small)

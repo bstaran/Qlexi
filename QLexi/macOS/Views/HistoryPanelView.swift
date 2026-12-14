@@ -174,6 +174,7 @@ struct HistoryPanelView: View {
             }
         }
         .listStyle(.inset)
+        .tint(theme.brandPrimary)
         .onChange(of: selectedSessionID) { _, id in
             guard let id,
                   let session = displayedSessions.first(where: { $0.id == id }) else {
@@ -199,7 +200,7 @@ struct HistoryPanelView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(userMessage)
                     .font(typography.sectionTitle)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
                 if !rawAssistantMessage.isEmpty {

@@ -206,6 +206,7 @@ internal struct GeneralSettingsView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
+                    .tint(theme.brandPrimary)
                     .fixedSize()
                 }
 

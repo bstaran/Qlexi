@@ -46,6 +46,7 @@ struct OutputStatusBarView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(theme.textSecondary)
             .help(language.text(ko: "번역 복사", en: "Copy translation"))
             .accessibilityLabel(language.text(ko: "번역 복사", en: "Copy translation"))
 
@@ -55,6 +56,7 @@ struct OutputStatusBarView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(isPlayingTranslation ? theme.brandPrimary : theme.textSecondary)
             .help(
                 isPlayingTranslation
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")

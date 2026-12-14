@@ -9,6 +9,7 @@ internal struct MainSidebarView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isSettingsHovered = false
 
@@ -62,19 +63,25 @@ internal struct MainSidebarView: View {
                 selectedTab = settings.tab
             }
         } label: {
-            Label(settingsTitle, systemImage: settings.systemImage)
-                .font(typography.control)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: 28)
-                .padding(.horizontal, 10)
-                .contentShape(Rectangle())
+            Label {
+                Text(settingsTitle)
+                    .foregroundStyle(theme.textPrimary)
+            } icon: {
+                Image(systemName: settings.systemImage)
+                    .foregroundStyle(settingsFooterIconColor(isSelected: isSelected))
+            }
+            .font(typography.control)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: 28)
+            .padding(.horizontal, 10)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(theme.textPrimary)
         .background(
             settingsFooterBackground(isSelected: isSelected),
             in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
         )
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isSettingsHovered)
         .contentShape(Rectangle())
         .help(settingsTitle)
         .accessibilityLabel(settingsTitle)
@@ -98,5 +105,12 @@ internal struct MainSidebarView: View {
             return theme.hoverOverlay
         }
         return .clear
+    }
+
+    private func settingsFooterIconColor(isSelected: Bool) -> Color {
+        if isSelected {
+            return theme.brandPrimary
+        }
+        return isSettingsHovered ? theme.textPrimary : theme.textSecondary
     }
 }

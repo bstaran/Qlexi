@@ -66,6 +66,7 @@ struct IconNavigationBar: View {
 private struct IconNavButton: View {
     @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tab: NavigationTab
     let isSelected: Bool
     let action: () -> Void
@@ -85,6 +86,8 @@ private struct IconNavButton: View {
             selectionBackground,
             in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
         )
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isSelected)
         .help(tab.label(in: language))
         .accessibilityLabel(tab.label(in: language))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -106,7 +109,7 @@ private struct IconNavButton: View {
         if isSelected {
             return theme.brandPrimary
         }
-        return isHovered ? theme.textPrimary : theme.textTertiary
+        return isHovered ? theme.textPrimary : theme.textSecondary
     }
 }
 

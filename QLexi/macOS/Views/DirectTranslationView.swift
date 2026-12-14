@@ -64,13 +64,7 @@ struct DirectTranslationView: View {
             minHeight: DirectTranslationLayout.minimumHeight,
             maxHeight: DirectTranslationLayout.maximumHeight
         )
-        .background(hudBackground)
-        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
-        .shadow(color: theme.shadowColor, radius: 15, x: 0, y: 10)
+        .liquidGlassSurface(in: hudSurfaceShape)
     }
 
     // MARK: - Content Views
@@ -218,6 +212,7 @@ struct DirectTranslationView: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(isPlayingOriginal ? theme.brandPrimary : theme.textSecondary)
             .help(
                 isPlayingOriginal
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")
@@ -267,7 +262,8 @@ struct DirectTranslationView: View {
                     help: isPinned
                         ? language.text(ko: "고정 해제", en: "Unpin")
                         : language.text(ko: "계속 열기", en: "Pin open"),
-                    theme: theme
+                    theme: theme,
+                    isActive: isPinned
                 ) {
                     isPinned.toggle()
                     onPinChange(isPinned)
@@ -328,14 +324,8 @@ struct DirectTranslationView: View {
 
     // MARK: - Background
 
-    private var hudBackground: some View {
-        ZStack {
-            VisualEffectView(
-                material: .popover,
-                blendingMode: .behindWindow
-            )
-            theme.glassPanelBackground.opacity(0.82)
-        }
+    private var hudSurfaceShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 
     // MARK: - Actions
@@ -396,33 +386,49 @@ private struct HUDIconButton: View {
     var action: () -> Void = {}
 
     @Environment(\.typography) private var typography
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
+
+    private var buttonShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+    }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(typography.control)
-                .foregroundStyle(isHovered || isActive ? theme.textPrimary : theme.textSecondary)
+                .foregroundStyle(iconColor)
                 .frame(
                     width: DirectTranslationLayout.actionSize,
                     height: DirectTranslationLayout.actionSize
                 )
-                .background(
-                    isActive
-                        ? theme.brandPrimaryMuted
-                        : (isHovered ? theme.hoverOverlay : theme.buttonSecondaryBackground)
-                )
+                .background(backgroundColor, in: buttonShape)
                 .overlay(
-                    RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    buttonShape
                         .stroke(isActive ? theme.primaryColor : theme.borderColor, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
+                .contentShape(buttonShape)
         }
         .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isActive)
         .help(help)
         .accessibilityLabel(help)
         .onHover { isHovered = $0 }
+    }
+
+    private var iconColor: Color {
+        if isActive {
+            return theme.brandPrimary
+        }
+        return isHovered ? theme.textPrimary : theme.textSecondary
+    }
+
+    private var backgroundColor: Color {
+        if isActive {
+            return theme.brandPrimaryMuted
+        }
+        return isHovered ? theme.hoverOverlay : theme.buttonSecondaryBackground
     }
 }
 

@@ -73,7 +73,7 @@ struct WordTokenizedView: View {
                 .padding(.vertical, 1)
                 .padding(.horizontal, Self.tokenHorizontalPadding)
                 .background(
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .fill(
                             isSelected ? theme.brandPrimaryMuted :
                             isHovered ? theme.hoverOverlay :

@@ -155,6 +155,7 @@ struct LanguageMenuButton: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let options: [LanguageOption]
     @Binding var selection: String
     let isPrimary: Bool
@@ -194,6 +195,7 @@ struct LanguageMenuButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(accessibilityValue)
         .onHover { hovering in

@@ -244,6 +244,7 @@ internal struct APISettingsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
+            .tint(theme.brandPrimary)
             .fixedSize()
         }
     }
@@ -401,6 +402,7 @@ internal struct APISettingsView: View {
                     Toggle("", isOn: $enableiCloudSync)
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .tint(theme.brandPrimary)
                         .disabled(true)
                 }
             }

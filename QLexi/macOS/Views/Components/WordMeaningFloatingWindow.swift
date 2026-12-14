@@ -72,6 +72,7 @@ struct WordMeaningWindowContentView: View {
                     isAddingWord: viewModel.isAddingWord,
                     isSavedWord: viewModel.vocabularyViewModel.savedWordTexts.contains(word.lowercased()),
                     sourceLanguage: viewModel.lastResolvedSourceLanguage,
+                    showsCardChrome: false,
                     onSave: onSave,
                     onOpenVocab: onOpenVocab
                 )
@@ -87,12 +88,7 @@ struct WordMeaningWindowContentView: View {
         }
         .padding(AppSpacing.medium)
         .frame(width: WordMeaningWindowLayout.width)
-        .background(windowBackground)
-        .clipShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-                .stroke(theme.borderColor, lineWidth: 1)
-        )
+        .liquidGlassSurface(in: windowSurfaceShape)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { height in
@@ -106,11 +102,8 @@ struct WordMeaningWindowContentView: View {
         }
     }
 
-    private var windowBackground: some View {
-        ZStack {
-            VisualEffectView(material: .popover, blendingMode: .behindWindow)
-            theme.glassPanelBackground.opacity(0.92)
-        }
+    private var windowSurfaceShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 
     private func feedbackRow(_ feedback: String) -> some View {

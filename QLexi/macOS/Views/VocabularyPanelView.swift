@@ -191,6 +191,7 @@ struct VocabularyPanelView: View {
             }
         }
         .listStyle(.inset)
+        .tint(theme.brandPrimary)
     }
 
     // MARK: - Word Row
@@ -380,9 +381,9 @@ struct VocabularyPanelView: View {
 
     private func statusColor(_ status: MemorizationStatus) -> Color {
         switch status {
-        case .new: return .blue
-        case .learning: return .orange
-        case .memorized: return .green
+        case .new: return theme.statusInfo
+        case .learning: return theme.statusWarning
+        case .memorized: return theme.statusSuccess
         }
     }
 
