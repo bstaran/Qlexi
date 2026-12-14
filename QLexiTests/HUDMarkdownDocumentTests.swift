@@ -146,6 +146,27 @@ final class HUDMarkdownDocumentTests: XCTestCase {
         XCTAssertTrue(source.contains("HUDMarkdownDocument(markdown: text).plainText"))
     }
 
+    func testMarkdownDocumentViewAlignsHeadingListQuoteCodeAndDividerContracts() throws {
+        XCTAssertEqual(HUDMarkdownDocumentView.listMarkerMinWidth, AppSpacing.medium)
+
+        let source = try String(
+            contentsOf: projectRootURL.appending(
+                path: "QLexi/macOS/Views/Components/HUDMarkdownDocumentView.swift"
+            ),
+            encoding: .utf8
+        )
+
+        XCTAssertTrue(source.contains("return typography.control"))
+        XCTAssertFalse(source.contains("typography.font(for: .supporting, weight: .semibold)"))
+        XCTAssertTrue(source.contains(".font(typography.supporting)"))
+        XCTAssertTrue(source.contains("minWidth: Self.listMarkerMinWidth"))
+        XCTAssertTrue(source.contains("Capsule()"))
+        XCTAssertTrue(source.contains(".padding(.leading, AppSpacing.xSmall)"))
+        XCTAssertTrue(source.contains(".font(typography.metadataStrong)"))
+        XCTAssertFalse(source.contains("typography.font(for: .metadata, weight: .medium)"))
+        XCTAssertFalse(source.contains(".padding(.vertical, AppSpacing.xSmall)"))
+    }
+
     private var projectRootURL: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

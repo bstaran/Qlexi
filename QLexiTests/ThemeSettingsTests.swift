@@ -245,6 +245,12 @@ final class ThemeSettingsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(small.pointSize(for: .supporting), 10.5)
     }
 
+    func testTypographyBodyLineSpacingScalesWithBodyPointSize() {
+        XCTAssertEqual(ThemeTypography.default.bodyLineSpacing, 4.0)
+        XCTAssertEqual(ThemeTypography(fontChoice: .system, baseFontSize: 11.0).bodyLineSpacing, 3.0)
+        XCTAssertEqual(ThemeTypography(fontChoice: .system, baseFontSize: 20.0).bodyLineSpacing, 6.0)
+    }
+
     func testTypographyResolvesInstalledAndMissingCustomFontsSafely() {
         let families = ThemeTypography.availableSystemFontFamilies()
         XCTAssertFalse(families.isEmpty)

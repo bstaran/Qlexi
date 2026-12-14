@@ -26,12 +26,13 @@ final class AppMotionTests: XCTestCase {
     }
 
     func testSubtlePresentationRemovesOffsetForReduceMotion() {
+        XCTAssertEqual(AppMotion.subtleOffset, AppSpacing.xSmall)
         XCTAssertEqual(
-            AppMotion.subtleActivePresentation(reduceMotion: false, offset: 6),
-            .init(opacity: 0, offsetY: -6)
+            AppMotion.subtleActivePresentation(reduceMotion: false, offset: AppMotion.subtleOffset),
+            .init(opacity: 0, offsetY: -AppSpacing.xSmall)
         )
         XCTAssertEqual(
-            AppMotion.subtleActivePresentation(reduceMotion: true, offset: 6),
+            AppMotion.subtleActivePresentation(reduceMotion: true, offset: AppMotion.subtleOffset),
             .init(opacity: 0, offsetY: 0)
         )
         XCTAssertEqual(AppMotionPresentation.identity, .init(opacity: 1, offsetY: 0))
@@ -39,6 +40,7 @@ final class AppMotionTests: XCTestCase {
 
     func testWordTokenPaddingDoesNotChangeWithSelection() {
         XCTAssertEqual(WordTokenizedView.tokenHorizontalPadding, 2)
+        XCTAssertEqual(WordTokenizedView.tokenLineSpacing, AppSpacing.xSmall)
     }
 
     func testTranslationResultPhasePreservesExistingPriority() {
