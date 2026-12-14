@@ -5,6 +5,7 @@
 //  Extracted from MainPopoverView.swift
 //
 
+import AppKit
 import SwiftUI
 
 struct InputPaneView: View {
@@ -16,16 +17,17 @@ struct InputPaneView: View {
     let hasMessages: Bool
     var onClear: () -> Void
 
+    internal static let textEditorLineFragmentPadding: CGFloat = NSTextContainer().lineFragmentPadding
+
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text(language.text(ko: "원문", en: "Source"))
-                .font(typography.sectionTitle)
-                .foregroundStyle(theme.textPrimary)
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            SectionHeader(language.text(ko: "원문", en: "Source"))
 
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $inputText)
                     .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
+                    .lineSpacing(typography.bodyLineSpacing)
                     .accessibilityLabel(language.text(ko: "원문", en: "Source text"))
                     .accessibilityHint(
                         language.text(
@@ -36,8 +38,7 @@ struct InputPaneView: View {
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.never)
                     .background(Color.clear)
-                    .padding(.horizontal, AppSpacing.small)
-                    .padding(.vertical, AppSpacing.small)
+                    .padding(.horizontal, -Self.textEditorLineFragmentPadding)
 
                 if inputText.isEmpty {
                     Text(
@@ -48,8 +49,7 @@ struct InputPaneView: View {
                     )
                         .font(typography.body)
                         .foregroundStyle(theme.textPlaceholder)
-                        .padding(.horizontal, AppSpacing.medium)
-                        .padding(.top, AppSpacing.small)
+                        .lineSpacing(typography.bodyLineSpacing)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -79,8 +79,9 @@ struct InputPaneView: View {
                     .accessibilityLabel(language.text(ko: "원문 지우기", en: "Clear source text"))
                 }
             }
+            .frame(minHeight: AppLayout.controlMedium)
         }
-        .padding(compactMode ? AppSpacing.medium : AppSpacing.large)
+        .padding(compactMode ? AppSpacing.large : AppSpacing.xLarge)
         .background(theme.inputBackground)
     }
 }

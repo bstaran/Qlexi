@@ -21,25 +21,28 @@ struct WordTokenizedView: View {
     @State private var hoveredWord: String?
 
     internal static let tokenHorizontalPadding: CGFloat = AppSpacing.xxSmall
+    internal static let tokenLineSpacing: CGFloat = AppSpacing.xSmall
 
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.tokenLineSpacing) {
             ForEach(Array(Self.lines(in: text).enumerated()), id: \.offset) { lineIndex, line in
-                FlowLayout(spacing: 0) {
-                    if line.isEmpty {
+                let lineTokens = Self.tokens(in: line)
+                FlowLayout(spacing: 0, lineSpacing: Self.tokenLineSpacing) {
+                    if lineTokens.isEmpty {
                         Text(" ")
                             .font(typography.supporting)
                             .accessibilityHidden(true)
                     } else {
-                        ForEach(Array(tokens(in: line).enumerated()), id: \.offset) { tokenIndex, token in
+                        ForEach(Array(lineTokens.enumerated()), id: \.offset) { tokenIndex, token in
                             tokenView(token, id: "\(lineIndex)_\(tokenIndex)")
                         }
                     }
                 }
             }
         }
+        .padding(.leading, -Self.tokenHorizontalPadding)
     }
 
     // MARK: - Token Views
@@ -48,11 +51,11 @@ struct WordTokenizedView: View {
     private func tokenView(_ word: String, id: String) -> some View {
         let cleanWord = word.trimmingCharacters(in: .punctuationCharacters)
 
-        if word.isEmpty || cleanWord.isEmpty {
-            Text(word.isEmpty ? " " : word)
+        if cleanWord.isEmpty {
+            Text(word)
                 .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
-                .accessibilityHidden(word.isEmpty)
+                .padding(.horizontal, Self.tokenHorizontalPadding)
         } else {
             wordButton(word, cleanWord: cleanWord, id: id)
         }
@@ -70,7 +73,6 @@ struct WordTokenizedView: View {
                 .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .underline(isSaved, color: theme.primaryColor.opacity(0.6))
-                .padding(.vertical, AppSpacing.xxSmall)
                 .padding(.horizontal, Self.tokenHorizontalPadding)
                 .background(
                     AppRadius.shape(AppRadius.xSmall)
@@ -112,8 +114,8 @@ struct WordTokenizedView: View {
         text.components(separatedBy: .newlines)
     }
 
-    private func tokens(in line: String) -> [String] {
-        line.components(separatedBy: .whitespaces)
+    internal static func tokens(in line: String) -> [String] {
+        line.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
     }
 }
 
@@ -122,6 +124,12 @@ struct WordTokenizedView: View {
 /// 단어들을 가로로 배치하되, 줄이 넘치면 다음 줄로 이동하는 레이아웃
 struct FlowLayout: Layout {
     var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    init(spacing: CGFloat, lineSpacing: CGFloat? = nil) {
+        self.spacing = spacing
+        self.lineSpacing = lineSpacing ?? spacing
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let result = computeLayout(proposal: proposal, subviews: subviews)
@@ -163,7 +171,7 @@ struct FlowLayout: Layout {
 
             if currentX + size.width > maxWidth, currentX > 0 {
                 currentX = 0
-                currentY += lineHeight + spacing
+                currentY += lineHeight + lineSpacing
                 lineHeight = 0
             }
 

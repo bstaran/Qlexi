@@ -24,17 +24,19 @@ struct OriginalTextSectionView: View {
 
     var body: some View {
         if let originalText, hasTranslation {
-            VStack(alignment: .leading, spacing: AppSpacing.small) {
+            VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 Divider()
 
-                headerRow
+                VStack(alignment: .leading, spacing: AppSpacing.small) {
+                    headerRow
 
-                WordTokenizedView(
-                    text: originalText,
-                    savedWords: savedWords,
-                    selectedWord: selectedWord,
-                    onWordTap: onWordTap
-                )
+                    WordTokenizedView(
+                        text: originalText,
+                        savedWords: savedWords,
+                        selectedWord: selectedWord,
+                        onWordTap: onWordTap
+                    )
+                }
 
                 if let word = selectedWord {
                     WordMeaningPanelView(

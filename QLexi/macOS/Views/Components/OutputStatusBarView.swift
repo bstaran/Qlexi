@@ -17,23 +17,25 @@ struct OutputStatusBarView: View {
 
     var body: some View {
         HStack(spacing: AppSpacing.small) {
-            if hasTranslation {
-                Text(
-                    language.text(
-                        ko: "\(aiProviderDisplayName)로 번역됨",
-                        en: "Translated by \(aiProviderDisplayName)"
-                    )
+            Text(
+                language.text(
+                    ko: "\(aiProviderDisplayName)로 번역됨",
+                    en: "Translated by \(aiProviderDisplayName)"
                 )
-                    .font(typography.metadata)
-                    .foregroundStyle(theme.textSecondary)
-            }
+            )
+            .font(typography.metadata)
+            .foregroundStyle(theme.textSecondary)
 
             Spacer()
 
-            if hasTranslation {
-                actionButtons
-            }
+            actionButtons
         }
+        .opacity(hasTranslation ? 1 : 0)
+        .allowsHitTesting(hasTranslation)
+        .disabled(!hasTranslation)
+        .accessibilityHidden(!hasTranslation)
+        .animation(AppMotion.stateChangeAnimation, value: hasTranslation)
+        .frame(minHeight: AppLayout.controlMedium)
     }
 
     // MARK: - Action Buttons

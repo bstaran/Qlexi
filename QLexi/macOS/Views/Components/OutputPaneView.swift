@@ -10,7 +10,6 @@ import SwiftUI
 
 struct OutputPaneView: View {
     @Environment(\.theme) private var theme
-    @Environment(\.typography) private var typography
     @Environment(\.compactMode) private var compactMode
     @Environment(\.appLanguage) private var language
     let viewModel: ChatViewModel
@@ -29,13 +28,11 @@ struct OutputPaneView: View {
     @State private var feedbackTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text(language.text(ko: "번역", en: "Translation"))
-                .font(typography.sectionTitle)
-                .foregroundStyle(theme.textPrimary)
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            SectionHeader(language.text(ko: "번역", en: "Translation"))
 
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.large) {
+                VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                     TranslationResultSectionView(
                         isStreaming: viewModel.isStreaming,
                         streamingText: viewModel.streamingText,
@@ -63,8 +60,11 @@ struct OutputPaneView: View {
                         onOpenVocabulary: openVocabulary
                     )
                 }
-                .padding(.vertical, AppSpacing.xSmall)
+                .frame(maxWidth: AppLayout.readingMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, WordTokenizedView.tokenHorizontalPadding)
             }
+            .padding(.horizontal, -WordTokenizedView.tokenHorizontalPadding)
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -76,7 +76,7 @@ struct OutputPaneView: View {
                 onSpeakTranslation: speakTranslation
             )
         }
-        .padding(compactMode ? AppSpacing.medium : AppSpacing.large)
+        .padding(compactMode ? AppSpacing.large : AppSpacing.xLarge)
         .background(theme.outputBackground)
         .onDisappear(perform: cancelTransientWork)
     }
