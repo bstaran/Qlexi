@@ -96,6 +96,70 @@ final class PrimitivesDesignTests: XCTestCase {
         XCTAssertEqual(InlineStatus.textColor(for: .error, theme: theme), theme.statusError)
     }
 
+    func testSelectableRowSizesAndColorResolution() throws {
+        XCTAssertEqual(SelectableRow.Size.row.height, AppLayout.controlMedium)
+        XCTAssertEqual(SelectableRow.Size.row.iconSize, AppLayout.iconMedium)
+        XCTAssertEqual(SelectableRow.Size.row.cornerRadius, AppRadius.small)
+
+        XCTAssertEqual(SelectableRow.Size.tall.height, AppLayout.controlLarge)
+        XCTAssertEqual(SelectableRow.Size.tall.iconSize, AppLayout.iconMedium)
+        XCTAssertEqual(SelectableRow.Size.tall.cornerRadius, AppRadius.small)
+
+        XCTAssertEqual(SelectableRow.Size.square.height, AppLayout.navButtonSize)
+        XCTAssertEqual(SelectableRow.Size.square.iconSize, AppLayout.iconLarge)
+        XCTAssertEqual(SelectableRow.Size.square.cornerRadius, AppRadius.medium)
+
+        let idle = SelectableRow.resolveColors(isSelected: false, isHovered: false, theme: theme)
+        XCTAssertEqual(try resolveAlpha(idle.background), 0, accuracy: 0.01)
+        XCTAssertEqual(idle.icon, theme.textSecondary)
+        XCTAssertEqual(idle.title, theme.textPrimary)
+
+        let hovered = SelectableRow.resolveColors(isSelected: false, isHovered: true, theme: theme)
+        XCTAssertEqual(hovered.background, theme.hoverOverlay)
+        XCTAssertEqual(hovered.icon, theme.textPrimary)
+
+        let selected = SelectableRow.resolveColors(isSelected: true, isHovered: false, theme: theme)
+        XCTAssertEqual(selected.background, theme.brandPrimaryMuted)
+        XCTAssertEqual(selected.icon, theme.brandPrimary)
+    }
+
+    func testSurfaceCardVariantsMatchDesignSpec() {
+        XCTAssertEqual(SurfaceCardVariant.card.cornerRadius, AppRadius.medium)
+        XCTAssertEqual(SurfaceCardVariant.card.contentSpacing, AppSpacing.medium)
+        XCTAssertEqual(SurfaceCardVariant.card.padding.top, AppSpacing.large)
+        XCTAssertFalse(SurfaceCardVariant.card.hasBorder)
+
+        XCTAssertEqual(SurfaceCardVariant.inset.cornerRadius, AppRadius.small)
+        XCTAssertEqual(SurfaceCardVariant.inset.contentSpacing, AppSpacing.medium)
+        XCTAssertEqual(SurfaceCardVariant.inset.padding.top, AppSpacing.medium)
+        XCTAssertTrue(SurfaceCardVariant.inset.hasBorder)
+
+        XCTAssertEqual(SurfaceCardVariant.flat.cornerRadius, 0)
+        XCTAssertEqual(SurfaceCardVariant.flat.contentSpacing, AppSpacing.small)
+        XCTAssertEqual(SurfaceCardVariant.flat.padding.top, AppSpacing.small)
+        XCTAssertEqual(SurfaceCardVariant.flat.padding.leading, 0)
+        XCTAssertFalse(SurfaceCardVariant.flat.hasBorder)
+    }
+
+    func testSectionHeaderSizesAndAppButtonRolesMatchDesignSpec() {
+        XCTAssertEqual(SectionHeaderSize.section.typographyRole, .sectionTitle)
+        XCTAssertEqual(SectionHeaderSize.small.typographyRole, .control)
+        XCTAssertEqual(SectionHeaderSize.caption.typographyRole, .metadata)
+        XCTAssertEqual(SectionHeaderSize.section.foregroundColor(in: theme), theme.textPrimary)
+        XCTAssertEqual(SectionHeaderSize.small.foregroundColor(in: theme), theme.textPrimary)
+        XCTAssertEqual(SectionHeaderSize.caption.foregroundColor(in: theme), theme.textSecondary)
+
+        XCTAssertEqual(AppButtonRole.primary.controlSize, .large)
+        XCTAssertTrue(AppButtonRole.primary.usesBrandTint)
+        XCTAssertEqual(AppButtonRole.secondary.controlSize, .regular)
+        XCTAssertFalse(AppButtonRole.secondary.usesBrandTint)
+        XCTAssertEqual(AppButtonRole.saveWord.controlSize, .small)
+        XCTAssertTrue(AppButtonRole.saveWord.usesBrandTint)
+        XCTAssertNil(AppButtonRole.lightweight.controlSize)
+        XCTAssertEqual(AppButtonRole.stop.controlSize, .large)
+        XCTAssertTrue(AppButtonRole.stop.usesErrorTint)
+    }
+
     // MARK: - Helpers
 
     private func resolveAlpha(_ color: Color) throws -> CGFloat {
