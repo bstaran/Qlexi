@@ -30,14 +30,14 @@ struct InsightCard: View {
     VStack(spacing: AppSpacing.medium) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: SystemThemeColors().brandPrimary,
+            iconColor: SystemThemeColors().textSecondary,
             title: "문법 팁",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
 
         InsightCard(
             icon: "sparkles",
-            iconColor: SystemThemeColors().statusInfo,
+            iconColor: SystemThemeColors().textSecondary,
             title: "일상 표현",
             content: "Casual form: informal greeting used with friends."
         )
@@ -53,14 +53,14 @@ struct InsightCard: View {
     VStack(spacing: AppSpacing.medium) {
         InsightCard(
             icon: "lightbulb",
-            iconColor: SystemThemeColors().brandPrimary,
+            iconColor: SystemThemeColors().textSecondary,
             title: "문법 팁",
             content: "Use \"O-genki desu ka\" for a more standard polite greeting in Japanese."
         )
 
         InsightCard(
             icon: "sparkles",
-            iconColor: SystemThemeColors().statusInfo,
+            iconColor: SystemThemeColors().textSecondary,
             title: "일상 표현",
             content: "Casual form: informal greeting used with friends."
         )

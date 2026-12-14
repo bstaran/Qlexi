@@ -130,13 +130,14 @@ struct HistoryPanelView: View {
 
                 sortOrderPicker
 
-                Button(role: .destructive) {
+                Button {
                     showClearConfirmation = true
                 } label: {
                     Image(systemName: "trash")
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
+                .foregroundStyle(theme.textSecondary)
                 .disabled(historyViewModel.sessions.isEmpty)
                 .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
                 .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))

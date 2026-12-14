@@ -128,13 +128,14 @@ struct VocabularyPanelView: View {
 
                 filterPicker
 
-                Button(role: .destructive) {
+                Button {
                     showClearConfirmation = true
                 } label: {
                     Image(systemName: "trash")
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
+                .foregroundStyle(theme.textSecondary)
                 .disabled(vocabularyViewModel.words.isEmpty)
                 .help(language.text(ko: "저장된 단어 모두 삭제", en: "Delete all saved words"))
                 .accessibilityLabel(language.text(ko: "단어장 비우기", en: "Clear vocabulary"))
@@ -372,19 +373,11 @@ struct VocabularyPanelView: View {
         } label: {
             Label(word.status.displayName(in: language), systemImage: word.status.iconName)
                 .font(typography.control)
-                .foregroundStyle(statusColor(word.status))
+                .foregroundStyle(theme.textSecondary)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help(language.text(ko: "암기 상태 변경", en: "Change memorization status"))
-    }
-
-    private func statusColor(_ status: MemorizationStatus) -> Color {
-        switch status {
-        case .new: return theme.statusInfo
-        case .learning: return theme.statusWarning
-        case .memorized: return theme.statusSuccess
-        }
     }
 
     // MARK: - Panel State
