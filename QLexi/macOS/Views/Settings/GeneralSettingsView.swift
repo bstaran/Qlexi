@@ -55,6 +55,28 @@ internal struct GeneralSettingsView: View {
         DirectTranslationDisplayMode(rawValue: directTranslationDisplayMode) != .mainWindow
     }
 
+    private var selectedAppLanguageLabel: String {
+        (AppLanguage(rawValue: appLanguageRaw) ?? AppLanguage.defaultLanguage).displayName(in: language)
+    }
+
+    private var selectedAutoDismissDelayLabel: String {
+        language.text(
+            ko: "\(Int(directTranslationAutoDismissDelay))초",
+            en: "\(Int(directTranslationAutoDismissDelay)) seconds"
+        )
+    }
+
+    private var selectedOCRRecognitionLabel: String {
+        (OCRRecognitionPreset(rawValue: ocrRecognitionPreset) ?? .default).displayName(in: language)
+    }
+
+    private func languageLabel(
+        for id: String,
+        in options: [LanguageOption]
+    ) -> String {
+        options.first { $0.id == id }?.label(in: language) ?? id
+    }
+
     // MARK: - Body
 
     internal var body: some View {
@@ -67,14 +89,15 @@ internal struct GeneralSettingsView: View {
                         en: "Choose the language used for menus and interface labels"
                     )
                 ) {
-                    Picker("", selection: $appLanguageRaw) {
+                    MenuPicker(
+                        title: language.text(ko: "앱 언어", en: "App Language"),
+                        selection: $appLanguageRaw,
+                        selectedLabel: selectedAppLanguageLabel
+                    ) {
                         ForEach(AppLanguage.allCases) { option in
                             Text(option.displayName(in: language)).tag(option.rawValue)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
 
                 SettingsControlRow(
@@ -231,7 +254,11 @@ internal struct GeneralSettingsView: View {
                         en: "Choose how long a completed translation remains visible"
                     )
                 ) {
-                    Picker("", selection: $directTranslationAutoDismissDelay) {
+                    MenuPicker(
+                        title: language.text(ko: "자동 닫기 시간", en: "Dismiss After"),
+                        selection: $directTranslationAutoDismissDelay,
+                        selectedLabel: selectedAutoDismissDelayLabel
+                    ) {
                         ForEach(
                             DirectTranslationQuickAccessSettings.supportedAutoDismissDelays,
                             id: \.self
@@ -244,9 +271,6 @@ internal struct GeneralSettingsView: View {
                             ).tag(delay)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
                 .opacity(isFloatingHUDMode && directTranslationAutoDismissEnabled ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
@@ -260,14 +284,18 @@ internal struct GeneralSettingsView: View {
                         en: "Preferred language for direct translation"
                     )
                 ) {
-                    Picker("", selection: $directPrimaryLanguage) {
+                    MenuPicker(
+                        title: language.text(ko: "기본 언어", en: "Primary"),
+                        selection: $directPrimaryLanguage,
+                        selectedLabel: languageLabel(
+                            for: directPrimaryLanguage,
+                            in: LanguageConstants.directTranslationOptions
+                        )
+                    ) {
                         ForEach(LanguageConstants.directTranslationOptions) { option in
                             Text(option.label(in: language)).tag(option.id)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
 
                 SettingsControlRow(
@@ -277,14 +305,18 @@ internal struct GeneralSettingsView: View {
                         en: "Fallback language for direct translation"
                     )
                 ) {
-                    Picker("", selection: $directSecondaryLanguage) {
+                    MenuPicker(
+                        title: language.text(ko: "보조 언어", en: "Secondary"),
+                        selection: $directSecondaryLanguage,
+                        selectedLabel: languageLabel(
+                            for: directSecondaryLanguage,
+                            in: LanguageConstants.directTranslationOptions
+                        )
+                    ) {
                         ForEach(LanguageConstants.directTranslationOptions) { option in
                             Text(option.label(in: language)).tag(option.id)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
             }
 
@@ -296,14 +328,15 @@ internal struct GeneralSettingsView: View {
                         en: "Languages used to read screen text"
                     )
                 ) {
-                    Picker("", selection: $ocrRecognitionPreset) {
+                    MenuPicker(
+                        title: language.text(ko: "인식 언어", en: "Recognition Language"),
+                        selection: $ocrRecognitionPreset,
+                        selectedLabel: selectedOCRRecognitionLabel
+                    ) {
                         ForEach(OCRRecognitionPreset.allCases) { preset in
                             Text(preset.displayName(in: language)).tag(preset.rawValue)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
 
                 SettingsControlRow(
@@ -313,14 +346,18 @@ internal struct GeneralSettingsView: View {
                         en: "Language for OCR translation results"
                     )
                 ) {
-                    Picker("", selection: $ocrTranslationTargetLanguage) {
+                    MenuPicker(
+                        title: language.text(ko: "번역 언어", en: "Translation Target"),
+                        selection: $ocrTranslationTargetLanguage,
+                        selectedLabel: languageLabel(
+                            for: ocrTranslationTargetLanguage,
+                            in: LanguageConstants.targetOptions
+                        )
+                    ) {
                         ForEach(LanguageConstants.targetOptions) { option in
                             Text(option.label(in: language)).tag(option.id)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
             }
         }

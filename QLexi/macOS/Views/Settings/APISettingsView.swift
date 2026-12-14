@@ -259,15 +259,17 @@ internal struct APISettingsView: View {
                     .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
             } else {
-                Picker("", selection: selectedProviderRaw) {
+                MenuPicker(
+                    title: language.text(ko: "프로바이더", en: "Provider"),
+                    selection: selectedProviderRaw,
+                    selectedLabel: currentProfile?.name ?? language.text(ko: "선택", en: "Select"),
+                    maxWidth: AppLayout.formFieldWidth
+                ) {
                     ForEach(profiles) { profile in
                         Text(profile.name)
                             .tag(AIProviderSelection.profile(profile.id).rawValue)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
             }
         }
     }

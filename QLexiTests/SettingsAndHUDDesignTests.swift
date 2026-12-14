@@ -317,7 +317,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("en: \"Primary\""))
         XCTAssertTrue(source.contains("en: \"Secondary\""))
         XCTAssertTrue(source.contains("SettingsControlRow("))
-        XCTAssertTrue(source.contains(".pickerStyle(.menu)"))
+        XCTAssertTrue(source.contains("MenuPicker("))
+        XCTAssertFalse(source.contains(".pickerStyle(.menu)"))
 
         // OCR Translation mirrors Primary/Secondary SettingsControlRow + menu picker pattern
         XCTAssertTrue(source.contains("en: \"OCR Translation\""))

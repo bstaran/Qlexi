@@ -62,6 +62,16 @@ internal struct AppearanceSettingsView: View {
         return familyName
     }
 
+    private var selectedFontDisplayName: String {
+        if let missingFamily = missingCustomFontFamily {
+            return language.text(
+                ko: "\(missingFamily) (사용 불가)",
+                en: "\(missingFamily) (Unavailable)"
+            )
+        }
+        return selectedFontChoice.displayName(in: language)
+    }
+
     // MARK: - Body
 
     internal var body: some View {
@@ -165,7 +175,12 @@ internal struct AppearanceSettingsView: View {
                 en: "Font used for translation text, floating window results, and interface labels"
             )
         ) {
-            Picker("", selection: $fontFamilyRaw) {
+            MenuPicker(
+                title: language.text(ko: "폰트", en: "Font Family"),
+                selection: $fontFamilyRaw,
+                selectedLabel: selectedFontDisplayName,
+                maxWidth: AppLayout.searchFieldWidth
+            ) {
                 ForEach(AppFontChoice.presetCases) { choice in
                     Text(choice.displayName(in: language)).tag(choice.rawValue)
                 }
@@ -178,7 +193,7 @@ internal struct AppearanceSettingsView: View {
                             en: "\(missingFamily) (Unavailable)"
                         )
                     )
-                        .tag(AppFontChoice.custom(missingFamily).rawValue)
+                    .tag(AppFontChoice.custom(missingFamily).rawValue)
                 }
 
                 if !installedFontFamilies.isEmpty {
@@ -188,10 +203,6 @@ internal struct AppearanceSettingsView: View {
                     }
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .frame(maxWidth: 220, alignment: .trailing)
-            .accessibilityLabel(language.text(ko: "폰트", en: "Font Family"))
         }
     }
 
@@ -373,6 +384,7 @@ private struct AccentColorSwatchButton: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
 
     var body: some View {
@@ -382,24 +394,24 @@ private struct AccentColorSwatchButton: View {
             ZStack {
                 Circle()
                     .fill(accent.color)
-                    .frame(width: 18, height: 18)
+                    .frame(width: AppLayout.iconMedium, height: AppLayout.iconMedium)
 
                 if isSelected {
                     Circle()
                         .strokeBorder(theme.textPrimary, lineWidth: AppStroke.focus)
-                        .frame(width: 24, height: 24)
+                        .frame(width: AppLayout.controlSmall, height: AppLayout.controlSmall)
                 } else if isHovered {
                     Circle()
                         .strokeBorder(theme.borderColor, lineWidth: AppStroke.hairline)
-                        .frame(width: 24, height: 24)
+                        .frame(width: AppLayout.controlSmall, height: AppLayout.controlSmall)
                 }
             }
-            .frame(width: 24, height: 24)
+            .frame(width: AppLayout.controlSmall, height: AppLayout.controlSmall)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .animation(AppMotion.feedbackAnimation, value: isSelected)
-        .animation(AppMotion.feedbackAnimation, value: isHovered)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isSelected)
+        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }
         .help(title)
         .accessibilityLabel(title)

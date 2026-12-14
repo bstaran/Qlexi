@@ -197,14 +197,15 @@ internal struct ProviderProfileSettingsFields: View {
             title: language.text(ko: "라우팅", en: "Routing"),
             description: openRouterRoutingMode.detail(in: language)
         ) {
-            Picker("", selection: $openRouterRoutingMode) {
+            MenuPicker(
+                title: language.text(ko: "라우팅", en: "Routing"),
+                selection: $openRouterRoutingMode,
+                selectedLabel: openRouterRoutingMode.displayName(in: language)
+            ) {
                 ForEach(OpenRouterRoutingMode.allCases) { mode in
                     Text(mode.displayName(in: language)).tag(mode)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
         }
     }
 
