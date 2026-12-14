@@ -112,7 +112,7 @@ internal struct GeneralSettingsView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                         }
-                        .buttonStyle(.borderless)
+                        .appButtonStyle(.lightweight)
                         .accessibilityLabel(
                             language.text(ko: "로그인 시 실행 오류 닫기", en: "Dismiss launch at login error")
                         )
@@ -190,8 +190,7 @@ internal struct GeneralSettingsView: View {
                         Button(language.text(ko: "편집", en: "Edit")) {
                             navigateToShortcuts()
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
+                        .appButtonStyle(.secondary)
                     }
                 }
 

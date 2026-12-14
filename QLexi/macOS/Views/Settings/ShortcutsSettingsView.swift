@@ -49,7 +49,7 @@ internal struct ShortcutsSettingsView: View {
                         )
                             .labelStyle(.titleAndIcon)
                     }
-                    .buttonStyle(.bordered)
+                    .appButtonStyle(.secondary)
                     .fixedSize()
                 }
             } footer: {
@@ -151,12 +151,12 @@ private struct ShortcutRecorderView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 28)
+                .padding(.horizontal, AppSpacing.medium)
+                .frame(minHeight: AppLayout.controlMedium)
                 .background(pillBackground, in: Capsule())
                 .overlay {
                     Capsule()
-                        .stroke(pillBorderColor, lineWidth: isActive ? 1.5 : 1)
+                        .stroke(pillBorderColor, lineWidth: isActive ? AppStroke.focus : AppStroke.hairline)
                 }
                 .contentShape(Capsule())
             }
@@ -187,13 +187,13 @@ private struct ShortcutRecorderView: View {
 
             Button(action: handleClearAction) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: AppLayout.iconSmall, weight: .semibold))
                     .foregroundStyle(clearButtonForeground)
-                    .frame(width: 28, height: 28)
+                    .frame(width: AppLayout.controlMedium, height: AppLayout.controlMedium)
                     .background(clearButtonBackground, in: Circle())
                     .overlay {
                         Circle()
-                            .stroke(clearButtonBorderColor, lineWidth: 1)
+                            .stroke(clearButtonBorderColor, lineWidth: AppStroke.hairline)
                     }
                     .contentShape(Circle())
             }

@@ -80,8 +80,6 @@ struct SettingsWorkspace: View {
     @Binding var selectedCategory: Category
     var onClose: (() -> Void)?
 
-    @State private var isCloseHovered = false
-
     // MARK: - Body
 
     var body: some View {
@@ -120,22 +118,12 @@ struct SettingsWorkspace: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if let onClose {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(isCloseHovered ? theme.textPrimary : theme.textSecondary)
-                        .frame(width: 28, height: 28)
-                        .background(
-                            isCloseHovered ? theme.hoverOverlay : .clear,
-                            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                        )
-                        .contentShape(RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .animation(AppMotion.feedbackAnimation, value: isCloseHovered)
-                .onHover { isCloseHovered = $0 }
-                .help(language.text(ko: "닫기 (Esc)", en: "Close (Esc)"))
-                .accessibilityLabel(language.text(ko: "설정 닫기", en: "Close Settings"))
+                IconButton(
+                    "xmark",
+                    help: language.text(ko: "닫기 (Esc)", en: "Close (Esc)"),
+                    accessibilityLabel: language.text(ko: "설정 닫기", en: "Close Settings"),
+                    action: onClose
+                )
             }
         }
         .padding(.horizontal, AppSpacing.xLarge)

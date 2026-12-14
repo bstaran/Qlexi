@@ -192,7 +192,11 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("VStack(alignment: .leading, spacing: 12)"))
         XCTAssertTrue(source.contains("SettingsSaveVerifyRow("))
         XCTAssertTrue(source.contains("connectionVerifier.cancel()"))
-        XCTAssertTrue(verifierSource.contains(".buttonStyle(.borderedProminent)"))
+        let buttonStyleSource = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
+        XCTAssertTrue(verifierSource.contains(".appButtonStyle(.primary)"))
+        XCTAssertTrue(buttonStyleSource.contains(".buttonStyle(.borderedProminent)"))
         XCTAssertTrue(verifierSource.contains(".accessibilityLabel(accessibilityLabel)"))
         XCTAssertTrue(verifierSource.contains("connectionTask?.cancel()"))
     }
@@ -382,18 +386,25 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         )
         XCTAssertTrue(apiSource.contains("Coming soon") || apiSource.contains("coming soon"))
 
-        // Status header: badge + message (capsule / ProgressView / Label)
-        XCTAssertTrue(
-            statusStrip.contains("Capsule")
-                || statusStrip.contains("ProgressView")
-                || statusStrip.lowercased().contains("capsule"),
-            "API status header should expose a badge (Capsule) or ProgressView"
+        let badgeSource = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/Badge.swift"
         )
-        XCTAssertTrue(statusStrip.contains("statusTitle") || statusStrip.contains("statusIcon"))
+        let buttonStyleSource = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
+
+        // Status header: badge + message (Badge primitive renders Capsule / ProgressView)
         XCTAssertTrue(
-            apiSource.contains("theme.statusSuccess")
-                && apiSource.contains("theme.statusError")
-                || apiSource.contains("statusColor")
+            statusStrip.contains("statusBadge") && apiSource.contains("Badge("),
+            "API status header should use Badge primitive"
+        )
+        XCTAssertTrue(badgeSource.contains("Capsule()"))
+        XCTAssertTrue(badgeSource.contains("ProgressView()"))
+        XCTAssertTrue(statusStrip.contains("statusTitle") || apiSource.contains("statusTitle"))
+        XCTAssertTrue(
+            apiSource.contains("statusTone")
+                && badgeSource.contains("theme.statusSuccess")
+                && badgeSource.contains("theme.statusError")
         )
         XCTAssertTrue(
             apiSource.contains("if let connectionMessage")
@@ -418,7 +429,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         // Save busy craft
         XCTAssertTrue(saveButton.contains("ProgressView"))
         XCTAssertTrue(saveButton.contains("isBusy") || saveButton.contains("Saving"))
-        XCTAssertTrue(saveButton.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(saveButton.contains(".appButtonStyle(.primary)"))
+        XCTAssertTrue(buttonStyleSource.contains(".buttonStyle(.borderedProminent)"))
         XCTAssertTrue(fieldsSource.contains("SettingsSaveVerifyRow("))
         XCTAssertTrue(fieldsSource.contains("onConnectionStateChanged"))
 

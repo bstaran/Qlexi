@@ -229,12 +229,16 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(hotkey.contains("accessibilityReduceMotion"))
         XCTAssertTrue(hotkey.contains("reduceMotion ? nil : AppMotion.feedbackAnimation"))
 
+        let buttonStyle = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
+        XCTAssertTrue(buttonStyle.contains(".buttonStyle(.bordered)"))
         for sheetPath in [
             "QLexi/macOS/Views/Settings/AddProviderProfileSheet.swift",
             "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift"
         ] {
             let source = try sourceContents(at: sheetPath)
-            XCTAssertTrue(source.contains(".buttonStyle(.bordered)"), sheetPath)
+            XCTAssertTrue(source.contains(".appButtonStyle(.secondary)"), sheetPath)
         }
     }
 

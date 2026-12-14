@@ -161,14 +161,13 @@ internal struct AddProviderProfileSheet: View {
             Button(language.text(ko: "취소", en: "Cancel")) {
                 dismiss()
             }
-            .buttonStyle(.bordered)
+            .appButtonStyle(.secondary)
             .keyboardShortcut(.cancelAction)
 
             Button(language.text(ko: "저장", en: "Save")) {
                 saveProfile()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(theme.brandPrimary)
+            .appButtonStyle(.primary)
             .keyboardShortcut(.defaultAction)
         }
         .padding(.horizontal, AppSpacing.large)

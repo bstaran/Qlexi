@@ -34,7 +34,6 @@ internal struct SettingsModalView: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     internal var body: some View {
@@ -57,8 +56,7 @@ internal struct SettingsModalView: View {
     // MARK: - Backdrop
 
     private var backdropScrim: some View {
-        Color.black
-            .opacity(colorScheme == .dark ? 0.52 : 0.28)
+        theme.scrim
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture {
@@ -88,14 +86,9 @@ internal struct SettingsModalView: View {
         }
         .clipShape(shape)
         .overlay {
-            shape.stroke(theme.borderColor, lineWidth: 1)
+            shape.stroke(theme.borderColor, lineWidth: AppStroke.hairline)
         }
-        .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.48 : 0.22),
-            radius: 28,
-            x: 0,
-            y: 14
-        )
+        .appShadow(.modal)
     }
 
     // MARK: - Motion

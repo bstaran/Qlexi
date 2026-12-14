@@ -131,7 +131,7 @@ internal struct CustomProviderSettingsFields: View {
             Button(language.text(ko: "프로바이더 삭제", en: "Delete Provider"), role: .destructive) {
                 showDeleteConfirmation = true
             }
-            .buttonStyle(.bordered)
+            .appButtonStyle(.secondary)
             .fixedSize()
             .disabled(connectionVerifier.isBusy)
 

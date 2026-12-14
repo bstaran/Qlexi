@@ -11,10 +11,10 @@ import SwiftUI
 
 internal enum SettingsLayout {
     internal static let maxContentWidth: CGFloat = 720
-    internal static let inputFieldWidth: CGFloat = 260
-    internal static let inputFieldHeight: CGFloat = 32
-    internal static let inputCornerRadius: CGFloat = 7
-    internal static let rowVerticalPadding: CGFloat = 4
+    internal static let inputFieldWidth: CGFloat = AppLayout.formFieldWidth
+    internal static let inputFieldHeight: CGFloat = AppLayout.controlLarge
+    internal static let inputCornerRadius: CGFloat = AppRadius.small
+    internal static let rowVerticalPadding: CGFloat = AppSpacing.xSmall
     internal static let rowBackgroundOpacity: Double = 0.45
 }
 
@@ -238,21 +238,21 @@ private struct QLexiSettingsInputFieldModifier: ViewModifier {
             .foregroundStyle(theme.textPrimary)
             .focused($isFocused)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, AppSpacing.small)
             .frame(width: width, height: SettingsLayout.inputFieldHeight, alignment: .leading)
             .background(
                 theme.inputBackground,
-                in: RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+                in: AppRadius.shape(SettingsLayout.inputCornerRadius)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+                AppRadius.shape(SettingsLayout.inputCornerRadius)
                     .stroke(
                         isFocused ? theme.brandPrimary : theme.subtleBorder,
-                        lineWidth: isFocused ? 1.5 : 1
+                        lineWidth: isFocused ? AppStroke.focus : AppStroke.hairline
                     )
             }
             .contentShape(
-                RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+                AppRadius.shape(SettingsLayout.inputCornerRadius)
             )
             .onTapGesture {
                 isFocused = true
@@ -304,7 +304,6 @@ internal struct SettingsSecretField: View {
     @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
     @FocusState private var isFocused: Bool
-    @State private var isToggleHovered = false
 
     internal init(
         placeholder: String,
@@ -321,7 +320,11 @@ internal struct SettingsSecretField: View {
     }
 
     internal var body: some View {
-        HStack(spacing: 6) {
+        let toggleLabel = isRevealed
+            ? language.text(ko: "API 키 숨기기", en: "Hide API key")
+            : language.text(ko: "API 키 보기", en: "Show API key")
+
+        HStack(spacing: AppSpacing.small) {
             Group {
                 if isRevealed {
                     TextField("", text: $text, prompt: Text(placeholder))
@@ -337,25 +340,13 @@ internal struct SettingsSecretField: View {
             .focused($isFocused)
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
+            IconButton(
+                isRevealed ? "eye.slash" : "eye",
+                help: toggleLabel,
+                size: .small
+            ) {
                 isRevealed.toggle()
-            } label: {
-                Image(systemName: isRevealed ? "eye.slash" : "eye")
-                    .font(typography.supporting)
-                    .frame(width: 22, height: 22)
-                    .background(
-                        isToggleHovered ? theme.hoverOverlay : .clear,
-                        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    )
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(isToggleHovered ? theme.textPrimary : theme.textSecondary)
-            .onHover { isToggleHovered = $0 }
-            .accessibilityLabel(
-                isRevealed
-                    ? language.text(ko: "API 키 숨기기", en: "Hide API key")
-                    : language.text(ko: "API 키 보기", en: "Show API key")
-            )
             .accessibilityHint(
                 visibilityHint
                     ?? language.text(
@@ -363,28 +354,23 @@ internal struct SettingsSecretField: View {
                         en: "Toggles whether the API key is visible"
                     )
             )
-            .help(
-                isRevealed
-                    ? language.text(ko: "API 키 숨기기", en: "Hide API key")
-                    : language.text(ko: "API 키 보기", en: "Show API key")
-            )
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 5)
+        .padding(.leading, AppSpacing.small)
+        .padding(.trailing, AppSpacing.xSmall)
         .frame(width: width, height: SettingsLayout.inputFieldHeight, alignment: .leading)
         .background(
             theme.inputBackground,
-            in: RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+            in: AppRadius.shape(SettingsLayout.inputCornerRadius)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+            AppRadius.shape(SettingsLayout.inputCornerRadius)
                 .stroke(
                     isFocused ? theme.brandPrimary : theme.subtleBorder,
-                    lineWidth: isFocused ? 1.5 : 1
+                    lineWidth: isFocused ? AppStroke.focus : AppStroke.hairline
                 )
         }
         .contentShape(
-            RoundedRectangle(cornerRadius: SettingsLayout.inputCornerRadius, style: .continuous)
+            AppRadius.shape(SettingsLayout.inputCornerRadius)
         )
         .onTapGesture {
             isFocused = true
@@ -437,7 +423,7 @@ internal struct SettingsCalloutBanner: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark.circle.fill")
                 }
-                .buttonStyle(.borderless)
+                .appButtonStyle(.lightweight)
                 .accessibilityLabel(dismissAccessibilityLabel ?? language.text(ko: "닫기", en: "Dismiss"))
                 .help(language.text(ko: "닫기", en: "Dismiss"))
             }
@@ -445,14 +431,14 @@ internal struct SettingsCalloutBanner: View {
         .font(typography.supporting)
         .foregroundStyle(tint)
         .padding(.horizontal, AppSpacing.medium)
-        .padding(.vertical, AppSpacing.small + 2)
+        .padding(.vertical, AppSpacing.small)
         .background(
             tint.opacity(0.10),
-            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+            in: AppRadius.shape(AppRadius.small)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                .stroke(tint.opacity(0.24), lineWidth: 1)
+            AppRadius.shape(AppRadius.small)
+                .stroke(tint.opacity(0.24), lineWidth: AppStroke.hairline)
         }
     }
 }
@@ -466,18 +452,18 @@ internal struct KeyTag: View {
 
     internal var body: some View {
         Text(key)
-            .font(typography.font(for: .metadata, weight: .semibold).monospaced())
+            .font(typography.metadataStrong.monospaced())
             .foregroundStyle(theme.textPrimary)
-            .frame(minWidth: 22, minHeight: 22)
-            .padding(.horizontal, 6)
+            .frame(minWidth: AppLayout.controlSmall, minHeight: AppLayout.controlSmall)
+            .padding(.horizontal, AppSpacing.xSmall)
             .background(
                 theme.inputBackground,
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                in: AppRadius.shape(AppRadius.small)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .stroke(theme.subtleBorder, lineWidth: 1)
+                AppRadius.shape(AppRadius.small)
+                    .stroke(theme.subtleBorder, lineWidth: AppStroke.hairline)
             }
-            .shadow(color: theme.shadowColor.opacity(0.25), radius: 0.5, x: 0, y: 1)
+            .appShadow(.control)
     }
 }

@@ -210,14 +210,14 @@ internal struct AppearanceSettingsView: View {
                     .font(typography.control.monospacedDigit())
                     .foregroundStyle(theme.textPrimary)
                     .padding(.horizontal, AppSpacing.small)
-                    .padding(.vertical, 3)
+                    .padding(.vertical, AppSpacing.xSmall)
                     .background(
                         theme.inputBackground,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        in: AppRadius.shape(AppRadius.small)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(theme.subtleBorder, lineWidth: 1)
+                        AppRadius.shape(AppRadius.small)
+                            .stroke(theme.subtleBorder, lineWidth: AppStroke.hairline)
                     }
                     .fixedSize()
             }
@@ -264,41 +264,31 @@ internal struct AppearanceSettingsView: View {
     // MARK: - Preview Row
 
     private var typographyPreviewRow: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small) {
-            HStack(alignment: .center, spacing: AppSpacing.small) {
-                Text(language.text(ko: "번역 미리보기", en: "Translation Preview"))
-                    .font(typography.sectionTitle)
+        SurfaceCard(.inset) {
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                HStack(alignment: .center, spacing: AppSpacing.small) {
+                    Text(language.text(ko: "번역 미리보기", en: "Translation Preview"))
+                        .font(typography.sectionTitle)
+                        .foregroundStyle(theme.textPrimary)
+
+                    Spacer(minLength: 0)
+
+                    Badge(
+                        "\(selectedFontChoice.displayName(in: language)), \(Int(clampedFontSize)) pt",
+                        tone: .neutral
+                    )
+                }
+
+                Text("The quick brown fox jumps over the lazy dog.")
+                    .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer(minLength: 0)
-
-                Text("\(selectedFontChoice.displayName(in: language)), \(Int(clampedFontSize)) pt")
-                    .font(typography.font(for: .metadata, weight: .medium))
+                Text("빠른 갈색 여우가 게으른 개를 뛰어넘습니다.")
+                    .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
-                    .padding(.horizontal, AppSpacing.small)
-                    .padding(.vertical, 3)
-                    .background(theme.hoverOverlay, in: Capsule())
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            Text("The quick brown fox jumps over the lazy dog.")
-                .font(typography.body)
-                .foregroundStyle(theme.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text("빠른 갈색 여우가 게으른 개를 뛰어넘습니다.")
-                .font(typography.supporting)
-                .foregroundStyle(theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(compactMode ? AppSpacing.small + 2 : AppSpacing.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            theme.inputBackground,
-            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                .stroke(theme.subtleBorder, lineWidth: 1)
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
         .qlexiSettingsRowSurface()
@@ -317,8 +307,7 @@ internal struct AppearanceSettingsView: View {
             Button(language.text(ko: "기본값 복원", en: "Reset to Defaults")) {
                 resetToDefaults()
             }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
+            .appButtonStyle(.secondary)
             .disabled(currentSettings.isDefault)
         }
     }
@@ -352,22 +341,22 @@ private struct FontSizeStepButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: AppLayout.iconSmall, weight: .semibold))
                 .foregroundStyle(isDisabled ? theme.textTertiary : theme.textPrimary)
-                .frame(width: 24, height: 24)
+                .frame(width: AppLayout.controlSmall, height: AppLayout.controlSmall)
                 .background(
                     isHovered && !isDisabled ? theme.hoverOverlay : theme.inputBackground,
-                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    in: AppRadius.shape(AppRadius.small)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .stroke(theme.subtleBorder, lineWidth: 1)
+                    AppRadius.shape(AppRadius.small)
+                        .stroke(theme.subtleBorder, lineWidth: AppStroke.hairline)
                 }
-                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .contentShape(AppRadius.shape(AppRadius.small))
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
-        .opacity(isDisabled ? 0.5 : 1)
+        .opacity(isDisabled ? AppOpacity.disabled : 1)
         .animation(AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }
         .help(help)
@@ -397,11 +386,11 @@ private struct AccentColorSwatchButton: View {
 
                 if isSelected {
                     Circle()
-                        .strokeBorder(theme.textPrimary, lineWidth: 2)
+                        .strokeBorder(theme.textPrimary, lineWidth: AppStroke.focus)
                         .frame(width: 24, height: 24)
                 } else if isHovered {
                     Circle()
-                        .strokeBorder(theme.borderColor, lineWidth: 1.5)
+                        .strokeBorder(theme.borderColor, lineWidth: AppStroke.hairline)
                         .frame(width: 24, height: 24)
                 }
             }
