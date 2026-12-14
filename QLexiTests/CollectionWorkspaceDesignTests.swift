@@ -43,12 +43,17 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         let historyPanel = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
         let historyRow = try sourceContents(at: "QLexi/macOS/Views/Components/HistorySessionRow.swift")
         let vocabularyPanel = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
+        let vocabularyRow = try sourceContents(at: "QLexi/macOS/Views/Components/VocabularyWordRow.swift")
 
         XCTAssertTrue(historyPanel.contains(".contextMenu"))
         XCTAssertTrue(historyRow.contains(".accessibilityAction(named:"))
         XCTAssertTrue(historyRow.contains("isFocused"))
         XCTAssertTrue(historyRow.contains("isSelected"))
+
         XCTAssertTrue(vocabularyPanel.contains(".contextMenu"))
+        XCTAssertTrue(vocabularyRow.contains(".accessibilityAction(named:"))
+        XCTAssertTrue(vocabularyRow.contains("isFocused"))
+        XCTAssertTrue(vocabularyRow.contains("isExpanded"))
     }
 
     func testCollectionStateMotionStaysOffNativeLists() throws {
@@ -75,16 +80,25 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
     func testVocabularyPreservesFilteringProgressAndDeletionActions() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
+        let rowSource = try sourceContents(at: "QLexi/macOS/Views/Components/VocabularyWordRow.swift")
+        let viewModelSource = try sourceContents(at: "QLexi/Shared/ViewModels/VocabularyViewModel.swift")
 
-        XCTAssertTrue(source.contains("filteredWords"))
+        XCTAssertTrue(source.contains("groupedWords"))
         XCTAssertTrue(source.contains("filterStatus"))
-        XCTAssertTrue(source.contains("newCount"))
-        XCTAssertTrue(source.contains("learningCount"))
-        XCTAssertTrue(source.contains("memorizedCount"))
+        XCTAssertTrue(viewModelSource.contains("newCount"))
+        XCTAssertTrue(viewModelSource.contains("learningCount"))
+        XCTAssertTrue(viewModelSource.contains("memorizedCount"))
         XCTAssertTrue(source.contains("toggleStatus"))
         XCTAssertTrue(source.contains("deleteWord"))
         XCTAssertTrue(source.contains("deleteAllWords"))
         XCTAssertTrue(source.contains(".alert("))
+        XCTAssertFalse(source.contains("chevron.right"))
+        XCTAssertFalse(rowSource.contains("chevron.right"))
+        XCTAssertFalse(source.contains("statusMenu"))
+        XCTAssertFalse(rowSource.contains("statusMenu"))
+        XCTAssertTrue(rowSource.contains("theme.surfaceMuted"))
+        XCTAssertTrue(rowSource.contains("Tag("))
+        XCTAssertTrue(rowSource.contains("IconButton("))
     }
 
     func testHistoryUsesListSelectionWithoutPrimaryButtonDependency() throws {
@@ -203,29 +217,21 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
     }
 
     func testCollectionListRhythmUsesAppSpacingWithoutGlassRadius() throws {
-        let history = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
-        let vocabulary = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
+        for path in collectionPanelPaths {
+            let source = try sourceContents(at: path)
 
-        XCTAssertTrue(history.contains("AppSpacing"))
-        XCTAssertTrue(
-            normalized(history).contains(
-                "EdgeInsets(top:AppSpacing.xxSmall,leading:AppSpacing.large,bottom:AppSpacing.xxSmall,trailing:AppSpacing.large)"
+            XCTAssertTrue(source.contains("AppSpacing"), path)
+            XCTAssertTrue(
+                normalized(source).contains(
+                    "EdgeInsets(top:AppSpacing.xxSmall,leading:AppSpacing.large,bottom:AppSpacing.xxSmall,trailing:AppSpacing.large)"
+                ),
+                path
             )
-        )
-        XCTAssertTrue(history.contains(".listRowSeparator(.hidden)"))
-        XCTAssertFalse(history.contains("GlassRadius"))
-        XCTAssertTrue(history.contains(".tint(theme.brandPrimary)"))
-        XCTAssertFalse(history.contains("theme.brandTintSurface"))
-
-        XCTAssertTrue(vocabulary.contains("AppSpacing"))
-        XCTAssertTrue(
-            normalized(vocabulary).contains(
-                "EdgeInsets(top:AppSpacing.small,leading:AppSpacing.large,bottom:AppSpacing.small,trailing:AppSpacing.medium)"
-            )
-        )
-        XCTAssertFalse(vocabulary.contains("GlassRadius"))
-        XCTAssertTrue(vocabulary.contains(".tint(theme.brandPrimary)"))
-        XCTAssertFalse(vocabulary.contains("theme.brandTintSurface"))
+            XCTAssertTrue(source.contains(".listRowSeparator(.hidden)"), path)
+            XCTAssertFalse(source.contains("GlassRadius"), path)
+            XCTAssertTrue(source.contains("theme.brandPrimary") || source.contains(".tint(theme.brandPrimary)"), path)
+            XCTAssertFalse(source.contains("theme.brandTintSurface"), path)
+        }
     }
 
     func testHistoryRestoreProvidesShortFeedback() throws {

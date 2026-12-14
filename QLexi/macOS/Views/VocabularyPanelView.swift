@@ -162,32 +162,40 @@ struct VocabularyPanelView: View {
 
     private var wordList: some View {
         List {
-            Section {
-                ForEach(vocabularyViewModel.filteredWords) { word in
-                    wordRow(word)
-                        .listRowInsets(
-                            EdgeInsets(
-                                top: AppSpacing.small,
-                                leading: AppSpacing.large,
-                                bottom: AppSpacing.small,
-                                trailing: AppSpacing.medium
+            ForEach(vocabularyViewModel.groupedWords) { group in
+                Section {
+                    ForEach(group.words) { word in
+                        wordRow(word)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(
+                                EdgeInsets(
+                                    top: AppSpacing.xxSmall,
+                                    leading: AppSpacing.large,
+                                    bottom: AppSpacing.xxSmall,
+                                    trailing: AppSpacing.large
+                                )
                             )
-                        )
+                    }
+                } header: {
+                    HStack(spacing: AppSpacing.xSmall) {
+                        Image(systemName: group.status.iconName)
+                            .font(.system(size: AppLayout.iconSmall, weight: .medium))
+                            .foregroundStyle(theme.textSecondary)
+                            .accessibilityHidden(true)
+
+                        Text(group.status.displayName(in: language))
+                            .font(typography.metadataStrong)
+                            .foregroundStyle(theme.textSecondary)
+
+                        Text("\(group.words.count)")
+                            .font(typography.metadata)
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    .textCase(nil)
+                    .padding(.top, AppSpacing.medium)
+                    .padding(.bottom, AppSpacing.xSmall)
                 }
-            } header: {
-                Text(
-                    language.text(
-                        ko: "새 단어 \(vocabularyViewModel.newCount), "
-                            + "학습 중 \(vocabularyViewModel.learningCount), "
-                            + "암기 완료 \(vocabularyViewModel.memorizedCount)",
-                        en: "New \(vocabularyViewModel.newCount), "
-                            + "Learning \(vocabularyViewModel.learningCount), "
-                            + "Memorized \(vocabularyViewModel.memorizedCount)"
-                    )
-                )
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .textCase(nil)
             }
         }
         .listStyle(.inset)
@@ -197,85 +205,17 @@ struct VocabularyPanelView: View {
     // MARK: - Word Row
 
     private func wordRow(_ word: VocabularyWord) -> some View {
-        let meaning = word.resolvedMeaning
-        let usage = word.resolvedUsage
-        let isExpanded = expandedWordIDs.contains(word.id)
-
-        return VStack(alignment: .leading, spacing: AppSpacing.small) {
-            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
-                Button {
-                    toggleExpanded(word.id)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
-                        Image(systemName: "chevron.right")
-                            .font(typography.metadata)
-                            .foregroundStyle(theme.textTertiary)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                            .accessibilityHidden(true)
-
-                        Text(word.word)
-                            .font(typography.sectionTitle)
-                            .foregroundStyle(theme.textPrimary)
-
-                        if !meaning.isEmpty {
-                            Text(meaning)
-                                .font(typography.body)
-                                .foregroundStyle(theme.textSecondary)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
+        VocabularyWordRow(
+            word: word,
+            isExpanded: expandedWordIDs.contains(word.id),
+            onToggleExpand: {
+                toggleExpanded(word.id)
+            },
+            onToggleStatus: {
+                Task {
+                    await vocabularyViewModel.toggleStatus(for: word)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(word.word)
-                .accessibilityValue(
-                    isExpanded
-                        ? language.text(ko: "펼침", en: "Expanded")
-                        : language.text(ko: "접힘", en: "Collapsed")
-                )
-                .accessibilityHint(
-                    language.text(
-                        ko: "문장과 용법 보기/숨기기",
-                        en: "Show or hide example sentence and usage"
-                    )
-                )
-                .help(
-                    isExpanded
-                        ? language.text(ko: "상세 숨기기", en: "Hide details")
-                        : language.text(ko: "상세 보기", en: "Show details")
-                )
-
-                statusMenu(for: word)
             }
-
-            if isExpanded {
-                verbFormsRow(for: word)
-
-                LabeledTextStack {
-                    LabeledText(
-                        language.text(ko: "원문", en: "Original"),
-                        word.originalSentence,
-                        emphasis: .quiet,
-                        lineLimit: 2
-                    )
-
-                    if !usage.isEmpty {
-                        LabeledText(
-                            language.text(ko: "용법", en: "Usage"),
-                            usage,
-                            lineLimit: 3
-                        )
-                    }
-                }
-                .padding(.leading, Self.expandedContentLeading)
-            }
-        }
-        .animation(
-            accessibilityReduceMotion ? nil : AppMotion.stateChangeAnimation,
-            value: isExpanded
         )
         .contextMenu {
             Button {
@@ -313,58 +253,12 @@ struct VocabularyPanelView: View {
         }
     }
 
-    private static let expandedContentLeading: CGFloat = AppLayout.controlSmall
-
-    @ViewBuilder
-    private func verbFormsRow(for word: VocabularyWord) -> some View {
-        if let segments = VocabularyVerbFormsDisplay.segments(
-            word: word.word,
-            baseForm: word.baseForm,
-            forms: word.forms
-        ) {
-            TagFlow(segments, id: \.label) { segment in
-                Tag(segment.label, value: segment.value)
-            }
-            .padding(.leading, Self.expandedContentLeading)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(
-                segments.map { "\($0.label) \($0.value)" }.joined(separator: ", ")
-            )
-        }
-    }
-
     private func toggleExpanded(_ id: UUID) {
         if expandedWordIDs.contains(id) {
             expandedWordIDs.remove(id)
         } else {
             expandedWordIDs.insert(id)
         }
-    }
-
-    private func statusMenu(for word: VocabularyWord) -> some View {
-        Menu {
-            Button {
-                Task {
-                    await vocabularyViewModel.toggleStatus(for: word)
-                }
-            } label: {
-                Label(
-                    language.text(
-                        ko: "\(word.status.next.displayName(in: language)) 상태로 변경",
-                        en: "Mark as \(word.status.next.displayName(in: language))"
-                    ),
-                    systemImage: word.status.next.iconName
-                )
-            }
-        } label: {
-            Label(word.status.displayName(in: language), systemImage: word.status.iconName)
-                .font(typography.control)
-                .foregroundStyle(theme.textSecondary)
-        }
-        .menuStyle(.borderlessButton)
-        .tint(theme.textSecondary)
-        .fixedSize()
-        .help(language.text(ko: "암기 상태 변경", en: "Change memorization status"))
     }
 
     // MARK: - Panel State
