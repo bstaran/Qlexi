@@ -104,14 +104,13 @@ internal struct AddCustomProviderSheet: View {
                 Button(language.text(ko: "취소", en: "Cancel")) {
                     dismiss()
                 }
-                .buttonStyle(.bordered)
+                .appButtonStyle(.secondary)
                 .keyboardShortcut(.cancelAction)
 
                 Button(language.text(ko: "저장", en: "Save")) {
                     saveProvider()
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(theme.brandPrimary)
+                .appButtonStyle(.primary)
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, AppSpacing.large)
@@ -134,7 +133,7 @@ internal struct AddCustomProviderSheet: View {
                     in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 )
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                 Text(language.text(ko: "커스텀 프로바이더 추가", en: "Add Custom Provider"))
                     .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)

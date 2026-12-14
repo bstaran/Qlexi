@@ -47,13 +47,19 @@ final class LiquidGlassDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/IconNavigationBar.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
-        XCTAssertTrue(source.contains("GlassRadius.medium"))
-        XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(source.contains("theme.brandPrimary"))
-        XCTAssertTrue(source.contains("theme.textSecondary"))
-        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(source.contains("SelectableRow("))
+        XCTAssertTrue(source.contains("size: .square"))
+        XCTAssertTrue(selectableRow.contains("AppRadius.medium"))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
+        XCTAssertTrue(selectableRow.contains("theme.textSecondary"))
+        XCTAssertTrue(selectableRow.contains("accessibilityReduceMotion"))
         XCTAssertFalse(source.contains("theme.textTertiary"))
+        XCTAssertFalse(selectableRow.contains("theme.textTertiary"))
         XCTAssertFalse(source.contains("Capsule()"))
         XCTAssertFalse(source.contains("LiquidGlassContainer"))
         XCTAssertFalse(source.contains(".liquidGlassSurface("))
@@ -101,9 +107,11 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(vocabulary.contains(".textFieldStyle(.roundedBorder)"))
         XCTAssertTrue(vocabulary.contains(".pickerStyle(.menu)"))
         XCTAssertTrue(vocabulary.contains(".tint(theme.brandPrimary)"))
-        XCTAssertTrue(vocabulary.contains("theme.statusInfo"))
-        XCTAssertTrue(vocabulary.contains("theme.statusWarning"))
-        XCTAssertTrue(vocabulary.contains("theme.statusSuccess"))
+        XCTAssertTrue(vocabulary.contains(".tint(theme.textSecondary)"))
+        XCTAssertFalse(vocabulary.contains("theme.statusInfo"))
+        XCTAssertFalse(vocabulary.contains("theme.statusWarning"))
+        XCTAssertFalse(vocabulary.contains("theme.statusSuccess"))
+        XCTAssertFalse(vocabulary.contains("statusColor("))
         XCTAssertFalse(vocabulary.contains("return .blue"))
         XCTAssertFalse(vocabulary.contains("return .orange"))
         XCTAssertFalse(vocabulary.contains("return .green"))
@@ -131,6 +139,9 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertFalse(card.contains("chipBackground"))
 
         XCTAssertTrue(pane.contains(".background(theme.insightsBackground)"))
+        XCTAssertFalse(pane.contains("theme.statusInfo"))
+        XCTAssertFalse(pane.contains("theme.statusWarning"))
+        XCTAssertFalse(card.contains("statusInfo"))
         XCTAssertFalse(pane.contains("LiquidGlassContainer"))
         XCTAssertFalse(pane.contains(".liquidGlassSurface("))
         XCTAssertFalse(pane.contains(".glassEffect("))
@@ -185,11 +196,14 @@ final class LiquidGlassDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/MainSidebarView.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
-        XCTAssertTrue(source.contains("settingsFooterIconColor"))
-        XCTAssertTrue(source.contains("theme.brandPrimary"))
-        XCTAssertTrue(source.contains("theme.textPrimary"))
-        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(source.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
+        XCTAssertTrue(selectableRow.contains("theme.textPrimary"))
+        XCTAssertTrue(selectableRow.contains("accessibilityReduceMotion"))
     }
 
     func testSettingsSegmentedPickersTintWithBrandPrimary() throws {
@@ -216,12 +230,16 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(hotkey.contains("accessibilityReduceMotion"))
         XCTAssertTrue(hotkey.contains("reduceMotion ? nil : AppMotion.feedbackAnimation"))
 
+        let buttonStyle = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
+        XCTAssertTrue(buttonStyle.contains(".buttonStyle(.bordered)"))
         for sheetPath in [
             "QLexi/macOS/Views/Settings/AddProviderProfileSheet.swift",
             "QLexi/macOS/Views/Settings/AddCustomProviderSheet.swift"
         ] {
             let source = try sourceContents(at: sheetPath)
-            XCTAssertTrue(source.contains(".buttonStyle(.bordered)"), sheetPath)
+            XCTAssertTrue(source.contains(".appButtonStyle(.secondary)"), sheetPath)
         }
     }
 

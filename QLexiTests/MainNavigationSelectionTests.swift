@@ -72,7 +72,11 @@ final class MainNavigationSelectionTests: XCTestCase {
                 && settingsSidebar.contains("ko: \"설정\""),
             "Settings modal sidebar should localize its header"
         )
-        XCTAssertTrue(settingsSidebar.contains("theme.brandPrimaryMuted"))
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimaryMuted"))
         XCTAssertFalse(settingsSidebar.contains(".tint(theme.brandPrimary)"))
     }
 

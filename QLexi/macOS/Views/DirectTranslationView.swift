@@ -131,23 +131,13 @@ struct DirectTranslationView: View {
     private var contentView: some View {
         switch phase {
         case .loading:
-            HStack(spacing: AppSpacing.small) {
-                ProgressView()
-                    .controlSize(.small)
-                Text(language.text(ko: "번역 중...", en: "Translating..."))
-                    .font(typography.supporting)
-                    .foregroundStyle(theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(AppMotion.opacityTransition)
+            InlineStatus.progress(language.text(ko: "번역 중...", en: "Translating..."))
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .error:
             if let error = viewModel.errorMessage {
-                Text(error)
-                    .font(typography.supporting)
-                    .foregroundStyle(theme.statusError)
+                InlineStatus.error(error)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(AppMotion.opacityTransition)
             }
         case .result:
             VStack(alignment: .leading, spacing: DirectTranslationLayout.contentSpacing) {
@@ -201,27 +191,14 @@ struct DirectTranslationView: View {
     }
 
     private var headerRow: some View {
-        HStack(spacing: 6) {
-            Text(language.text(ko: "원문", en: "Original text"))
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-
-            Button(action: speakOriginal) {
-                Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
-                    .font(typography.control)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(isPlayingOriginal ? theme.brandPrimary : theme.textSecondary)
-            .help(
-                isPlayingOriginal
+        SectionHeader(language.text(ko: "원문", en: "Original text"), size: .caption) {
+            IconButton(
+                isPlayingOriginal ? "stop.fill" : "speaker.wave.2",
+                help: isPlayingOriginal
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "원문 읽기", en: "Speak original text")
-            )
-            .accessibilityLabel(
-                isPlayingOriginal
-                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "원문 읽기", en: "Speak original text")
+                    : language.text(ko: "원문 읽기", en: "Speak original text"),
+                isOn: isPlayingOriginal,
+                action: speakOriginal
             )
         }
     }
@@ -242,12 +219,11 @@ struct DirectTranslationView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: AppSpacing.xSmall) {
+        HStack(spacing: AppSpacing.xxSmall) {
             if viewModel.isLoading {
-                HUDIconButton(
-                    icon: "xmark.circle",
-                    help: language.text(ko: "번역 취소", en: "Cancel translation"),
-                    theme: theme
+                IconButton(
+                    "xmark.circle",
+                    help: language.text(ko: "번역 취소", en: "Cancel translation")
                 ) {
                     viewModel.cancelRequest()
                 }
@@ -257,13 +233,12 @@ struct DirectTranslationView: View {
             Spacer()
 
             if allowsPin {
-                HUDIconButton(
-                    icon: isPinned ? "pin.fill" : "pin",
+                IconButton(
+                    isPinned ? "pin.fill" : "pin",
                     help: isPinned
                         ? language.text(ko: "고정 해제", en: "Unpin")
                         : language.text(ko: "계속 열기", en: "Pin open"),
-                    theme: theme,
-                    isActive: isPinned
+                    isOn: isPinned
                 ) {
                     isPinned.toggle()
                     onPinChange(isPinned)
@@ -273,38 +248,34 @@ struct DirectTranslationView: View {
             if showResultActions {
                 Group {
                     if canShowOriginalText {
-                        HUDIconButton(
-                            icon: viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
+                        IconButton(
+                            viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
                             help: viewModel.isOriginalTextExpanded
                                 ? language.text(ko: "원문 숨기기", en: "Hide original text")
                                 : language.text(ko: "원문 보기", en: "Show original text"),
-                            theme: theme,
-                            isActive: viewModel.isOriginalTextExpanded
+                            isOn: viewModel.isOriginalTextExpanded
                         ) {
                             toggleOriginalText()
                         }
                     }
 
-                    HUDIconButton(
-                        icon: "speaker.wave.2",
-                        help: language.text(ko: "번역 읽기", en: "Speak translation"),
-                        theme: theme
+                    IconButton(
+                        "speaker.wave.2",
+                        help: language.text(ko: "번역 읽기", en: "Speak translation")
                     ) {
                         speakTranslation()
                     }
 
-                    HUDIconButton(
-                        icon: "doc.on.doc",
-                        help: language.text(ko: "번역 복사", en: "Copy translation"),
-                        theme: theme
+                    IconButton(
+                        "doc.on.doc",
+                        help: language.text(ko: "번역 복사", en: "Copy translation")
                     ) {
                         viewModel.copyToClipboard()
                     }
 
-                    HUDIconButton(
-                        icon: "arrow.up.left.and.arrow.down.right",
-                        help: language.text(ko: "메인 창에서 열기", en: "Open in main window"),
-                        theme: theme
+                    IconButton(
+                        "arrow.up.left.and.arrow.down.right",
+                        help: language.text(ko: "메인 창에서 열기", en: "Open in main window")
                     ) {
                         onExpand()
                     }
@@ -312,10 +283,9 @@ struct DirectTranslationView: View {
                 .transition(AppMotion.opacityTransition)
             }
 
-            HUDIconButton(
-                icon: "xmark",
-                help: language.text(ko: "닫기", en: "Close"),
-                theme: theme
+            IconButton(
+                "xmark",
+                help: language.text(ko: "닫기", en: "Close")
             ) {
                 onDismiss()
             }
@@ -373,62 +343,6 @@ struct DirectTranslationView: View {
                 languageCode: viewModel.lastResolvedSourceLanguage
             )
         }
-    }
-}
-
-// MARK: - HUD Icon Button
-
-private struct HUDIconButton: View {
-    let icon: String
-    let help: String
-    let theme: AnyThemeColors
-    var isActive: Bool = false
-    var action: () -> Void = {}
-
-    @Environment(\.typography) private var typography
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    private var buttonShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(typography.control)
-                .foregroundStyle(iconColor)
-                .frame(
-                    width: DirectTranslationLayout.actionSize,
-                    height: DirectTranslationLayout.actionSize
-                )
-                .background(backgroundColor, in: buttonShape)
-                .overlay(
-                    buttonShape
-                        .stroke(isActive ? theme.primaryColor : theme.borderColor, lineWidth: 1)
-                )
-                .contentShape(buttonShape)
-        }
-        .buttonStyle(.plain)
-        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
-        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isActive)
-        .help(help)
-        .accessibilityLabel(help)
-        .onHover { isHovered = $0 }
-    }
-
-    private var iconColor: Color {
-        if isActive {
-            return theme.brandPrimary
-        }
-        return isHovered ? theme.textPrimary : theme.textSecondary
-    }
-
-    private var backgroundColor: Color {
-        if isActive {
-            return theme.brandPrimaryMuted
-        }
-        return isHovered ? theme.hoverOverlay : theme.buttonSecondaryBackground
     }
 }
 

@@ -125,21 +125,19 @@ struct HistoryPanelView: View {
                     text: $historyViewModel.searchText
                 )
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 220)
+                    .frame(width: AppLayout.searchFieldWidth)
                     .accessibilityLabel(language.text(ko: "기록 검색", en: "Search history"))
 
                 sortOrderPicker
 
-                Button(role: .destructive) {
+                IconButton(
+                    "trash",
+                    help: language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"),
+                    accessibilityLabel: language.text(ko: "기록 비우기", en: "Clear History")
+                ) {
                     showClearConfirmation = true
-                } label: {
-                    Image(systemName: "trash")
-                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.borderless)
                 .disabled(historyViewModel.sessions.isEmpty)
-                .help(language.text(ko: "모든 번역 기록 삭제", en: "Delete all translation history"))
-                .accessibilityLabel(language.text(ko: "기록 비우기", en: "Clear History"))
             }
         }
     }
@@ -196,8 +194,8 @@ struct HistoryPanelView: View {
             ? language.text(ko: "번역 결과 없음", en: "No translation available")
             : rawAssistantMessage
 
-        return HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
+        return HStack(alignment: .top, spacing: AppSpacing.medium) {
+            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
                 Text(userMessage)
                     .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
@@ -270,26 +268,18 @@ struct HistoryPanelView: View {
     }
 
     private func favoriteButton(for session: TranslationSession) -> some View {
-        Button {
+        IconButton(
+            session.isFavorite ? "star.fill" : "star",
+            help: session.isFavorite
+                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
+                : language.text(ko: "즐겨찾기", en: "Add to favorites"),
+            isOn: session.isFavorite,
+            emphasis: .favorite
+        ) {
             Task {
                 await historyViewModel.toggleFavorite(id: session.id)
             }
-        } label: {
-            Image(systemName: session.isFavorite ? "star.fill" : "star")
-                .foregroundStyle(session.isFavorite ? theme.statusWarning : theme.textSecondary)
-                .frame(width: 28, height: 28)
         }
-        .buttonStyle(.borderless)
-        .help(
-            session.isFavorite
-                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
-                : language.text(ko: "즐겨찾기", en: "Add to favorites")
-        )
-        .accessibilityLabel(
-            session.isFavorite
-                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
-                : language.text(ko: "즐겨찾기", en: "Add to favorites")
-        )
     }
 
     // MARK: - Panel State
@@ -305,18 +295,17 @@ struct HistoryPanelView: View {
 
                 Spacer()
 
-                Button {
+                IconButton(
+                    "xmark",
+                    help: language.text(ko: "오류 닫기", en: "Dismiss error"),
+                    accessibilityLabel: language.text(ko: "기록 오류 닫기", en: "Dismiss history error")
+                ) {
                     historyViewModel.clearError()
-                } label: {
-                    Image(systemName: "xmark")
-                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(language.text(ko: "기록 오류 닫기", en: "Dismiss history error"))
             }
-            .padding(.leading, 12)
-            .padding(.trailing, 6)
-            .padding(.vertical, 6)
+            .padding(.leading, AppSpacing.medium)
+            .padding(.trailing, AppSpacing.small)
+            .padding(.vertical, AppSpacing.small)
             .background(.regularMaterial)
             .transition(
                 AppMotion.subtleTransition(
@@ -335,45 +324,37 @@ struct HistoryPanelView: View {
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage = historyViewModel.errorMessage {
-                ContentUnavailableView {
-                    Label(
-                        language.text(ko: "기록을 불러오지 못했습니다", en: "Failed to Load History"),
-                        systemImage: "exclamationmark.triangle"
-                    )
-                } description: {
-                    Text(errorMessage)
-                } actions: {
+                EmptyState(
+                    language.text(ko: "기록을 불러오지 못했습니다", en: "Failed to Load History"),
+                    systemImage: "exclamationmark.triangle",
+                    description: errorMessage
+                ) {
                     Button(language.text(ko: "다시 시도", en: "Retry")) {
                         Task {
                             await historyViewModel.loadSessions()
                         }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(theme.brandPrimary)
+                    .appButtonStyle(.primary)
                 }
                 .transition(AppMotion.opacityTransition)
             }
         case .empty:
-            ContentUnavailableView(
+            EmptyState(
                 language.text(ko: "번역 기록 없음", en: "No Translation History"),
                 systemImage: "clock",
-                description: Text(
-                    language.text(
-                        ko: "번역한 내용이 여기에 쌓입니다.",
-                        en: "Your translated history will appear here."
-                    )
+                description: language.text(
+                    ko: "번역한 내용이 여기에 쌓입니다.",
+                    en: "Your translated history will appear here."
                 )
             )
             .transition(AppMotion.opacityTransition)
         case .noResults:
-            ContentUnavailableView(
+            EmptyState(
                 language.text(ko: "검색 결과 없음", en: "No Matching Results"),
                 systemImage: "magnifyingglass",
-                description: Text(
-                    language.text(
-                        ko: "다른 검색어로 다시 시도해 보세요.",
-                        en: "Try searching with a different keyword."
-                    )
+                description: language.text(
+                    ko: "다른 검색어로 다시 시도해 보세요.",
+                    en: "Try searching with a different keyword."
                 )
             )
             .transition(AppMotion.opacityTransition)

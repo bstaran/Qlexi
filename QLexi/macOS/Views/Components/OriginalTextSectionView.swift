@@ -6,8 +6,6 @@
 import SwiftUI
 
 struct OriginalTextSectionView: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.typography) private var typography
     @Environment(\.appLanguage) private var language
     let originalText: String?
     let hasTranslation: Bool
@@ -26,7 +24,7 @@ struct OriginalTextSectionView: View {
 
     var body: some View {
         if let originalText, hasTranslation {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
                 Divider()
 
                 headerRow
@@ -61,27 +59,14 @@ struct OriginalTextSectionView: View {
     // MARK: - Header Row
 
     private var headerRow: some View {
-        HStack(spacing: 6) {
-            Text(language.text(ko: "원문", en: "Original text"))
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-
-            Button(action: onSpeakOriginal) {
-                Image(systemName: isPlayingOriginal ? "stop.fill" : "speaker.wave.2")
-                    .font(typography.control)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(isPlayingOriginal ? theme.brandPrimary : theme.textSecondary)
-            .help(
-                isPlayingOriginal
+        SectionHeader(language.text(ko: "원문", en: "Original text"), size: .caption) {
+            IconButton(
+                isPlayingOriginal ? "stop.fill" : "speaker.wave.2",
+                help: isPlayingOriginal
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "원문 읽기", en: "Speak original text")
-            )
-            .accessibilityLabel(
-                isPlayingOriginal
-                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "원문 읽기", en: "Speak original text")
+                    : language.text(ko: "원문 읽기", en: "Speak original text"),
+                isOn: isPlayingOriginal,
+                action: onSpeakOriginal
             )
         }
     }
@@ -89,14 +74,6 @@ struct OriginalTextSectionView: View {
     // MARK: - Feedback Row
 
     private func feedbackRow(_ feedback: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(typography.metadata)
-                .foregroundStyle(theme.statusSuccess)
-            Text(feedback)
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-        }
-        .transition(AppMotion.opacityTransition)
+        InlineStatus.success(feedback)
     }
 }

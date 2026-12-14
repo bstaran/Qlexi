@@ -27,6 +27,7 @@ final class SettingsModalTests: XCTestCase {
 
         XCTAssertEqual(size.width, minWindow.width - SettingsModalLayout.horizontalMargin * 2)
         XCTAssertEqual(size.height, minWindow.height - SettingsModalLayout.verticalMargin * 2)
+        XCTAssertEqual(SettingsModalLayout.sidebarWidth, AppLayout.sidebarExpanded)
         XCTAssertGreaterThan(size.width, SettingsModalLayout.sidebarWidth)
         XCTAssertGreaterThan(size.height, 400)
     }

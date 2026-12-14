@@ -129,7 +129,7 @@ internal struct AddProviderProfileSheet: View {
                     in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 )
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                 Text(language.text(ko: "프로바이더 추가", en: "Add Provider"))
                     .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)
@@ -161,14 +161,13 @@ internal struct AddProviderProfileSheet: View {
             Button(language.text(ko: "취소", en: "Cancel")) {
                 dismiss()
             }
-            .buttonStyle(.bordered)
+            .appButtonStyle(.secondary)
             .keyboardShortcut(.cancelAction)
 
             Button(language.text(ko: "저장", en: "Save")) {
                 saveProfile()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(theme.brandPrimary)
+            .appButtonStyle(.primary)
             .keyboardShortcut(.defaultAction)
         }
         .padding(.horizontal, AppSpacing.large)

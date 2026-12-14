@@ -66,14 +66,11 @@ struct TranslationResultSectionView: View {
                 .transition(AppMotion.opacityTransition)
         case .error:
             if let errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle")
-                    .font(typography.supporting)
-                    .foregroundStyle(theme.statusError)
+                InlineStatus.error(errorMessage)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(AppMotion.opacityTransition)
             }
         case .ready:
-            ContentUnavailableView(
+            EmptyState(
                 language.text(ko: "번역 준비 완료", en: "Ready to Translate"),
                 systemImage: "text.bubble"
             )
@@ -85,14 +82,14 @@ struct TranslationResultSectionView: View {
     // MARK: - Streaming Section
 
     private var streamingSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
             Text(streamingText)
                 .font(typography.body)
                 .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
 
-            HStack(spacing: 6) {
+            HStack(spacing: AppSpacing.small) {
                 ProgressView()
                     .controlSize(.small)
 
@@ -100,7 +97,7 @@ struct TranslationResultSectionView: View {
                     Label(language.text(ko: "중지", en: "Stop"), systemImage: "stop.circle")
                         .font(typography.control)
                 }
-                .buttonStyle(.borderless)
+                .appButtonStyle(.lightweight)
                 .help(language.text(ko: "번역 중지", en: "Stop translating"))
                 .accessibilityLabel(language.text(ko: "번역 중지", en: "Stop translating"))
             }
@@ -110,9 +107,7 @@ struct TranslationResultSectionView: View {
     // MARK: - Loading Section
 
     private var loadingSection: some View {
-        ProgressView(language.text(ko: "번역 중…", en: "Translating…"))
-            .font(typography.supporting)
-            .foregroundStyle(theme.textSecondary)
+        InlineStatus.progress(language.text(ko: "번역 중…", en: "Translating…"))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

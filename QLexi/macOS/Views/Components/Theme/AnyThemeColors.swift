@@ -17,6 +17,7 @@ struct AnyThemeColors: ThemeColors {
     private let _textSecondary: Color
     private let _textTertiary: Color
     private let _textPlaceholder: Color
+    private let _textOnAccent: Color
     private let _borderColor: Color
     private let _borderColorHover: Color
     private let _dividerColor: Color
@@ -31,10 +32,18 @@ struct AnyThemeColors: ThemeColors {
     private let _statusError: Color
     private let _statusWarning: Color
     private let _statusInfo: Color
+    private let _successTint: Color
+    private let _errorTint: Color
+    private let _warningTint: Color
     private let _deleteAction: Color
     private let _hoverOverlay: Color
+    private let _surfaceMuted: Color
     private let _subtleBorder: Color
     private let _surfaceOverlay: Color
+    private let _hudBackground: Color
+    private let _scrim: Color
+    private let _captureFill: Color
+    private let _captureLabelBackground: Color
 
     init(_ base: some ThemeColors) {
         _windowBackground = base.windowBackground
@@ -51,6 +60,7 @@ struct AnyThemeColors: ThemeColors {
         _textSecondary = base.textSecondary
         _textTertiary = base.textTertiary
         _textPlaceholder = base.textPlaceholder
+        _textOnAccent = base.textOnAccent
         _borderColor = base.borderColor
         _borderColorHover = base.borderColorHover
         _dividerColor = base.dividerColor
@@ -65,10 +75,18 @@ struct AnyThemeColors: ThemeColors {
         _statusError = base.statusError
         _statusWarning = base.statusWarning
         _statusInfo = base.statusInfo
+        _successTint = base.successTint
+        _errorTint = base.errorTint
+        _warningTint = base.warningTint
         _deleteAction = base.deleteAction
         _hoverOverlay = base.hoverOverlay
+        _surfaceMuted = base.surfaceMuted
         _subtleBorder = base.subtleBorder
         _surfaceOverlay = base.surfaceOverlay
+        _hudBackground = base.hudBackground
+        _scrim = base.scrim
+        _captureFill = base.captureFill
+        _captureLabelBackground = base.captureLabelBackground
     }
 
     var windowBackground: Color { _windowBackground }
@@ -85,6 +103,7 @@ struct AnyThemeColors: ThemeColors {
     var textSecondary: Color { _textSecondary }
     var textTertiary: Color { _textTertiary }
     var textPlaceholder: Color { _textPlaceholder }
+    var textOnAccent: Color { _textOnAccent }
     var borderColor: Color { _borderColor }
     var borderColorHover: Color { _borderColorHover }
     var dividerColor: Color { _dividerColor }
@@ -99,8 +118,16 @@ struct AnyThemeColors: ThemeColors {
     var statusError: Color { _statusError }
     var statusWarning: Color { _statusWarning }
     var statusInfo: Color { _statusInfo }
+    var successTint: Color { _successTint }
+    var errorTint: Color { _errorTint }
+    var warningTint: Color { _warningTint }
     var deleteAction: Color { _deleteAction }
     var hoverOverlay: Color { _hoverOverlay }
+    var surfaceMuted: Color { _surfaceMuted }
     var subtleBorder: Color { _subtleBorder }
     var surfaceOverlay: Color { _surfaceOverlay }
+    var hudBackground: Color { _hudBackground }
+    var scrim: Color { _scrim }
+    var captureFill: Color { _captureFill }
+    var captureLabelBackground: Color { _captureLabelBackground }
 }

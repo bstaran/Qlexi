@@ -39,33 +39,20 @@ struct OutputStatusBarView: View {
     // MARK: - Action Buttons
 
     private var actionButtons: some View {
-        HStack(spacing: AppSpacing.small) {
-            Button(action: onCopy) {
-                Image(systemName: "doc.on.doc")
-                    .font(typography.control)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(theme.textSecondary)
-            .help(language.text(ko: "번역 복사", en: "Copy translation"))
-            .accessibilityLabel(language.text(ko: "번역 복사", en: "Copy translation"))
-
-            Button(action: onSpeakTranslation) {
-                Image(systemName: isPlayingTranslation ? "stop.fill" : "speaker.wave.2")
-                    .font(typography.control)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(isPlayingTranslation ? theme.brandPrimary : theme.textSecondary)
-            .help(
-                isPlayingTranslation
-                    ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "번역 읽기", en: "Speak translation")
+        IconButtonGroup {
+            IconButton(
+                "doc.on.doc",
+                help: language.text(ko: "번역 복사", en: "Copy translation"),
+                action: onCopy
             )
-            .accessibilityLabel(
-                isPlayingTranslation
+
+            IconButton(
+                isPlayingTranslation ? "stop.fill" : "speaker.wave.2",
+                help: isPlayingTranslation
                     ? language.text(ko: "읽기 중지", en: "Stop speaking")
-                    : language.text(ko: "번역 읽기", en: "Speak translation")
+                    : language.text(ko: "번역 읽기", en: "Speak translation"),
+                isOn: isPlayingTranslation,
+                action: onSpeakTranslation
             )
         }
     }

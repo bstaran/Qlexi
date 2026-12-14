@@ -158,7 +158,6 @@ internal struct SettingsReasoningEffortRow: View {
 }
 
 internal struct SettingsSaveVerifyButton: View {
-    @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
     internal let isBusy: Bool
     internal let accessibilityLabel: String
@@ -177,8 +176,7 @@ internal struct SettingsSaveVerifyButton: View {
             }
         }
         .disabled(isBusy)
-        .buttonStyle(.borderedProminent)
-        .tint(theme.brandPrimary)
+        .appButtonStyle(.primary)
         .fixedSize()
         .layoutPriority(1)
         .accessibilityLabel(accessibilityLabel)
@@ -202,7 +200,7 @@ internal struct SettingsSaveVerifyRow: View {
                     en: "Saves credentials and verifies connection"
                 )
             )
-                .font(typography.metadata)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)

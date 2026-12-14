@@ -48,7 +48,7 @@ struct InputPaneView: View {
                     )
                         .font(typography.body)
                         .foregroundStyle(theme.textPlaceholder)
-                        .padding(.horizontal, 13)
+                        .padding(.horizontal, AppSpacing.medium)
                         .padding(.top, AppSpacing.small)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -72,7 +72,7 @@ struct InputPaneView: View {
                         Label(language.text(ko: "지우기", en: "Clear"), systemImage: "trash")
                             .font(typography.control)
                     }
-                    .buttonStyle(.borderless)
+                    .appButtonStyle(.lightweight)
                     .foregroundStyle(theme.textSecondary)
                     .keyboardShortcut(.delete, modifiers: .command)
                     .help(language.text(ko: "원문 지우기", en: "Clear source text"))

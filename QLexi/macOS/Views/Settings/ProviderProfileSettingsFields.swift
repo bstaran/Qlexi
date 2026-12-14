@@ -117,13 +117,11 @@ internal struct ProviderProfileSettingsFields: View {
             title: language.text(ko: "템플릿", en: "Template"),
             description: profile.template.description(in: language)
         ) {
-            Label(profile.template.displayName(in: language), systemImage: profile.template.systemImage)
-                .labelStyle(.titleAndIcon)
-                .font(typography.font(for: .metadata, weight: .semibold))
-                .foregroundStyle(theme.textPrimary)
-                .padding(.horizontal, AppSpacing.small + 2)
-                .padding(.vertical, 4)
-                .background(theme.hoverOverlay, in: Capsule())
+            Badge(
+                profile.template.displayName(in: language),
+                tone: .neutral,
+                systemImage: profile.template.systemImage
+            )
         }
     }
 
@@ -258,7 +256,7 @@ internal struct ProviderProfileSettingsFields: View {
             } label: {
                 Text(language.text(ko: "삭제", en: "Delete"))
             }
-            .buttonStyle(.bordered)
+            .appButtonStyle(.secondary)
             .fixedSize()
         }
     }

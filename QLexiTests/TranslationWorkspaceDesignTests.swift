@@ -45,14 +45,18 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let settingsSidebar = try sourceContents(
             at: "QLexi/macOS/Views/Settings/SettingsSidebarView.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
         XCTAssertTrue(main.contains("AppSpacing"))
         XCTAssertTrue(header.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("AppSpacing"))
-        XCTAssertTrue(iconRail.contains("GlassRadius"))
+        XCTAssertTrue(iconRail.contains("SelectableRow("))
         XCTAssertTrue(settingsModal.contains("GlassRadius"))
         XCTAssertTrue(settingsSidebar.contains("AppSpacing"))
-        XCTAssertTrue(settingsSidebar.contains("GlassRadius"))
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("AppRadius"))
     }
 
     func testShellChromeUsesThemePrimaryNotSystemAccentColor() throws {
@@ -77,11 +81,12 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let settingsSidebar = try sourceContents(
             at: "QLexi/macOS/Views/Settings/SettingsSidebarView.swift"
         )
-        XCTAssertTrue(iconRail.contains("theme.primaryColor") || iconRail.contains("theme.brandPrimary"))
-        XCTAssertTrue(
-            settingsSidebar.contains("theme.primaryColor")
-                || settingsSidebar.contains("theme.brandPrimary")
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
         )
+        XCTAssertTrue(iconRail.contains("SelectableRow("))
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
     }
 
     func testWorkspaceHeadersUseEnvironmentClearanceWithoutManualTrafficLightMath() throws {
@@ -122,19 +127,19 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
     }
 
     func testAppTypographyDefinesSemanticRoles() throws {
-        XCTAssertEqual(AppTypography.workspaceTitle, Font.title3.weight(.semibold))
-        XCTAssertEqual(AppTypography.sectionTitle, Font.headline)
+        XCTAssertEqual(AppTypography.workspaceTitle, Font.system(size: 16, weight: .medium))
+        XCTAssertEqual(AppTypography.sectionTitle, Font.system(size: 14, weight: .medium))
         XCTAssertEqual(AppTypography.body, Font.body)
         XCTAssertEqual(AppTypography.supporting, Font.callout)
         XCTAssertEqual(AppTypography.control, Font.callout.weight(.medium))
         XCTAssertEqual(AppTypography.metadata, Font.caption)
+        XCTAssertEqual(AppTypography.metadataStrong, Font.caption.weight(.semibold))
 
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/AppTypography.swift"
         )
         let normalizedSource = source.filter { !$0.isWhitespace }
 
-        XCTAssertFalse(normalizedSource.contains(".system(size:"))
         XCTAssertFalse(normalizedSource.contains(".custom("))
         XCTAssertFalse(normalizedSource.contains("fixedSize:"))
     }
@@ -276,9 +281,10 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             "QLexi/macOS/Views/Components/InputPaneView.swift",
             "QLexi/macOS/Views/Components/TranslationResultSectionView.swift",
             "QLexi/macOS/Views/Components/OutputStatusBarView.swift",
-            "QLexi/macOS/Views/Components/OriginalTextSectionView.swift",
             "QLexi/macOS/Views/Components/WordMeaningPanelView.swift",
-            "QLexi/macOS/Views/Components/InsightsPaneView.swift"
+            "QLexi/macOS/Views/Components/InsightsPaneView.swift",
+            "QLexi/macOS/Views/Components/Primitives/SectionHeader.swift",
+            "QLexi/macOS/Views/Components/Primitives/InlineStatus.swift"
         ]
 
         for path in paths {
@@ -307,10 +313,14 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/OutputStatusBarView.swift"
         )
+        let iconButton = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
+        )
 
         XCTAssertFalse(source.contains("ACCURATE"))
         XCTAssertFalse(source.contains("isHoveringOutput"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(source.contains("IconButton("))
+        XCTAssertTrue(iconButton.contains(".accessibilityLabel("))
     }
 
     func testInputPaneDoesNotExposeNonfunctionalVoiceInput() throws {
@@ -428,9 +438,16 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             from: "Button(action: onSave)",
             to: ".disabled(isAddingWord)"
         )
+        let buttonStyle = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
         XCTAssertTrue(
-            saveButton.contains("theme.primaryColor") || saveButton.contains("theme.brandPrimary"),
-            "Save button should use theme.primaryColor or theme.brandPrimary"
+            saveButton.contains(".appButtonStyle(.saveWord)"),
+            "Save button should use .appButtonStyle(.saveWord)"
+        )
+        XCTAssertTrue(
+            buttonStyle.contains("theme.brandPrimary"),
+            "AppButtonStyle should tint saveWord with theme.brandPrimary"
         )
         XCTAssertFalse(panel.contains("theme.brandTintSurface"))
         XCTAssertTrue(panel.contains("theme.cardBackground"))
@@ -467,8 +484,12 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/InsightsPaneView.swift"
         )
+        let emptyState = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/EmptyState.swift"
+        )
 
-        XCTAssertTrue(source.contains("ContentUnavailableView"))
+        XCTAssertTrue(source.contains("EmptyState("))
+        XCTAssertTrue(emptyState.contains("ContentUnavailableView"))
         XCTAssertFalse(source.contains("struct FollowUpButton"))
         XCTAssertTrue(source.contains("아직 인사이트가 없습니다"))
         XCTAssertTrue(source.contains("문법 팁"))

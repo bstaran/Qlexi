@@ -7,8 +7,8 @@ enum SidebarPresentation: String, Equatable, CaseIterable {
 
     var width: CGFloat {
         switch self {
-        case .expanded: return 200
-        case .iconOnly: return 64
+        case .expanded: return AppLayout.sidebarExpanded
+        case .iconOnly: return AppLayout.sidebarIconOnly
         }
     }
 

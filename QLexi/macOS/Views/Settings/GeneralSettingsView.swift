@@ -112,7 +112,7 @@ internal struct GeneralSettingsView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                         }
-                        .buttonStyle(.borderless)
+                        .appButtonStyle(.lightweight)
                         .accessibilityLabel(
                             language.text(ko: "로그인 시 실행 오류 닫기", en: "Dismiss launch at login error")
                         )
@@ -121,14 +121,14 @@ internal struct GeneralSettingsView: View {
                     .font(typography.supporting)
                     .foregroundStyle(theme.statusError)
                     .padding(.horizontal, AppSpacing.medium)
-                    .padding(.vertical, AppSpacing.small + 2)
+                    .padding(.vertical, AppSpacing.small)
                     .background(
                         theme.statusError.opacity(0.10),
-                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        in: AppRadius.shape(AppRadius.small)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                            .stroke(theme.statusError.opacity(0.24), lineWidth: 1)
+                        AppRadius.shape(AppRadius.small)
+                            .stroke(theme.statusError.opacity(0.24), lineWidth: AppStroke.hairline)
                     }
                     .qlexiSettingsRowSurface()
                 }
@@ -179,19 +179,18 @@ internal struct GeneralSettingsView: View {
                                     .foregroundStyle(theme.textPrimary)
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 28)
+                        .padding(.horizontal, AppSpacing.medium)
+                        .frame(minHeight: AppLayout.controlMedium)
                         .background(theme.inputBackground, in: Capsule())
                         .overlay {
                             Capsule()
-                                .stroke(theme.subtleBorder, lineWidth: 1)
+                                .stroke(theme.subtleBorder, lineWidth: AppStroke.hairline)
                         }
 
                         Button(language.text(ko: "편집", en: "Edit")) {
                             navigateToShortcuts()
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
+                        .appButtonStyle(.secondary)
                     }
                 }
 

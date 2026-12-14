@@ -11,6 +11,7 @@ internal enum AppTypographyRole: Equatable, Sendable {
     case supporting
     case control
     case metadata
+    case metadataStrong
     case code
 }
 
@@ -48,6 +49,7 @@ internal struct ThemeTypography: Equatable, Sendable {
     internal var supporting: Font { font(for: .supporting) }
     internal var control: Font { font(for: .control) }
     internal var metadata: Font { font(for: .metadata) }
+    internal var metadataStrong: Font { font(for: .metadataStrong) }
     internal var code: Font { font(for: .code) }
 
     // MARK: - Metrics
@@ -65,10 +67,10 @@ internal struct ThemeTypography: Equatable, Sendable {
         let minimum: Double
         switch role {
         case .workspaceTitle:
-            base = 15.0
+            base = 16.0
             minimum = 13.0
         case .sectionTitle:
-            base = 13.0
+            base = 14.0
             minimum = 11.0
         case .body:
             base = 13.0
@@ -79,7 +81,7 @@ internal struct ThemeTypography: Equatable, Sendable {
         case .control:
             base = 12.0
             minimum = 10.5
-        case .metadata:
+        case .metadata, .metadataStrong:
             base = 10.0
             minimum = 9.0
         case .code:
@@ -93,10 +95,10 @@ internal struct ThemeTypography: Equatable, Sendable {
 
     internal func defaultWeight(for role: AppTypographyRole) -> Font.Weight {
         switch role {
-        case .workspaceTitle, .sectionTitle:
-            return .semibold
-        case .control:
+        case .workspaceTitle, .sectionTitle, .control:
             return .medium
+        case .metadataStrong:
+            return .semibold
         case .body, .supporting, .metadata, .code:
             return .regular
         }
@@ -166,6 +168,8 @@ internal struct ThemeTypography: Equatable, Sendable {
             return AppTypography.control
         case .metadata:
             return AppTypography.metadata
+        case .metadataStrong:
+            return AppTypography.metadataStrong
         case .code:
             return .system(.callout, design: .monospaced)
         }

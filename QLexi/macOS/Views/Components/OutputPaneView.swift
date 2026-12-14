@@ -237,7 +237,7 @@ struct OutputPaneView: View {
     private func clearFeedbackAfterDelay() {
         feedbackTask?.cancel()
         feedbackTask = Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(AppMotion.successFeedbackDuration))
             guard !Task.isCancelled else { return }
             addedWordFeedback = nil
             feedbackTask = nil

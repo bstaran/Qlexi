@@ -100,11 +100,11 @@ internal struct APISettingsView: View {
         return "exclamationmark.circle"
     }
 
-    private var statusColor: Color {
-        if connectionState.isBusy { return theme.statusWarning }
-        if connectionState == .failed { return theme.statusError }
-        if isConnected || connectionState == .connected { return theme.statusSuccess }
-        return theme.textSecondary
+    private var statusTone: Badge.Tone {
+        if connectionState.isBusy { return .warning }
+        if connectionState == .failed { return .error }
+        if isConnected || connectionState == .connected { return .success }
+        return .neutral
     }
 
     private var connectionMessageColor: Color {
@@ -289,7 +289,7 @@ internal struct APISettingsView: View {
                 )
                 .labelStyle(.titleAndIcon)
             }
-            .buttonStyle(.bordered)
+            .appButtonStyle(.secondary)
             .fixedSize()
         }
     }
@@ -313,8 +313,7 @@ internal struct APISettingsView: View {
                 )
                 .labelStyle(.titleAndIcon)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(theme.brandPrimary)
+            .appButtonStyle(.primary)
             .fixedSize()
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
@@ -334,13 +333,13 @@ internal struct APISettingsView: View {
                 Image(systemName: profile.template.systemImage)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(isSelectedForCurrentPurpose ? theme.brandPrimary : theme.textSecondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: AppLayout.controlMedium, height: AppLayout.controlMedium)
                     .background(
                         theme.hoverOverlay,
-                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        in: AppRadius.shape(AppRadius.small)
                     )
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                     Text(profile.name)
                         .font(
                             typography.font(
@@ -367,15 +366,10 @@ internal struct APISettingsView: View {
                 }
 
                 if isSelectedForCurrentPurpose {
-                    Text(language.text(ko: "선택됨", en: "Active"))
-                        .font(typography.font(for: .metadata, weight: .semibold))
-                        .foregroundStyle(theme.brandPrimary)
-                        .padding(.horizontal, AppSpacing.small)
-                        .padding(.vertical, 2)
-                        .background(theme.brandPrimary.opacity(0.14), in: Capsule())
+                    Badge(language.text(ko: "선택됨", en: "Active"), tone: .brand)
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, AppSpacing.xxSmall)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -392,12 +386,7 @@ internal struct APISettingsView: View {
                 )
             ) {
                 HStack(spacing: AppSpacing.small) {
-                    Text(language.text(ko: "준비 중", en: "Soon"))
-                        .font(typography.font(for: .metadata, weight: .medium))
-                        .foregroundStyle(theme.textSecondary)
-                        .padding(.horizontal, AppSpacing.small)
-                        .padding(.vertical, 2)
-                        .background(theme.hoverOverlay, in: Capsule())
+                    Badge(language.text(ko: "준비 중", en: "Soon"), tone: .neutral)
 
                     Toggle("", isOn: $enableiCloudSync)
                         .labelsHidden()
@@ -439,13 +428,7 @@ internal struct APISettingsView: View {
 
                     Spacer(minLength: AppSpacing.small)
 
-                    Text(editingPurpose.displayName(in: language))
-                        .font(typography.font(for: .metadata, weight: .medium))
-                        .foregroundStyle(theme.textSecondary)
-                        .padding(.horizontal, AppSpacing.small)
-                        .padding(.vertical, 3)
-                        .background(theme.hoverOverlay, in: Capsule())
-                        .fixedSize()
+                    Badge(editingPurpose.displayName(in: language), tone: .neutral)
                 }
 
                 if let connectionMessage,
@@ -477,22 +460,12 @@ internal struct APISettingsView: View {
     }
 
     private var statusBadge: some View {
-        HStack(spacing: 5) {
-            if connectionState.isBusy {
-                ProgressView()
-                    .controlSize(.mini)
-            } else {
-                Image(systemName: statusIcon)
-                    .font(.caption2.weight(.semibold))
-            }
-
-            Text(statusTitle)
-                .font(typography.font(for: .metadata, weight: .semibold))
-        }
-        .foregroundStyle(statusColor)
-        .padding(.horizontal, AppSpacing.small)
-        .padding(.vertical, 3)
-        .background(statusColor.opacity(0.14), in: Capsule())
+        Badge(
+            statusTitle,
+            tone: statusTone,
+            systemImage: connectionState.isBusy ? nil : statusIcon,
+            isProgress: connectionState.isBusy
+        )
     }
 
     // MARK: - Private Methods

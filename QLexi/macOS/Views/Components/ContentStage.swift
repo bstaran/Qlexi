@@ -26,7 +26,7 @@ internal struct ContentStage<Content: View>: View {
             .clipShape(stageShape)
             .overlay {
                 stageShape
-                    .stroke(theme.borderColor, lineWidth: 1)
+                    .stroke(theme.borderColor, lineWidth: AppStroke.hairline)
                     .padding(.trailing, -1)
                     .padding(.bottom, -1)
             }

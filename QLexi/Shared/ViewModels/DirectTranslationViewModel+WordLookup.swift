@@ -180,7 +180,7 @@ extension DirectTranslationViewModel {
     private func clearFeedbackAfterDelay() {
         feedbackTask?.cancel()
         feedbackTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(AppFeedbackTiming.successDuration))
             guard !Task.isCancelled else { return }
             guard let self else { return }
             self.addedWordFeedback = nil

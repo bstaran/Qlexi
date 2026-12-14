@@ -23,7 +23,7 @@ struct InsightsPaneView: View {
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
-                    VStack(spacing: AppSpacing.small + 2) {
+                    VStack(spacing: AppSpacing.medium) {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
@@ -36,7 +36,7 @@ struct InsightsPaneView: View {
                         if let alternatives = viewModel.lastAlternativeSuggestions {
                             InsightCard(
                                 icon: "sparkles",
-                                iconColor: theme.statusInfo,
+                                iconColor: theme.textSecondary,
                                 title: language.text(ko: "일상 표현", en: "Alternatives"),
                                 content: alternatives
                             )
@@ -45,7 +45,7 @@ struct InsightsPaneView: View {
                         if let vocabulary = viewModel.lastVocabularyExplanation {
                             InsightCard(
                                 icon: "character.book.closed",
-                                iconColor: theme.statusWarning,
+                                iconColor: theme.textSecondary,
                                 title: language.text(ko: "어휘", en: "Vocabulary"),
                                 content: vocabulary
                             )
@@ -53,23 +53,18 @@ struct InsightsPaneView: View {
                     }
                 }
             } else if viewModel.isLoading && viewModel.hasRequestedFollowUp {
-                ProgressView(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
-                    .font(typography.supporting)
-                    .controlSize(.small)
-                    .foregroundStyle(theme.textSecondary)
+                InlineStatus.progress(language.text(ko: "인사이트 생성 중…", en: "Generating insights…"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, AppSpacing.small)
             } else if viewModel.canShowFollowUpButtons {
                 insightFollowUpButtons
             } else {
-                ContentUnavailableView(
+                EmptyState(
                     language.text(ko: "아직 인사이트가 없습니다", en: "No Insights Yet"),
                     systemImage: "sparkles",
-                    description: Text(
-                        language.text(
-                            ko: "번역 후 문법과 표현 팁이 여기에 표시됩니다.",
-                            en: "Grammar and expression tips will appear here after translation."
-                        )
+                    description: language.text(
+                        ko: "번역 후 문법과 표현 팁이 여기에 표시됩니다.",
+                        en: "Grammar and expression tips will appear here after translation."
                     )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,18 +114,18 @@ struct InsightActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: AppSpacing.small + 2) {
+            HStack(spacing: AppSpacing.small) {
                 Image(systemName: icon)
                     .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
-                    .frame(width: 20)
+                    .frame(width: AppLayout.iconLarge)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                     Text(title)
                         .font(typography.control)
                         .foregroundStyle(theme.textPrimary)
                     Text(description)
-                        .font(typography.metadata)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
                 }
 
@@ -141,10 +136,10 @@ struct InsightActionButton: View {
                     .foregroundStyle(theme.textSecondary)
             }
             .padding(.horizontal, AppSpacing.xSmall)
-            .padding(.vertical, AppSpacing.xSmall + 2)
+            .padding(.vertical, AppSpacing.small)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .appButtonStyle(.lightweight)
         .accessibilityElement(children: .combine)
     }
 }

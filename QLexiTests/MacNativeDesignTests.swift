@@ -168,8 +168,13 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testTranslationFooterUsesNativeProminentButton() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/Components/TranslationFooterView.swift")
+        let buttonStyle = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
 
-        XCTAssertTrue(source.contains(".buttonStyle(.borderedProminent)"))
+        XCTAssertTrue(source.contains(".appButtonStyle(.primary)"))
+        XCTAssertTrue(source.contains(".appButtonStyle(.stop)"))
+        XCTAssertTrue(buttonStyle.contains(".buttonStyle(.borderedProminent)"))
         XCTAssertFalse(source.contains("GlassPrimaryButtonStyle"))
     }
 
@@ -446,12 +451,16 @@ final class MacNativeDesignTests: XCTestCase {
 
     func testDirectTranslationHUDExposesDeepLStyleQuickActions() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/DirectTranslationView.swift")
+        let iconButton = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
+        )
 
         XCTAssertTrue(source.contains("pin"))
         XCTAssertTrue(source.contains("xmark"))
         XCTAssertTrue(source.contains("viewModel.cancelRequest()"))
         XCTAssertTrue(source.contains("lastResolvedTargetLanguage"))
-        XCTAssertTrue(source.contains(".help("))
+        XCTAssertTrue(source.contains("help:"))
+        XCTAssertTrue(iconButton.contains(".help(helpText)"))
     }
 
     func testGeneralSettingsExposeQuickAccessDisplayOptions() throws {

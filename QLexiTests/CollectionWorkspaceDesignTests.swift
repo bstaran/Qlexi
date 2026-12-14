@@ -3,13 +3,18 @@ import XCTest
 
 final class CollectionWorkspaceDesignTests: XCTestCase {
     func testCollectionPanelsUseStableInlineHeadersAndNativeLists() throws {
+        let emptyState = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/EmptyState.swift"
+        )
+        XCTAssertTrue(emptyState.contains("ContentUnavailableView"))
+
         for path in collectionPanelPaths {
             let source = try sourceContents(at: path)
 
             XCTAssertTrue(source.contains("WorkspaceHeader"), path)
             XCTAssertTrue(source.contains("TextField"), path)
             XCTAssertTrue(source.contains("List"), path)
-            XCTAssertTrue(source.contains("ContentUnavailableView"), path)
+            XCTAssertTrue(source.contains("EmptyState("), path)
             XCTAssertTrue(source.contains(".contextMenu"), path)
             XCTAssertFalse(source.contains(".toolbar {"), path)
             XCTAssertFalse(source.contains(".searchable("), path)
