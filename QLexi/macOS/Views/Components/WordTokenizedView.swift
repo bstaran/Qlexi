@@ -20,7 +20,7 @@ struct WordTokenizedView: View {
 
     @State private var hoveredWord: String?
 
-    internal static let tokenHorizontalPadding: CGFloat = 2
+    internal static let tokenHorizontalPadding: CGFloat = AppSpacing.xxSmall
 
     // MARK: - Body
 
@@ -70,10 +70,10 @@ struct WordTokenizedView: View {
                 .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .underline(isSaved, color: theme.primaryColor.opacity(0.6))
-                .padding(.vertical, 1)
+                .padding(.vertical, AppSpacing.xxSmall)
                 .padding(.horizontal, Self.tokenHorizontalPadding)
                 .background(
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    AppRadius.shape(AppRadius.xSmall)
                         .fill(
                             isSelected ? theme.brandPrimaryMuted :
                             isHovered ? theme.hoverOverlay :

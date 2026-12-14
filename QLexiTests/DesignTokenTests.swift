@@ -113,6 +113,58 @@ final class DesignTokenTests: XCTestCase {
         }
     }
 
+    func testViewsEnforcePhase1DesignTokenSourceGuards() throws {
+        let viewsDirectory = projectRootURL.appending(path: "QLexi/macOS/Views")
+        let enumerator = try XCTUnwrap(
+            FileManager.default.enumerator(at: viewsDirectory, includingPropertiesForKeys: nil)
+        )
+        let swiftFiles = enumerator.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        XCTAssertFalse(swiftFiles.isEmpty)
+
+        let cornerRadiusRegex = try NSRegularExpression(pattern: #"cornerRadius:\s*[0-9]"#)
+        let spacingOffsetRegex = try NSRegularExpression(pattern: #"AppSpacing\.[A-Za-z]+\s*[+-]\s*[0-9]"#)
+
+        for fileURL in swiftFiles {
+            let relativePath = fileURL.path.replacingOccurrences(of: projectRootURL.path + "/", with: "")
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            let range = NSRange(source.startIndex..<source.endIndex, in: source)
+
+            XCTAssertEqual(
+                cornerRadiusRegex.numberOfMatches(in: source, range: range),
+                0,
+                "Hardcoded cornerRadius found in \(relativePath)"
+            )
+            XCTAssertFalse(source.contains(".tracking("), "Unexpected .tracking( in \(relativePath)")
+            XCTAssertFalse(source.contains("lineWidth: 1.5"), "Unexpected lineWidth: 1.5 in \(relativePath)")
+            XCTAssertFalse(
+                source.contains("struct HUDIconButton"),
+                "HUDIconButton should be replaced by IconButton in \(relativePath)"
+            )
+
+            for line in source.components(separatedBy: .newlines) where !line.contains("compactMode ?") {
+                let lineRange = NSRange(line.startIndex..<line.endIndex, in: line)
+                XCTAssertEqual(
+                    spacingOffsetRegex.numberOfMatches(in: line, range: lineRange),
+                    0,
+                    "Unexpected AppSpacing offset in \(relativePath): \(line)"
+                )
+            }
+        }
+
+        let insights = try String(
+            contentsOf: projectRootURL.appending(path: "QLexi/macOS/Views/Components/InsightsPaneView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(insights.contains("statusInfo"))
+        XCTAssertFalse(insights.contains("statusWarning"))
+
+        let vocabulary = try String(
+            contentsOf: projectRootURL.appending(path: "QLexi/macOS/Views/VocabularyPanelView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(vocabulary.contains("statusColor("))
+    }
+
     private var projectRootURL: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

@@ -25,7 +25,7 @@ struct HotkeyRecorderView: View {
                 Text(displayText)
                     .frame(minWidth: 80)
                     .padding(.horizontal, AppSpacing.medium)
-                    .padding(.vertical, AppSpacing.xSmall + 2)
+                    .padding(.vertical, AppSpacing.small)
             }
             .buttonStyle(HotkeyButtonStyle(isRecording: isRecording, theme: theme))
             .focusable()
@@ -197,7 +197,7 @@ struct HotkeyButtonStyle: ButtonStyle {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                    .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: 2)
+                    .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: AppStroke.focus)
             )
             .foregroundStyle(isRecording ? theme.textPrimary : theme.textSecondary)
             .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isRecording)
@@ -205,7 +205,7 @@ struct HotkeyButtonStyle: ButtonStyle {
 }
 
 #Preview {
-    VStack(spacing: 16) {
+    VStack(spacing: AppSpacing.large) {
         HotkeyRecorderView(for: .activateApp)
         HotkeyRecorderView(for: .translateSelection)
         HotkeyRecorderView(for: .captureScreen)

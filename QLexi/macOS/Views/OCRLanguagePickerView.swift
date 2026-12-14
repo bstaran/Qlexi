@@ -91,7 +91,7 @@ struct OCRLanguagePickerView: View {
             }
         }
         .padding(AppSpacing.xLarge)
-        .frame(width: 320)
+        .frame(width: AppLayout.hudWidth)
         .liquidGlassSurface(in: panelSurfaceShape)
     }
 

@@ -23,7 +23,7 @@ struct InsightsPaneView: View {
 
             if viewModel.hasFollowUpResults {
                 ScrollView {
-                    VStack(spacing: AppSpacing.small + 2) {
+                    VStack(spacing: AppSpacing.medium) {
                         if let grammar = viewModel.lastGrammarExplanation {
                             InsightCard(
                                 icon: "lightbulb",
@@ -114,18 +114,18 @@ struct InsightActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: AppSpacing.small + 2) {
+            HStack(spacing: AppSpacing.small) {
                 Image(systemName: icon)
                     .font(typography.supporting)
                     .foregroundStyle(theme.textSecondary)
-                    .frame(width: 20)
+                    .frame(width: AppLayout.iconLarge)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                     Text(title)
                         .font(typography.control)
                         .foregroundStyle(theme.textPrimary)
                     Text(description)
-                        .font(typography.metadata)
+                        .font(typography.supporting)
                         .foregroundStyle(theme.textSecondary)
                 }
 
@@ -136,7 +136,7 @@ struct InsightActionButton: View {
                     .foregroundStyle(theme.textSecondary)
             }
             .padding(.horizontal, AppSpacing.xSmall)
-            .padding(.vertical, AppSpacing.xSmall + 2)
+            .padding(.vertical, AppSpacing.small)
             .contentShape(Rectangle())
         }
         .appButtonStyle(.lightweight)

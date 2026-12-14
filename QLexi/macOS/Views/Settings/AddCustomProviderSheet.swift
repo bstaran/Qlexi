@@ -133,7 +133,7 @@ internal struct AddCustomProviderSheet: View {
                     in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
                 )
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                 Text(language.text(ko: "커스텀 프로바이더 추가", en: "Add Custom Provider"))
                     .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)

@@ -127,8 +127,8 @@ struct SettingsWorkspace: View {
             }
         }
         .padding(.horizontal, AppSpacing.xLarge)
-        .padding(.top, AppSpacing.large + 4)
-        .padding(.bottom, AppSpacing.medium + 2)
+        .padding(.top, AppSpacing.xLarge)
+        .padding(.bottom, AppSpacing.medium)
         .background(theme.stageBackground)
     }
 

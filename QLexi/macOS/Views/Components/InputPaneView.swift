@@ -48,7 +48,7 @@ struct InputPaneView: View {
                     )
                         .font(typography.body)
                         .foregroundStyle(theme.textPlaceholder)
-                        .padding(.horizontal, 13)
+                        .padding(.horizontal, AppSpacing.medium)
                         .padding(.top, AppSpacing.small)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

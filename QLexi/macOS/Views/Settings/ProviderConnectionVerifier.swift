@@ -200,7 +200,7 @@ internal struct SettingsSaveVerifyRow: View {
                     en: "Saves credentials and verifies connection"
                 )
             )
-                .font(typography.metadata)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)

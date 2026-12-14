@@ -1,10 +1,10 @@
 import CoreGraphics
 
 internal enum DirectTranslationLayout {
-    internal static let width: CGFloat = 320
+    internal static let width: CGFloat = AppLayout.hudWidth
     internal static let minimumHeight: CGFloat = 96
     internal static let maximumHeight: CGFloat = 340
-    internal static let actionSize: CGFloat = 28
+    internal static let actionSize: CGFloat = AppLayout.controlMedium
     internal static let contentPadding: CGFloat = AppSpacing.medium
     internal static let contentSpacing: CGFloat = AppSpacing.small
 }

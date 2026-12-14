@@ -95,7 +95,7 @@ struct TranslationHeaderView: View {
 
     var body: some View {
         WorkspaceHeader(height: headerHeight) {
-            HStack(spacing: AppSpacing.small + 2) {
+            HStack(spacing: AppSpacing.small) {
                 LanguageMenuButton(
                     options: LanguageConstants.sourceOptions,
                     selection: $sourceLanguage,
@@ -176,7 +176,6 @@ struct LanguageMenuButton: View {
             HStack(spacing: AppSpacing.xSmall) {
                 Text(currentLabel)
                     .font(typography.control)
-                    .tracking(0.5)
                     .foregroundColor(theme.textPrimary)
                 Image(systemName: "chevron.down")
                     .font(typography.metadata)

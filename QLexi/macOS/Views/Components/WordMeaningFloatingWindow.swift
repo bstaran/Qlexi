@@ -16,7 +16,7 @@ final class WordMeaningPanelWindow: NSPanel {
 // MARK: - Layout
 
 enum WordMeaningWindowLayout {
-    static let width: CGFloat = 280
+    static let width: CGFloat = AppLayout.popoverWidth
     static let minimumHeight: CGFloat = 72
     static let maximumHeight: CGFloat = 320
     static let cursorOffset: CGFloat = 14

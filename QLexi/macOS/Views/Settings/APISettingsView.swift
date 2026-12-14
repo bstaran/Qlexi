@@ -333,13 +333,13 @@ internal struct APISettingsView: View {
                 Image(systemName: profile.template.systemImage)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(isSelectedForCurrentPurpose ? theme.brandPrimary : theme.textSecondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: AppLayout.controlMedium, height: AppLayout.controlMedium)
                     .background(
                         theme.hoverOverlay,
-                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        in: AppRadius.shape(AppRadius.small)
                     )
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                     Text(profile.name)
                         .font(
                             typography.font(

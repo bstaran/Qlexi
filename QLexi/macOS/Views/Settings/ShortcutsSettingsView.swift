@@ -70,7 +70,7 @@ internal struct ShortcutsSettingsView: View {
                     Image(systemName: "info.circle")
                 }
                 .labelStyle(.titleAndIcon)
-                .font(typography.metadata)
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
                 .padding(.top, AppSpacing.xSmall)
             }
