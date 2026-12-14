@@ -92,7 +92,7 @@ struct OCRLanguagePickerView: View {
         }
         .padding(AppSpacing.xLarge)
         .frame(width: AppLayout.hudWidth)
-        .liquidGlassSurface(in: panelSurfaceShape)
+        .floatingSurface()
     }
 
     // MARK: - Subviews
@@ -109,10 +109,6 @@ struct OCRLanguagePickerView: View {
 
             control()
         }
-    }
-
-    private var panelSurfaceShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 }
 

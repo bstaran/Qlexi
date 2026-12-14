@@ -64,7 +64,7 @@ struct DirectTranslationView: View {
             minHeight: DirectTranslationLayout.minimumHeight,
             maxHeight: DirectTranslationLayout.maximumHeight
         )
-        .liquidGlassSurface(in: hudSurfaceShape)
+        .floatingSurface()
     }
 
     // MARK: - Content Views
@@ -290,12 +290,6 @@ struct DirectTranslationView: View {
                 onDismiss()
             }
         }
-    }
-
-    // MARK: - Background
-
-    private var hudSurfaceShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 
     // MARK: - Actions

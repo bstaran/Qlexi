@@ -543,15 +543,18 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let layout = try sourceContents(
             at: "QLexi/macOS/Views/Components/DirectTranslationLayout.swift"
         )
+        let floatingSurface = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Theme/FloatingSurface.swift"
+        )
 
         XCTAssertTrue(view.contains("AppSpacing"))
-        XCTAssertTrue(view.contains("GlassRadius"))
+        XCTAssertTrue(view.contains(".floatingSurface()"))
         XCTAssertTrue(
             iconButton.contains("theme.primaryColor") || iconButton.contains("theme.brandPrimary"),
             "HUD chrome should accent with brand primary"
         )
-        XCTAssertTrue(view.contains("GlassRadius.medium"))
-        XCTAssertTrue(view.contains("GlassRadius.small") || view.contains("AppSpacing"))
+        XCTAssertTrue(floatingSurface.contains("AppRadius.medium"))
+        XCTAssertTrue(floatingSurface.contains("theme.hudBackground"))
         XCTAssertTrue(layout.contains("AppSpacing.medium") || layout.contains("AppSpacing.small"))
 
         XCTAssertTrue(view.contains("번역 취소"))
@@ -803,8 +806,8 @@ extension SettingsAndHUDDesignTests {
         let actions = String(try sourceSlice(
             source,
             from: "private var actionButtons: some View {",
-            to: "// MARK: - Background"
-        )) + "// MARK: - Background"
+            to: "// MARK: - Actions"
+        )) + "// MARK: - Actions"
         let contracts = [
             (icon: "xmark.circle", help: "번역 취소", action: "viewModel.cancelRequest()"),
             (icon: "speaker.wave.2", help: "번역 읽기", action: "speakTranslation()"),
@@ -818,7 +821,7 @@ extension SettingsAndHUDDesignTests {
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
                 ? "\"\(contracts[index + 1].icon)\""
-                : "// MARK: - Background"
+                : "// MARK: - Actions"
             let buttonCall = try sourceSlice(
                 actions,
                 from: "\"\(contract.icon)\"",

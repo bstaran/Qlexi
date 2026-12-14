@@ -189,12 +189,18 @@ final class DirectTranslationController {
     }
 
     private func makeBasePanel() -> DirectTranslationPanel {
+        let initialSize = FloatingSurfaceMetrics.panelSize(
+            forContentSize: CGSize(
+                width: DirectTranslationLayout.width,
+                height: DirectTranslationLayout.minimumHeight
+            )
+        )
         let panel = DirectTranslationPanel(
             contentRect: NSRect(
                 x: 0,
                 y: 0,
-                width: DirectTranslationLayout.width,
-                height: DirectTranslationLayout.minimumHeight
+                width: initialSize.width,
+                height: initialSize.height
             ),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -204,7 +210,7 @@ final class DirectTranslationController {
         panel.level = .screenSaver
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovable = true
@@ -276,9 +282,10 @@ final class DirectTranslationController {
         if panelAnchorLocation == nil {
             panelAnchorLocation = NSEvent.mouseLocation
         }
+        let contentHeight = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).height
         updatePanelFrame(
             panel,
-            measuredPanelHeight: panel.frame.height
+            measuredPanelHeight: contentHeight
         )
     }
 
@@ -301,14 +308,16 @@ final class DirectTranslationController {
                 for: measuredPanelHeight
             )
             panel.setContentSize(
-                CGSize(width: DirectTranslationLayout.width, height: height)
+                FloatingSurfaceMetrics.panelSize(
+                    forContentSize: CGSize(width: DirectTranslationLayout.width, height: height)
+                )
             )
             return
         }
 
-        let frame = if session.preservesPanelPosition {
+        let contentFrame = if session.preservesPanelPosition {
             DirectTranslationPanelLayout.pinnedFrame(
-                currentFrame: panel.frame,
+                currentFrame: FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame),
                 measuredPanelHeight: measuredPanelHeight,
                 visibleFrame: visibleFrame
             )
@@ -319,6 +328,7 @@ final class DirectTranslationController {
                 visibleFrame: visibleFrame
             )
         }
+        let frame = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentFrame)
         guard panel.frame != frame else { return }
         panel.setFrame(frame, display: true)
     }
