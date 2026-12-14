@@ -226,12 +226,10 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
             let source = try sourceContents(at: path)
 
             XCTAssertTrue(source.contains("AppSpacing"), path)
-            XCTAssertTrue(
-                normalized(source).contains(
-                    "EdgeInsets(top:AppSpacing.xxSmall,leading:AppSpacing.large,bottom:AppSpacing.xxSmall,trailing:AppSpacing.large)"
-                ),
-                path
-            )
+            let expectedInsets = "EdgeInsets(top:AppSpacing.xxSmall,"
+                + "leading:AppSpacing.large,bottom:AppSpacing.xxSmall,"
+                + "trailing:AppSpacing.large)"
+            XCTAssertTrue(normalized(source).contains(expectedInsets), path)
             XCTAssertTrue(source.contains(".listRowSeparator(.hidden)"), path)
             XCTAssertFalse(source.contains("GlassRadius"), path)
             XCTAssertTrue(source.contains("theme.brandPrimary") || source.contains(".tint(theme.brandPrimary)"), path)

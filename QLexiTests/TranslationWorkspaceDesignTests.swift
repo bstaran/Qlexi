@@ -452,7 +452,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             "AppButtonStyle should tint saveWord with theme.brandPrimary"
         )
         XCTAssertFalse(panel.contains("theme.brandTintSurface"))
-        XCTAssertTrue(panel.contains("theme.cardBackground"))
+        XCTAssertTrue(panel.contains("SurfaceCard(.card)"))
+        XCTAssertFalse(panel.contains("theme.cardBackground"))
         XCTAssertTrue(panel.contains("의미"))
         XCTAssertTrue(panel.contains("용법"))
     }
