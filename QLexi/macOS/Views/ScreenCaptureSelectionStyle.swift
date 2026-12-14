@@ -5,15 +5,13 @@ import SwiftUI
 // MARK: - Screen Capture Selection Style
 
 internal enum ScreenCaptureSelectionStyle {
-    /// Fixed Teal (#0D9488) matching `AppAccentColor.teal`, independent of user accent color.
-    internal static let strokeColor = NSColor(
-        srgbRed: 13.0 / 255.0,
-        green: 148.0 / 255.0,
-        blue: 136.0 / 255.0,
-        alpha: 1.0
-    )
-    internal static let fillAlpha: CGFloat = 0.12
-    internal static let fillColor: NSColor = strokeColor.withAlphaComponent(fillAlpha)
+    /// Fixed Teal derived from `AppAccentColor.teal`, independent of user accent color.
+    internal static let strokeColor: NSColor = NSColor(AppAccentColor.teal.color)
+    /// Derived from `SystemThemeColors().captureFill` (Teal 12%) as single source of truth.
+    internal static let fillColor: NSColor = NSColor(SystemThemeColors().captureFill)
+    internal static var fillAlpha: CGFloat {
+        fillColor.usingColorSpace(.sRGB)?.alphaComponent ?? 0.12
+    }
     internal static let lineWidth: CGFloat = AppStroke.hairline
     internal static let strokeInset: CGFloat = AppStroke.hairline / 2
 

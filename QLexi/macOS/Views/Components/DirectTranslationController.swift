@@ -183,25 +183,18 @@ final class DirectTranslationController {
             openVocabulary: openVocabulary,
             panel: panel
         )
-        panel.contentViewController = NSHostingController(rootView: contentView)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: contentView)
 
         return panel
     }
 
     private func makeBasePanel() -> DirectTranslationPanel {
         let initialSize = FloatingSurfaceMetrics.panelSize(
-            forContentSize: CGSize(
-                width: DirectTranslationLayout.width,
-                height: DirectTranslationLayout.minimumHeight
-            )
+            width: DirectTranslationLayout.width,
+            height: DirectTranslationLayout.minimumHeight
         )
         let panel = DirectTranslationPanel(
-            contentRect: NSRect(
-                x: 0,
-                y: 0,
-                width: initialSize.width,
-                height: initialSize.height
-            ),
+            contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -304,14 +297,8 @@ final class DirectTranslationController {
         }
 
         guard let visibleFrame = currentScreen?.visibleFrame else {
-            let height = DirectTranslationPanelLayout.resolvedPanelHeight(
-                for: measuredPanelHeight
-            )
-            panel.setContentSize(
-                FloatingSurfaceMetrics.panelSize(
-                    forContentSize: CGSize(width: DirectTranslationLayout.width, height: height)
-                )
-            )
+            let height = DirectTranslationPanelLayout.resolvedPanelHeight(for: measuredPanelHeight)
+            panel.setContentSize(FloatingSurfaceMetrics.panelSize(width: DirectTranslationLayout.width, height: height))
             return
         }
 
@@ -405,9 +392,10 @@ final class DirectTranslationController {
 
     private func isScreenPointOutsidePanel(_ screenPoint: NSPoint) -> Bool {
         guard let panel else { return false }
+        let insideHUD = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).contains(screenPoint)
         // 뜻 플로팅 창 위 클릭은 HUD 내부 취급으로, HUD가 닫히지 않게 한다.
         let insideMeaningWindow = meaningWindowController.contains(screenPoint: screenPoint)
-        return !panel.frame.contains(screenPoint) && !insideMeaningWindow
+        return !insideHUD && !insideMeaningWindow
     }
 
     private func handleOriginalTextVisibilityChange(_ isExpanded: Bool, presentationID: Int) {

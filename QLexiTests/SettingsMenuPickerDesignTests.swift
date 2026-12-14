@@ -31,13 +31,16 @@ final class SettingsMenuPickerDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Settings/AppearanceSettingsView.swift"
         )
+        let controlsSource = try sourceContents(
+            at: "QLexi/macOS/Views/Settings/AppearanceSettingsControls.swift"
+        )
 
         XCTAssertTrue(source.contains("maxWidth: AppLayout.searchFieldWidth"))
         XCTAssertFalse(source.contains("maxWidth: 220"))
-        XCTAssertTrue(source.contains("width: AppLayout.iconMedium, height: AppLayout.iconMedium"))
-        XCTAssertTrue(source.contains("width: AppLayout.controlSmall, height: AppLayout.controlSmall"))
-        XCTAssertFalse(source.contains("width: 24, height: 24"))
-        XCTAssertFalse(source.contains("width: 18, height: 18"))
+        XCTAssertTrue(controlsSource.contains("width: AppLayout.iconMedium, height: AppLayout.iconMedium"))
+        XCTAssertTrue(controlsSource.contains("width: AppLayout.controlSmall, height: AppLayout.controlSmall"))
+        XCTAssertFalse(controlsSource.contains("width: 24, height: 24"))
+        XCTAssertFalse(controlsSource.contains("width: 18, height: 18"))
     }
 
     func testSettingsCalloutBannerUsesStatusTintWithoutBorderOrLineSpacing() throws {

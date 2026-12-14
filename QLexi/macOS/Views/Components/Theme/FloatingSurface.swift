@@ -55,6 +55,39 @@ internal enum FloatingSurfaceMetrics {
             height: contentSize.height + verticalShadowInset
         )
     }
+
+    internal static func panelSize(width: CGFloat, height: CGFloat) -> CGSize {
+        panelSize(forContentSize: CGSize(width: width, height: height))
+    }
+
+    /// Returns the visible card bounds inside a view's coordinate space (`bounds`).
+    internal static func visibleBounds(in bounds: CGRect, isFlipped: Bool) -> CGRect {
+        let insets = shadowInsets
+        return CGRect(
+            x: bounds.minX + insets.leading,
+            y: bounds.minY + (isFlipped ? insets.top : insets.bottom),
+            width: max(0, bounds.width - horizontalShadowInset),
+            height: max(0, bounds.height - verticalShadowInset)
+        )
+    }
+}
+
+// MARK: - Floating Surface Hosting View & Controller
+
+/// Hosting view that lets clicks pass through the transparent shadow inset around floating panels.
+internal final class FloatingSurfaceHostingView<Content: View>: NSHostingView<Content> {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let localPoint = superview.map { convert(point, from: $0) } ?? point
+        let visibleRect = FloatingSurfaceMetrics.visibleBounds(in: bounds, isFlipped: isFlipped)
+        guard visibleRect.contains(localPoint) else { return nil }
+        return super.hitTest(point)
+    }
+}
+
+internal final class FloatingSurfaceHostingController<Content: View>: NSHostingController<Content> {
+    override func loadView() {
+        view = FloatingSurfaceHostingView(rootView: rootView)
+    }
 }
 
 // MARK: - Floating Surface Modifier

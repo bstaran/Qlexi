@@ -106,7 +106,7 @@ final class OCRLanguagePickerController {
         )
         .withTheme()
 
-        panel.contentViewController = NSHostingController(rootView: contentView)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: contentView)
         panel.setContentSize(
             panel.contentViewController?.view.fittingSize ?? fallbackSize
         )

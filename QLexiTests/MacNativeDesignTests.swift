@@ -1,4 +1,6 @@
+import AppKit
 @testable import QLexi
+import SwiftUI
 import XCTest
 
 final class MacNativeDesignTests: XCTestCase {
@@ -402,7 +404,9 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains("matching: [.leftMouseDown, .rightMouseDown, .keyDown]"))
         XCTAssertTrue(source.contains("isScreenPointOutsidePanel"))
-        XCTAssertTrue(source.contains("panel.frame.contains(screenPoint)"))
+        XCTAssertTrue(
+            source.contains("FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).contains(screenPoint)")
+        )
     }
 
     func testDirectTranslationPanelUsesTopmostWindowLevel() throws {
@@ -477,11 +481,15 @@ final class MacNativeDesignTests: XCTestCase {
         let styleSource = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureSelectionStyle.swift")
 
         XCTAssertTrue(viewSource.contains("ScreenCaptureSelectionStyle.drawSelection("))
-        // Selection stroke uses fixed teal #0D9488 (sRGB 13/148/136), not system white/accent.
-        XCTAssertTrue(
-            styleSource.contains("13") && styleSource.contains("148") && styleSource.contains("136"),
-            "OCR selection border should use fixed Teal NSColor components (#0D9488)"
-        )
+        XCTAssertTrue(styleSource.contains("AppAccentColor.teal.color"))
+        XCTAssertTrue(styleSource.contains("SystemThemeColors().captureFill"))
+
+        let stroke = try XCTUnwrap(ScreenCaptureSelectionStyle.strokeColor.usingColorSpace(.sRGB))
+        let teal = try XCTUnwrap(NSColor(AppAccentColor.teal.color).usingColorSpace(.sRGB))
+        XCTAssertEqual(stroke.redComponent, teal.redComponent, accuracy: 0.01)
+        XCTAssertEqual(stroke.greenComponent, teal.greenComponent, accuracy: 0.01)
+        XCTAssertEqual(stroke.blueComponent, teal.blueComponent, accuracy: 0.01)
+
         XCTAssertFalse(viewSource.contains("NSColor.white"))
         XCTAssertFalse(viewSource.contains("NSColor.controlAccentColor"))
         XCTAssertFalse(viewSource.contains("NSColor.systemBlue"))

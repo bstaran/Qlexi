@@ -25,75 +25,77 @@ internal struct VocabularyWordRow: View {
         let expandActionTitle = isExpanded
             ? language.text(ko: "상세 숨기기", en: "Hide details")
             : language.text(ko: "상세 보기", en: "Show details")
+        let rowAccessibilityLabel = meaning.isEmpty ? word.word : "\(word.word), \(meaning)"
         let showsNextStatusButton = isHovered || isRowFocused || isActionFocused || isExpanded
         let shape = AppRadius.shape(AppRadius.small)
 
-        ZStack(alignment: .topTrailing) {
-            Button(action: onToggleExpand) {
-                VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                    HStack(alignment: .center, spacing: AppSpacing.small) {
-                        Text(word.word)
-                            .font(typography.sectionTitle)
-                            .foregroundStyle(theme.textPrimary)
-                            .lineLimit(1)
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topTrailing) {
+                Button(action: onToggleExpand) {
+                    VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+                        HStack(alignment: .center, spacing: AppSpacing.small) {
+                            Text(word.word)
+                                .font(typography.sectionTitle)
+                                .foregroundStyle(theme.textPrimary)
+                                .lineLimit(1)
 
-                        Spacer(minLength: AppSpacing.small)
+                            Spacer(minLength: AppSpacing.small)
 
-                        Tag(word.sourceLanguage.uppercased())
-                            .padding(.trailing, AppLayout.controlSmall + AppSpacing.small)
+                            Tag(word.sourceLanguage.uppercased())
+                                .padding(.trailing, AppLayout.controlSmall + AppSpacing.small)
+                        }
+
+                        if !meaning.isEmpty {
+                            Text(meaning)
+                                .font(typography.body)
+                                .foregroundStyle(theme.textSecondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
-
-                    if !meaning.isEmpty {
-                        Text(meaning)
-                            .font(typography.body)
-                            .foregroundStyle(theme.textSecondary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                    }
-
-                    if isExpanded {
-                        expandedDetails
-                            .padding(.top, AppSpacing.small)
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .padding(AppSpacing.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(shape)
-            }
-            .buttonStyle(.plain)
-            .focused($isRowFocused)
-            .accessibilityLabel(word.word)
-            .accessibilityValue(
-                isExpanded
-                    ? language.text(ko: "펼침", en: "Expanded")
-                    : language.text(ko: "접힘", en: "Collapsed")
-            )
-            .accessibilityHint(
-                language.text(
-                    ko: "문장과 용법 보기/숨기기",
-                    en: "Show or hide example sentence and usage"
+                .buttonStyle(.plain)
+                .focused($isRowFocused)
+                .accessibilityLabel(rowAccessibilityLabel)
+                .accessibilityValue(
+                    isExpanded
+                        ? language.text(ko: "펼침", en: "Expanded")
+                        : language.text(ko: "접힘", en: "Collapsed")
                 )
-            )
-            .accessibilityAction(named: expandActionTitle) {
-                onToggleExpand()
-            }
-            .accessibilityAction(named: nextStatusTitle) {
-                onToggleStatus()
+                .accessibilityHint(
+                    language.text(
+                        ko: "문장과 용법 보기/숨기기",
+                        en: "Show or hide example sentence and usage"
+                    )
+                )
+                .accessibilityAction(named: expandActionTitle) {
+                    onToggleExpand()
+                }
+                .accessibilityAction(named: nextStatusTitle) {
+                    onToggleStatus()
+                }
+
+                IconButton(
+                    word.status.next.iconName,
+                    help: nextStatusTitle,
+                    size: .small,
+                    action: onToggleStatus
+                )
+                .focused($isActionFocused)
+                .opacity(showsNextStatusButton ? 1 : 0)
+                .allowsHitTesting(showsNextStatusButton)
+                .accessibilityHidden(!showsNextStatusButton)
             }
 
-            IconButton(
-                word.status.next.iconName,
-                help: nextStatusTitle,
-                size: .small,
-                action: onToggleStatus
-            )
-            .focused($isActionFocused)
-            .opacity(showsNextStatusButton ? 1 : 0)
-            .allowsHitTesting(showsNextStatusButton)
-            .accessibilityHidden(!showsNextStatusButton)
-            .padding(.top, AppSpacing.medium)
-            .padding(.trailing, AppSpacing.medium)
+            if isExpanded {
+                expandedDetails
+                    .padding(.top, AppSpacing.small)
+            }
         }
+        .padding(AppSpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(rowBackground, in: shape)
         .overlay {
             if isRowFocused {

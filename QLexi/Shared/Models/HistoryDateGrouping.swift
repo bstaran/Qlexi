@@ -23,13 +23,63 @@ internal struct HistoryDateGroup: Identifiable {
             return language.text(ko: "어제", en: "Yesterday")
         }
 
+        let sameYear = calendar.component(.year, from: dayStart) == calendar.component(.year, from: now)
+        let formatter = Self.dateFormatter(for: language, sameYear: sameYear, calendar: calendar)
+        return formatter.string(from: dayStart)
+    }
+
+    private static let koreanMonthDayFormatter = makeDateFormatter(
+        localeIdentifier: "ko_KR",
+        template: "MMMd",
+        calendar: .current
+    )
+    private static let koreanYearMonthDayFormatter = makeDateFormatter(
+        localeIdentifier: "ko_KR",
+        template: "yMMMd",
+        calendar: .current
+    )
+    private static let englishMonthDayFormatter = makeDateFormatter(
+        localeIdentifier: "en_US",
+        template: "MMMd",
+        calendar: .current
+    )
+    private static let englishYearMonthDayFormatter = makeDateFormatter(
+        localeIdentifier: "en_US",
+        template: "yMMMd",
+        calendar: .current
+    )
+
+    private static func dateFormatter(
+        for language: ResolvedAppLanguage,
+        sameYear: Bool,
+        calendar: Calendar
+    ) -> DateFormatter {
+        if calendar == .current {
+            switch (language, sameYear) {
+            case (.korean, true): return koreanMonthDayFormatter
+            case (.korean, false): return koreanYearMonthDayFormatter
+            case (.english, true): return englishMonthDayFormatter
+            case (.english, false): return englishYearMonthDayFormatter
+            }
+        }
+        return makeDateFormatter(
+            localeIdentifier: language == .korean ? "ko_KR" : "en_US",
+            template: sameYear ? "MMMd" : "yMMMd",
+            calendar: calendar
+        )
+    }
+
+    private static func makeDateFormatter(
+        localeIdentifier: String,
+        template: String,
+        calendar: Calendar
+    ) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: language == .korean ? "ko_KR" : "en_US")
-        let sameYear = calendar.component(.year, from: dayStart) == calendar.component(.year, from: now)
-        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "MMMd" : "yMMMd")
-        return formatter.string(from: dayStart)
+        formatter.locale = Locale(identifier: localeIdentifier)
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter
     }
 }
 

@@ -55,9 +55,19 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(vocabularyRow.contains("Button(action: onToggleExpand)"))
         XCTAssertFalse(vocabularyRow.contains(".onTapGesture"))
         XCTAssertTrue(vocabularyRow.contains(".accessibilityAction(named:"))
+        XCTAssertTrue(vocabularyRow.contains(".accessibilityLabel(rowAccessibilityLabel)"))
         XCTAssertTrue(vocabularyRow.contains(".focused($isRowFocused)"))
         XCTAssertTrue(vocabularyRow.contains(".focused($isActionFocused)"))
         XCTAssertTrue(vocabularyRow.contains("isExpanded"))
+
+        // Expanded details must remain a sibling outside the expand Button for VoiceOver access.
+        let buttonStart = try XCTUnwrap(vocabularyRow.range(of: "Button(action: onToggleExpand)")?.lowerBound)
+        let focusMarker = try XCTUnwrap(vocabularyRow.range(of: ".focused($isRowFocused)")?.lowerBound)
+        let expandedCall = try XCTUnwrap(
+            vocabularyRow.range(of: "if isExpanded {", range: buttonStart..<vocabularyRow.endIndex)?.lowerBound
+        )
+        XCTAssertLessThan(buttonStart, focusMarker)
+        XCTAssertLessThan(focusMarker, expandedCall)
     }
 
     func testCollectionStateMotionStaysOffNativeLists() throws {

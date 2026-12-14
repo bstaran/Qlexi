@@ -140,7 +140,7 @@ final class WordMeaningWindowController {
         .withTheme()
 
         if let panel {
-            panel.contentViewController = NSHostingController(rootView: content)
+            panel.contentViewController = FloatingSurfaceHostingController(rootView: content)
             position(panel)
             panel.orderFrontRegardless()
             return
@@ -181,7 +181,7 @@ final class WordMeaningWindowController {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovableByWindowBackground = false
-        panel.contentViewController = NSHostingController(rootView: content)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: content)
 
         return panel
     }
