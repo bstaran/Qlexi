@@ -76,7 +76,7 @@ struct OutputPaneView: View {
                 onSpeakTranslation: speakTranslation
             )
         }
-        .padding(compactMode ? AppSpacing.small + 2 : AppSpacing.large)
+        .padding(compactMode ? AppSpacing.medium : AppSpacing.large)
         .background(theme.outputBackground)
         .onDisappear(perform: cancelTransientWork)
     }

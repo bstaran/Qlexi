@@ -142,7 +142,7 @@ final class DesignTokenTests: XCTestCase {
                 "HUDIconButton should be replaced by IconButton in \(relativePath)"
             )
 
-            for line in source.components(separatedBy: .newlines) where !line.contains("compactMode ?") {
+            for line in source.components(separatedBy: .newlines) {
                 let lineRange = NSRange(line.startIndex..<line.endIndex, in: line)
                 XCTAssertEqual(
                     spacingOffsetRegex.numberOfMatches(in: line, range: lineRange),

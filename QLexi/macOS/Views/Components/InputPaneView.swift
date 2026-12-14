@@ -80,7 +80,7 @@ struct InputPaneView: View {
                 }
             }
         }
-        .padding(compactMode ? AppSpacing.small + 2 : AppSpacing.large)
+        .padding(compactMode ? AppSpacing.medium : AppSpacing.large)
         .background(theme.inputBackground)
     }
 }
