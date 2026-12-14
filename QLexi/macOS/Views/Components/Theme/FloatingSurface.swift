@@ -74,7 +74,7 @@ internal enum FloatingSurfaceMetrics {
 
 // MARK: - Floating Surface Hosting View & Controller
 
-/// Hosting view that lets clicks pass through the transparent shadow inset around floating panels.
+/// Hosting view that prevents SwiftUI content from handling pointer events outside the visible card inset.
 internal final class FloatingSurfaceHostingView<Content: View>: NSHostingView<Content> {
     override func hitTest(_ point: NSPoint) -> NSView? {
         let localPoint = superview.map { convert(point, from: $0) } ?? point
