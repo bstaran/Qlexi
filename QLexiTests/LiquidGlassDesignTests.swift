@@ -21,6 +21,33 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("Color.black.opacity("))
     }
 
+    func testFloatingSurfaceUsesPopoverMaterialHudBackgroundHairlineAndFloatingShadow() throws {
+        let source = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Theme/FloatingSurface.swift"
+        )
+
+        XCTAssertTrue(source.contains("VisualEffectView("))
+        XCTAssertTrue(source.contains("material: .popover"))
+        XCTAssertTrue(source.contains("theme.hudBackground"))
+        XCTAssertTrue(source.contains("AppRadius.medium"))
+        XCTAssertTrue(source.contains("AppStroke.hairline"))
+        XCTAssertTrue(source.contains("theme.borderColor"))
+        XCTAssertTrue(source.contains(".appShadow(.floating)"))
+        XCTAssertFalse(source.contains(".glassEffect("))
+
+        XCTAssertEqual(FloatingSurfaceMetrics.cornerRadius, AppRadius.medium)
+        XCTAssertEqual(FloatingSurfaceMetrics.borderWidth, AppStroke.hairline)
+
+        let contentRect = CGRect(x: 136, y: 464, width: 320, height: 160)
+        let panelRect = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentRect)
+        XCTAssertEqual(
+            FloatingSurfaceMetrics.contentFrame(forPanelFrame: panelRect),
+            contentRect
+        )
+        XCTAssertGreaterThan(panelRect.width, contentRect.width)
+        XCTAssertGreaterThan(panelRect.height, contentRect.height)
+    }
+
     // MARK: - Main Window Chrome & Insight Surface Discipline
 
     func testMainWindowChromeAndInsightViewsForbidLiquidGlass() throws {
