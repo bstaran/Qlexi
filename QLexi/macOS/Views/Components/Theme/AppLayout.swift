@@ -20,4 +20,5 @@ internal enum AppLayout {
     internal static let formFieldWidth: CGFloat = 260
     internal static let popoverWidth: CGFloat = 280
     internal static let hudWidth: CGFloat = 320
+    internal static let readingMaxWidth: CGFloat = 560
 }

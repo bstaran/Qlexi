@@ -62,6 +62,10 @@ internal struct ThemeTypography: Equatable, Sendable {
         fontChoice == .system && baseFontSize == ThemeSettings.defaultFontSize
     }
 
+    internal var bodyLineSpacing: CGFloat {
+        (pointSize(for: .body) * 0.3).rounded()
+    }
+
     internal func pointSize(for role: AppTypographyRole) -> CGFloat {
         let base: Double
         let minimum: Double

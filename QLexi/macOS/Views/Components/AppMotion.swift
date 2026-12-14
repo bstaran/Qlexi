@@ -12,6 +12,7 @@ internal enum AppMotion {
     internal static let stateChangeDuration: Double = 0.16
     internal static let sidebarDuration: Double = 0.18
     internal static let successFeedbackDuration: Double = AppFeedbackTiming.successDuration
+    internal static let subtleOffset: CGFloat = AppSpacing.xSmall
 
     internal static let feedbackAnimation = Animation.easeOut(duration: feedbackDuration)
     internal static let stateChangeAnimation = Animation.easeOut(duration: stateChangeDuration)
