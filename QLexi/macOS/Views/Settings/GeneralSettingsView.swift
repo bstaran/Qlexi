@@ -117,41 +117,15 @@ internal struct GeneralSettingsView: View {
                 }
 
                 if let launchAtLoginError {
-                    HStack(alignment: .top, spacing: AppSpacing.small) {
-                        Label {
-                            Text(SettingsTextWrapping.format(launchAtLoginError))
-                                .multilineTextAlignment(.leading)
-                                .lineSpacing(2)
-                                .lineLimit(nil)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                        }
-                        .labelStyle(.titleAndIcon)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Button {
-                            self.launchAtLoginError = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .appButtonStyle(.lightweight)
-                        .accessibilityLabel(
-                            language.text(ko: "로그인 시 실행 오류 닫기", en: "Dismiss launch at login error")
+                    SettingsCalloutBanner(
+                        message: launchAtLoginError,
+                        tone: .error,
+                        dismissAccessibilityLabel: language.text(
+                            ko: "로그인 시 실행 오류 닫기",
+                            en: "Dismiss launch at login error"
                         )
-                        .help(language.text(ko: "닫기", en: "Dismiss"))
-                    }
-                    .font(typography.supporting)
-                    .foregroundStyle(theme.statusError)
-                    .padding(.horizontal, AppSpacing.medium)
-                    .padding(.vertical, AppSpacing.small)
-                    .background(
-                        theme.statusError.opacity(0.10),
-                        in: AppRadius.shape(AppRadius.small)
-                    )
-                    .overlay {
-                        AppRadius.shape(AppRadius.small)
-                            .stroke(theme.statusError.opacity(0.24), lineWidth: AppStroke.hairline)
+                    ) {
+                        self.launchAtLoginError = nil
                     }
                     .qlexiSettingsRowSurface()
                 }

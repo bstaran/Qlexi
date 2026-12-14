@@ -351,7 +351,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(updateMethod.contains("launchAtLogin = previousValue"))
         XCTAssertTrue(updateMethod.contains("launchAtLoginError ="))
         XCTAssertTrue(source.contains("if let launchAtLoginError"))
-        XCTAssertTrue(source.contains("Label"))
+        XCTAssertTrue(source.contains("SettingsCalloutBanner("))
         XCTAssertTrue(source.contains("launchAtLoginError = nil"))
         XCTAssertTrue(source.contains("Dismiss launch at login error"))
     }

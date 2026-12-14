@@ -40,6 +40,27 @@ final class SettingsMenuPickerDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("width: 18, height: 18"))
     }
 
+    func testSettingsCalloutBannerUsesStatusTintWithoutBorderOrLineSpacing() throws {
+        let theme = AnyThemeColors(SystemThemeColors())
+        XCTAssertEqual(SettingsCalloutBanner.Tone.error.foregroundColor(in: theme), theme.statusError)
+        XCTAssertEqual(SettingsCalloutBanner.Tone.error.backgroundColor(in: theme), theme.errorTint)
+        XCTAssertEqual(SettingsCalloutBanner.Tone.warning.foregroundColor(in: theme), theme.statusWarning)
+        XCTAssertEqual(SettingsCalloutBanner.Tone.warning.backgroundColor(in: theme), theme.warningTint)
+
+        let source = try sourceContents(
+            at: "QLexi/macOS/Views/Settings/SettingsCalloutBanner.swift"
+        )
+        let bannerSection = try XCTUnwrap(source.components(separatedBy: "// MARK: - Key Tag").first)
+        XCTAssertTrue(bannerSection.contains("theme.errorTint"))
+        XCTAssertTrue(bannerSection.contains("theme.warningTint"))
+        XCTAssertTrue(bannerSection.contains("IconButton("))
+        XCTAssertTrue(bannerSection.contains("size: .small"))
+        XCTAssertTrue(bannerSection.contains("AppLayout.iconSmall"))
+        XCTAssertFalse(bannerSection.contains(".stroke("))
+        XCTAssertFalse(bannerSection.contains("lineSpacing(2)"))
+        XCTAssertFalse(bannerSection.contains("xmark.circle.fill"))
+    }
+
     // MARK: - Helpers
 
     private var projectRootURL: URL {

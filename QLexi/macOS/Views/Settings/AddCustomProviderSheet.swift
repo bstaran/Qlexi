@@ -84,7 +84,7 @@ internal struct AddCustomProviderSheet: View {
                     if let errorMessage {
                         SettingsCalloutBanner(
                             message: errorMessage,
-                            tint: theme.statusError
+                            tone: .error
                         )
                         .qlexiSettingsRowSurface()
                     }
