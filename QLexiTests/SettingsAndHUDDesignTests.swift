@@ -818,6 +818,14 @@ extension SettingsAndHUDDesignTests {
 
         XCTAssertEqual(actions.components(separatedBy: "IconButton(").count - 1, contracts.count + 2)
         XCTAssertFalse(source.contains("struct HUDIconButton"))
+        XCTAssertTrue(actions.contains("IconButtonGroup {"))
+        XCTAssertTrue(actions.contains(".padding(.horizontal, -AppSpacing.xSmall)"))
+
+        let expandIndex = try XCTUnwrap(actions.range(of: "onExpand()")?.lowerBound)
+        let spacerIndex = try XCTUnwrap(actions.range(of: "Spacer(")?.lowerBound)
+        let closeIndex = try XCTUnwrap(actions.range(of: "onDismiss()")?.lowerBound)
+        XCTAssertLessThan(expandIndex, spacerIndex)
+        XCTAssertLessThan(spacerIndex, closeIndex)
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
                 ? "\"\(contracts[index + 1].icon)\""
