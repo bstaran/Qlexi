@@ -181,4 +181,26 @@ final class VocabularyViewModelTests: XCTestCase {
 
         try? FileManager.default.removeItem(at: invalidDirectoryURL)
     }
+
+    func testGroupedWordsFollowStatusOrderFilterAndHideEmptyGroups() async throws {
+        await viewModel.addWord(makeWord(word: "gamma", meaning: "감마", status: .memorized))
+        await viewModel.addWord(makeWord(word: "alpha", meaning: "알파", status: .new))
+        await viewModel.addWord(makeWord(word: "beta", meaning: "베타", status: .learning))
+
+        let allGroups = viewModel.groupedWords
+        XCTAssertEqual(allGroups.map(\.status), [.new, .learning, .memorized])
+        XCTAssertEqual(allGroups[0].words.map(\.word), ["alpha"])
+        XCTAssertEqual(allGroups[1].words.map(\.word), ["beta"])
+        XCTAssertEqual(allGroups[2].words.map(\.word), ["gamma"])
+
+        viewModel.filterStatus = .learning
+        let filteredGroups = viewModel.groupedWords
+        XCTAssertEqual(filteredGroups.map(\.status), [.learning])
+        XCTAssertEqual(filteredGroups[0].words.map(\.word), ["beta"])
+
+        viewModel.filterStatus = nil
+        let beta = try XCTUnwrap(viewModel.words.first { $0.word == "beta" })
+        await viewModel.deleteWord(id: beta.id)
+        XCTAssertEqual(viewModel.groupedWords.map(\.status), [.new, .memorized])
+    }
 }

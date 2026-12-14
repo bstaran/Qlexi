@@ -11,6 +11,13 @@ enum VocabularySaveResult: Equatable {
     case failed(String)
 }
 
+internal struct VocabularyStatusGroup: Identifiable {
+    internal let status: MemorizationStatus
+    internal let words: [VocabularyWord]
+
+    internal var id: MemorizationStatus { status }
+}
+
 @MainActor
 @Observable
 final class VocabularyViewModel {
@@ -56,6 +63,15 @@ final class VocabularyViewModel {
         }
 
         return result
+    }
+
+    /// 학습 상태별 그룹 목록 (빈 그룹 제외, 새 단어 -> 학습 중 -> 암기 완료 순서)
+    var groupedWords: [VocabularyStatusGroup] {
+        let visible = filteredWords
+        return MemorizationStatus.allCases.compactMap { status in
+            let items = visible.filter { $0.status == status }
+            return items.isEmpty ? nil : VocabularyStatusGroup(status: status, words: items)
+        }
     }
 
     /// 저장된 단어의 텍스트 Set (중복 확인용)
