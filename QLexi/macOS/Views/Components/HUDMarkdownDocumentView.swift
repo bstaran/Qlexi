@@ -6,6 +6,8 @@ internal struct HUDMarkdownDocumentView: View {
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
 
+    internal static let listMarkerMinWidth: CGFloat = AppSpacing.medium
+
     private let document: HUDMarkdownDocument
     private let bodyRole: AppTypographyRole
 
@@ -44,19 +46,19 @@ private extension HUDMarkdownDocumentView {
         case let .orderedListItem(depth, ordinal):
             listItemView(marker: "\(ordinal).", depth: depth, text: block.text)
         case .blockquote:
-            HStack(alignment: .top, spacing: AppSpacing.small) {
-                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
-                    .fill(theme.borderColorHover)
-                    .frame(width: AppSpacing.xSmall)
-                textView(block.text, font: typography.supporting)
-            }
-            .padding(.leading, AppSpacing.xSmall)
+            textView(block.text, font: typography.supporting)
+                .padding(.leading, AppSpacing.xSmall + AppSpacing.small)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(theme.borderColorHover)
+                        .frame(width: AppSpacing.xSmall)
+                }
+                .padding(.leading, AppSpacing.xSmall)
         case let .codeBlock(language):
             codeBlockView(text: block.text, language: language)
         case .thematicBreak:
             Divider()
                 .overlay(theme.dividerColor)
-                .padding(.vertical, AppSpacing.xSmall)
         }
     }
 
@@ -70,9 +72,9 @@ private extension HUDMarkdownDocumentView {
     func listItemView(marker: String, depth: Int, text: AttributedString) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
             Text(marker)
-                .font(typography.font(for: .supporting, weight: .semibold))
+                .font(typography.supporting)
                 .foregroundStyle(theme.textSecondary)
-                .frame(minWidth: AppSpacing.medium, alignment: .trailing)
+                .frame(minWidth: Self.listMarkerMinWidth, alignment: .trailing)
             textView(text, font: typography.font(for: bodyRole))
         }
         .padding(.leading, CGFloat(depth) * AppSpacing.large)
@@ -82,7 +84,7 @@ private extension HUDMarkdownDocumentView {
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
             if let language, !language.isEmpty {
                 Text(language.uppercased())
-                    .font(typography.font(for: .metadata, weight: .medium))
+                    .font(typography.metadataStrong)
                     .foregroundStyle(theme.textSecondary)
             }
             Text(text)
@@ -93,7 +95,7 @@ private extension HUDMarkdownDocumentView {
         .padding(AppSpacing.small)
         .background(
             theme.hoverOverlay,
-            in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+            in: AppRadius.shape(AppRadius.small)
         )
     }
 
@@ -104,7 +106,7 @@ private extension HUDMarkdownDocumentView {
         case 2:
             return typography.sectionTitle
         default:
-            return typography.font(for: .supporting, weight: .semibold)
+            return typography.control
         }
     }
 }
