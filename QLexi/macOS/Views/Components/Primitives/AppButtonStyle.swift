@@ -5,13 +5,14 @@ import SwiftUI
 internal enum AppButtonRole: CaseIterable, Equatable, Sendable {
     case primary
     case secondary
+    case secondaryLarge
     case saveWord
     case lightweight
     case stop
 
     internal var controlSize: ControlSize? {
         switch self {
-        case .primary, .stop:
+        case .primary, .secondaryLarge, .stop:
             return .large
         case .secondary:
             return .regular
@@ -49,6 +50,10 @@ private struct AppButtonStyleModifier: ViewModifier {
             content
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
+        case .secondaryLarge:
+            content
+                .buttonStyle(.bordered)
+                .controlSize(.large)
         case .saveWord:
             content
                 .buttonStyle(.borderedProminent)

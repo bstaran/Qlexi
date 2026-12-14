@@ -169,6 +169,6 @@ struct SystemThemeColors: ThemeColors {
     )
 
     // Capture
-    var captureFill: Color { brandPrimary.opacity(0.12) }
+    let captureFill = AppAccentColor.teal.color.opacity(0.12)
     let captureLabelBackground = Color.black.opacity(0.75)
 }

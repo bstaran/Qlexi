@@ -87,12 +87,17 @@ final class ThemeColorResolutionTests: XCTestCase {
     }
 
     func testAccentDerivedTokensFollowAccentPreset() throws {
+        let teal = try resolveSRGB(AppAccentColor.teal.color, appearance: .aqua)
+
         for preset in AppAccentColor.allCases {
             let theme = AnyThemeColors(SystemThemeColors(accentColor: preset.color))
             let muted = try resolveSRGB(theme.brandPrimaryMuted, appearance: .aqua)
             let captureFill = try resolveSRGB(theme.captureFill, appearance: .aqua)
 
             XCTAssertEqual(muted.alpha, 0.16, accuracy: accuracy)
+            XCTAssertEqual(captureFill.red, teal.red, accuracy: accuracy)
+            XCTAssertEqual(captureFill.green, teal.green, accuracy: accuracy)
+            XCTAssertEqual(captureFill.blue, teal.blue, accuracy: accuracy)
             XCTAssertEqual(captureFill.alpha, 0.12, accuracy: accuracy)
         }
     }
