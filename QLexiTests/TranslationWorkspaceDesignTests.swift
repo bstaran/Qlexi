@@ -433,9 +433,16 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             from: "Button(action: onSave)",
             to: ".disabled(isAddingWord)"
         )
+        let buttonStyle = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/AppButtonStyle.swift"
+        )
         XCTAssertTrue(
-            saveButton.contains("theme.primaryColor") || saveButton.contains("theme.brandPrimary"),
-            "Save button should use theme.primaryColor or theme.brandPrimary"
+            saveButton.contains(".appButtonStyle(.saveWord)"),
+            "Save button should use .appButtonStyle(.saveWord)"
+        )
+        XCTAssertTrue(
+            buttonStyle.contains("theme.brandPrimary"),
+            "AppButtonStyle should tint saveWord with theme.brandPrimary"
         )
         XCTAssertFalse(panel.contains("theme.brandTintSurface"))
         XCTAssertTrue(panel.contains("theme.cardBackground"))

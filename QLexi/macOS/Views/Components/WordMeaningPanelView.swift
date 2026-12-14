@@ -28,14 +28,14 @@ struct WordMeaningPanelView: View {
         Group {
             if showsCardChrome {
                 panelBody
-                    .padding(AppSpacing.small + 2)
+                    .padding(AppSpacing.medium)
                     .background(
                         theme.cardBackground,
-                        in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                        in: AppRadius.shape(AppRadius.small)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
-                            .stroke(theme.borderColor, lineWidth: 1)
+                        AppRadius.shape(AppRadius.small)
+                            .stroke(theme.borderColor, lineWidth: AppStroke.hairline)
                     )
             } else {
                 panelBody
@@ -69,31 +69,24 @@ struct WordMeaningPanelView: View {
 
     private var headerRow: some View {
         HStack(alignment: .top) {
-            FlowLayout(spacing: AppSpacing.xSmall + 2) {
+            FlowLayout(spacing: AppSpacing.small) {
                 Text(word)
                     .font(typography.sectionTitle)
                     .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
                 let isPlayingWord = ttsService.isSpeaking && ttsService.currentText == word
-                Button(
-                    action: {
-                        if isPlayingWord {
-                            ttsService.stop()
-                        } else {
-                            ttsService.speakWord(word: word, languageCode: sourceLanguage)
-                        }
-                    },
-                    label: {
-                        Image(systemName: isPlayingWord ? "stop.fill" : "speaker.wave.2")
-                            .font(typography.control)
-                            .frame(width: 28, height: 28)
+                IconButton(
+                    isPlayingWord ? "stop.fill" : "speaker.wave.2",
+                    help: language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"),
+                    isOn: isPlayingWord
+                ) {
+                    if isPlayingWord {
+                        ttsService.stop()
+                    } else {
+                        ttsService.speakWord(word: word, languageCode: sourceLanguage)
                     }
-                )
-                .buttonStyle(.borderless)
-                .foregroundStyle(isPlayingWord ? theme.brandPrimary : theme.textSecondary)
-                .help(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
-                .accessibilityLabel(language.text(ko: "\(word) 발음 듣기", en: "Pronounce \(word)"))
+                }
 
                 if let info = selectedWordMeaning,
                    let base = info.baseForm, !base.isEmpty {
@@ -129,7 +122,7 @@ struct WordMeaningPanelView: View {
                     .font(typography.control)
                     .lineLimit(1)
             }
-            .buttonStyle(.borderless)
+            .appButtonStyle(.lightweight)
             .help(language.text(ko: "단어장에서 보기", en: "View in Vocabulary"))
             .accessibilityLabel(language.text(ko: "\(word) 단어장에서 보기", en: "View \(word) in Vocabulary"))
         } else {
@@ -138,9 +131,7 @@ struct WordMeaningPanelView: View {
                     .font(typography.control)
                     .lineLimit(1)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .tint(theme.brandPrimary)
+            .appButtonStyle(.saveWord)
             .disabled(isAddingWord)
             .help(language.text(ko: "단어장에 저장", en: "Save to Vocabulary"))
             .accessibilityLabel(language.text(ko: "\(word) 단어장에 저장", en: "Save \(word) to Vocabulary"))
@@ -150,61 +141,25 @@ struct WordMeaningPanelView: View {
     // MARK: - Loading Indicator
 
     private var loadingIndicator: some View {
-        ProgressView(language.text(ko: "조회 중…", en: "Looking up…"))
-            .font(typography.supporting)
-            .controlSize(.small)
-            .foregroundStyle(theme.textSecondary)
+        InlineStatus.progress(language.text(ko: "조회 중…", en: "Looking up…"))
     }
 
     // MARK: - Meaning Content
 
     private func meaningContent(_ info: WordMeaningInfo) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small + 2) {
-            meaningSection(label: language.text(ko: "의미", en: "Meaning"), content: info.meaning)
+        LabeledTextStack {
+            LabeledText(language.text(ko: "의미", en: "Meaning"), info.meaning)
 
             if !info.usage.isEmpty {
-                meaningSection(label: language.text(ko: "용법", en: "Usage"), content: info.usage)
+                LabeledText(language.text(ko: "용법", en: "Usage"), info.usage)
             }
-        }
-    }
-
-    // MARK: - Meaning Section
-
-    private func meaningSection(label: String, content: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .lineLimit(1)
-
-            Text(content)
-                .font(typography.supporting)
-                .foregroundStyle(theme.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     // MARK: - Forms Labels
 
     private func formEntryView(_ entry: FormEntry) -> some View {
-        HStack(spacing: 3) {
-            Text(entry.label)
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, AppSpacing.xSmall)
-                .padding(.vertical, 1)
-                .background(
-                    theme.hoverOverlay,
-                    in: RoundedRectangle(cornerRadius: 3, style: .continuous)
-                )
-                .lineLimit(1)
-
-            Text(entry.value)
-                .font(typography.metadata)
-                .foregroundStyle(theme.textSecondary)
-                .lineLimit(1)
-        }
-        .fixedSize()
+        Tag(entry.label, value: entry.value.isEmpty ? nil : entry.value)
     }
 
     // MARK: - Parse Form Entries
