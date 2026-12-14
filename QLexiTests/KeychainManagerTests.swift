@@ -135,6 +135,114 @@ final class KeychainManagerTests: XCTestCase {
         XCTAssertEqual(try keychain.load(for: key2), "value2")
     }
 
+    // MARK: - Data Protection Keychain & Test Isolation Tests
+
+    func testSharedManagerUsesInMemoryStoreUnderTests() {
+        XCTAssertTrue(KeychainManager.isRunningUnderTests)
+    }
+
+    func testBaseQueryIncludesDataProtectionFlagWhenEnabled() {
+        let dpQuery = keychain.baseQuery(for: "sample_key", useDataProtection: true)
+        XCTAssertEqual(dpQuery[kSecUseDataProtectionKeychain as String] as? Bool, true)
+
+        let legacyQuery = keychain.baseQuery(for: "sample_key", useDataProtection: false)
+        XCTAssertNil(legacyQuery[kSecUseDataProtectionKeychain as String])
+    }
+
+    func testSaveUsesDataProtectionFirstAndFallsBackOnMissingEntitlement() throws {
+        var addQueries: [[String: Any]] = []
+        let manager = KeychainManager(
+            systemOperations: KeychainSystemOperations(
+                update: { query, _ in
+                    let dict = query as? [String: Any] ?? [:]
+                    let isDP = dict[kSecUseDataProtectionKeychain as String] as? Bool == true
+                    return isDP ? errSecMissingEntitlement : errSecItemNotFound
+                },
+                add: { query in
+                    let dict = query as? [String: Any] ?? [:]
+                    addQueries.append(dict)
+                    return errSecSuccess
+                },
+                copyMatching: { _ in (errSecItemNotFound, nil) },
+                delete: { _ in errSecSuccess }
+            )
+        )
+
+        try manager.save("secret_value", for: "apiKey.claude")
+
+        XCTAssertEqual(addQueries.count, 1)
+        XCTAssertNil(addQueries[0][kSecUseDataProtectionKeychain as String])
+    }
+
+    func testLoadMigratesLegacyItemToDataProtectionKeychain() throws {
+        var savedDPQueries: [[String: Any]] = []
+        var deletedQueries: [[String: Any]] = []
+        let legacyData = Data("legacy_secret".utf8)
+
+        let manager = KeychainManager(
+            systemOperations: KeychainSystemOperations(
+                update: { _, _ in errSecItemNotFound },
+                add: { query in
+                    let dict = query as? [String: Any] ?? [:]
+                    savedDPQueries.append(dict)
+                    return errSecSuccess
+                },
+                copyMatching: { query in
+                    let dict = query as? [String: Any] ?? [:]
+                    let isDP = dict[kSecUseDataProtectionKeychain as String] as? Bool == true
+                    if isDP {
+                        return (errSecItemNotFound, nil)
+                    }
+                    return (errSecSuccess, legacyData as CFData)
+                },
+                delete: { query in
+                    let dict = query as? [String: Any] ?? [:]
+                    deletedQueries.append(dict)
+                    return errSecSuccess
+                }
+            )
+        )
+
+        let loaded = try manager.load(for: "apiKey.openai")
+
+        XCTAssertEqual(loaded, "legacy_secret")
+        XCTAssertEqual(savedDPQueries.count, 1)
+        XCTAssertEqual(savedDPQueries[0][kSecUseDataProtectionKeychain as String] as? Bool, true)
+        XCTAssertEqual(deletedQueries.count, 1)
+        XCTAssertNil(deletedQueries[0][kSecUseDataProtectionKeychain as String])
+    }
+
+    func testDeleteCleansBothStoresAndIgnoresMissingEntitlement() throws {
+        var deletedFlags: [Bool] = []
+        let manager = KeychainManager(
+            systemOperations: KeychainSystemOperations(
+                update: { _, _ in errSecItemNotFound },
+                add: { _ in errSecSuccess },
+                copyMatching: { _ in (errSecItemNotFound, nil) },
+                delete: { query in
+                    let dict = query as? [String: Any] ?? [:]
+                    let isDP = dict[kSecUseDataProtectionKeychain as String] as? Bool == true
+                    deletedFlags.append(isDP)
+                    return isDP ? errSecMissingEntitlement : errSecSuccess
+                }
+            )
+        )
+
+        try manager.delete(for: "apiKey.gemini")
+
+        XCTAssertEqual(deletedFlags, [true, false])
+    }
+
+    func testEntitlementsDeclareKeychainAccessGroup() throws {
+        let entitlementsURL = projectRootURL.appending(path: "QLexi/QLexi.entitlements")
+        let data = try Data(contentsOf: entitlementsURL)
+        let plist = try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        )
+        let groups = try XCTUnwrap(plist["keychain-access-groups"] as? [String])
+        XCTAssertTrue(groups.contains("$(AppIdentifierPrefix)com.AB.QLexi"))
+    }
+
     // MARK: - Source Helpers
 
     private var projectRootURL: URL {
