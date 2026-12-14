@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Translation Session content for the main window content slot.
 struct TranslationWorkspaceView: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.compactMode) private var compactMode
     @Bindable var workspace: TranslationSessionWorkspace
     var vocabularyViewModel: VocabularyViewModel
     var onOpenVocabulary: (String) -> Void
@@ -55,9 +55,8 @@ struct TranslationWorkspaceView: View {
             if let feedback = workspace.sessionRestoreFeedback {
                 InlineStatus.success(feedback)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, AppSpacing.large)
-                    .padding(.vertical, AppSpacing.xSmall)
-                    .background(theme.hoverOverlay)
+                    .padding(.horizontal, compactMode ? AppSpacing.large : AppSpacing.xLarge)
+                    .padding(.vertical, compactMode ? AppSpacing.xxSmall : AppSpacing.xSmall)
                     .accessibilityLabel(feedback)
             }
 

@@ -39,7 +39,7 @@ struct WordMeaningPanelView: View {
         .transition(
             AppMotion.subtleTransition(
                 reduceMotion: accessibilityReduceMotion,
-                offset: 6
+                offset: AppMotion.subtleOffset
             )
         )
     }

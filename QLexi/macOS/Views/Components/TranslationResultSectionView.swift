@@ -57,6 +57,7 @@ struct TranslationResultSectionView: View {
                 Text(lastTranslationText)
                     .font(typography.body)
                     .foregroundStyle(theme.textPrimary)
+                    .lineSpacing(typography.bodyLineSpacing)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .transition(AppMotion.opacityTransition)
@@ -68,13 +69,19 @@ struct TranslationResultSectionView: View {
             if let errorMessage {
                 InlineStatus.error(errorMessage)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(AppMotion.opacityTransition)
             }
         case .ready:
-            EmptyState(
-                language.text(ko: "번역 준비 완료", en: "Ready to Translate"),
-                systemImage: "text.bubble"
+            Text(
+                language.text(
+                    ko: "번역 결과가 여기에 표시됩니다",
+                    en: "Translation appears here"
+                )
             )
-            .frame(maxWidth: .infinity, minHeight: 160)
+            .font(typography.body)
+            .foregroundStyle(theme.textPlaceholder)
+            .lineSpacing(typography.bodyLineSpacing)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .transition(AppMotion.opacityTransition)
         }
     }
@@ -86,6 +93,7 @@ struct TranslationResultSectionView: View {
             Text(streamingText)
                 .font(typography.body)
                 .foregroundStyle(theme.textPrimary)
+                .lineSpacing(typography.bodyLineSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
 
