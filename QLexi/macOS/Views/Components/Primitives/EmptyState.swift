@@ -26,7 +26,7 @@ internal struct EmptyState<Actions: View>: View {
     internal var body: some View {
         ContentUnavailableView {
             VStack(spacing: AppSpacing.small) {
-                Image(systemName: systemImage)
+                Text(Image(systemName: systemImage))
                     .font(.system(size: AppLayout.iconXLarge, weight: .regular))
                     .foregroundStyle(theme.textSecondary)
 

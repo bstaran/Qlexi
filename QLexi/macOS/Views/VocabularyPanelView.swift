@@ -355,6 +355,7 @@ struct VocabularyPanelView: View {
                 .foregroundStyle(theme.textSecondary)
         }
         .menuStyle(.borderlessButton)
+        .tint(theme.textSecondary)
         .fixedSize()
         .help(language.text(ko: "암기 상태 변경", en: "Change memorization status"))
     }

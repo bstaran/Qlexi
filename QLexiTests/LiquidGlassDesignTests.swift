@@ -107,6 +107,7 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(vocabulary.contains(".textFieldStyle(.roundedBorder)"))
         XCTAssertTrue(vocabulary.contains(".pickerStyle(.menu)"))
         XCTAssertTrue(vocabulary.contains(".tint(theme.brandPrimary)"))
+        XCTAssertTrue(vocabulary.contains(".tint(theme.textSecondary)"))
         XCTAssertFalse(vocabulary.contains("theme.statusInfo"))
         XCTAssertFalse(vocabulary.contains("theme.statusWarning"))
         XCTAssertFalse(vocabulary.contains("theme.statusSuccess"))
