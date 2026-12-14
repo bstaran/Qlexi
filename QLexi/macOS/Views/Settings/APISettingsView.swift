@@ -326,6 +326,12 @@ internal struct APISettingsView: View {
         let profileRaw = AIProviderSelection.profile(profile.id).rawValue
         let isSelectedForCurrentPurpose = selectedProviderRaw.wrappedValue == profileRaw
         let profileConnected = AIProviderProfileStore.isConnected(id: profile.id)
+        let connectionValue = profileConnected
+            ? language.text(ko: "연결됨", en: "Connected")
+            : language.text(ko: "연결 안 됨", en: "Not connected")
+        let rowAccessibilityValue = isSelectedForCurrentPurpose
+            ? "\(language.text(ko: "선택됨", en: "Active")), \(connectionValue)"
+            : connectionValue
         _ = settingsRefreshToken
 
         return Button {
@@ -333,7 +339,7 @@ internal struct APISettingsView: View {
         } label: {
             HStack(alignment: .center, spacing: AppSpacing.medium) {
                 Image(systemName: profile.template.systemImage)
-                    .font(.body.weight(.semibold))
+                    .font(.system(size: AppLayout.iconMedium, weight: .medium))
                     .foregroundStyle(isSelectedForCurrentPurpose ? theme.brandPrimary : theme.textSecondary)
                     .frame(width: AppLayout.controlMedium, height: AppLayout.controlMedium)
                     .background(
@@ -343,12 +349,7 @@ internal struct APISettingsView: View {
 
                 VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
                     Text(profile.name)
-                        .font(
-                            typography.font(
-                                for: .control,
-                                weight: isSelectedForCurrentPurpose ? .semibold : .medium
-                            )
-                        )
+                        .font(typography.control)
                         .foregroundStyle(theme.textPrimary)
                         .lineLimit(1)
 
@@ -361,12 +362,6 @@ internal struct APISettingsView: View {
 
                 Spacer(minLength: AppSpacing.small)
 
-                if profileConnected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(theme.statusSuccess)
-                }
-
                 if isSelectedForCurrentPurpose {
                     Badge(language.text(ko: "선택됨", en: "Active"), tone: .brand)
                 }
@@ -375,6 +370,8 @@ internal struct APISettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(profile.name)
+        .accessibilityValue(rowAccessibilityValue)
         .qlexiSettingsRowSurface()
     }
 

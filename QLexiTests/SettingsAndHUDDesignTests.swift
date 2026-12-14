@@ -440,6 +440,16 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(apiSource.contains("Section"))
         XCTAssertFalse(apiSource.contains("SettingsCard"))
         XCTAssertFalse(fieldsSource.contains("SettingsCard"))
+
+        // ProviderProfileRow drops per-row connection check icon and keeps status in accessibilityValue
+        let profileRow = try sourceSlice(
+            apiSource,
+            from: "private func profileListRow(",
+            to: "private var syncSection"
+        )
+        XCTAssertFalse(profileRow.contains("checkmark.circle.fill"))
+        XCTAssertTrue(profileRow.contains("typography.control"))
+        XCTAssertTrue(profileRow.contains(".accessibilityValue("))
     }
 
     func testAPISettingsPreserveProviderSelectionAndStorageContracts() throws {
