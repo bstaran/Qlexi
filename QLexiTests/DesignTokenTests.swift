@@ -1,8 +1,10 @@
 @testable import QLexi
+import SwiftUI
 import XCTest
 
 final class DesignTokenTests: XCTestCase {
     func testAppSpacingScaleMatchesDesignSpec() {
+        XCTAssertEqual(AppSpacing.xxSmall, 2)
         XCTAssertEqual(AppSpacing.xSmall, 4)
         XCTAssertEqual(AppSpacing.small, 8)
         XCTAssertEqual(AppSpacing.medium, 12)
@@ -58,9 +60,46 @@ final class DesignTokenTests: XCTestCase {
     }
 
     func testGlassRadiusScaleMatchesDesignSpec() {
-        XCTAssertEqual(GlassRadius.small, 8)
-        XCTAssertEqual(GlassRadius.medium, 12)
-        XCTAssertEqual(GlassRadius.large, 16)
+        XCTAssertEqual(AppRadius.xSmall, 4)
+        XCTAssertEqual(AppRadius.small, 8)
+        XCTAssertEqual(AppRadius.medium, 12)
+        XCTAssertEqual(AppRadius.large, 16)
+        XCTAssertEqual(GlassRadius.xSmall, AppRadius.xSmall)
+        XCTAssertEqual(GlassRadius.small, AppRadius.small)
+        XCTAssertEqual(GlassRadius.medium, AppRadius.medium)
+        XCTAssertEqual(GlassRadius.large, AppRadius.large)
+    }
+
+    func testAppLayoutConstantsMatchDesignSpec() {
+        XCTAssertEqual(AppLayout.controlSmall, 22)
+        XCTAssertEqual(AppLayout.controlMedium, 28)
+        XCTAssertEqual(AppLayout.controlLarge, 32)
+        XCTAssertEqual(AppLayout.iconSmall, 12)
+        XCTAssertEqual(AppLayout.iconMedium, 16)
+        XCTAssertEqual(AppLayout.iconLarge, 20)
+        XCTAssertEqual(AppLayout.iconXLarge, 32)
+        XCTAssertEqual(AppLayout.sidebarExpanded, 200)
+        XCTAssertEqual(AppLayout.sidebarIconOnly, 64)
+        XCTAssertEqual(AppLayout.workspaceHeaderHeight, 44)
+        XCTAssertEqual(AppLayout.navButtonSize, 48)
+        XCTAssertEqual(AppLayout.searchFieldWidth, 220)
+        XCTAssertEqual(AppLayout.formFieldWidth, 260)
+        XCTAssertEqual(AppLayout.popoverWidth, 280)
+        XCTAssertEqual(AppLayout.hudWidth, 320)
+    }
+
+    func testStrokeOpacityShadowAndSuccessFeedbackTokensMatchDesignSpec() {
+        XCTAssertEqual(AppStroke.hairline, 1)
+        XCTAssertEqual(AppStroke.focus, 2)
+        XCTAssertEqual(AppOpacity.disabled, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(AppMotion.successFeedbackDuration, 2.0, accuracy: 0.0001)
+
+        XCTAssertEqual(AppShadowToken.control.spec(for: .light), AppShadowSpec(opacity: 0.12, radius: 1, y: 1))
+        XCTAssertEqual(AppShadowToken.control.spec(for: .dark), AppShadowSpec(opacity: 0.30, radius: 1, y: 1))
+        XCTAssertEqual(AppShadowToken.floating.spec(for: .light), AppShadowSpec(opacity: 0.18, radius: 15, y: 10))
+        XCTAssertEqual(AppShadowToken.floating.spec(for: .dark), AppShadowSpec(opacity: 0.40, radius: 15, y: 10))
+        XCTAssertEqual(AppShadowToken.modal.spec(for: .light), AppShadowSpec(opacity: 0.22, radius: 28, y: 14))
+        XCTAssertEqual(AppShadowToken.modal.spec(for: .dark), AppShadowSpec(opacity: 0.48, radius: 28, y: 14))
     }
 
     func testCollectionPanelsStillForbidGlassRadiusReference() throws {

@@ -1,14 +1,6 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Glass Radius Constants
-
-struct GlassRadius {
-    static let small: CGFloat = 8
-    static let medium: CGFloat = 12
-    static let large: CGFloat = 16
-}
-
 // MARK: - Theme Colors Protocol
 
 protocol ThemeColors {
