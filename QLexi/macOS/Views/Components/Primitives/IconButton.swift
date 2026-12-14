@@ -60,8 +60,9 @@ internal struct IconButton: View {
 
     internal var body: some View {
         let colors = Self.resolveColors(
-            isHovered: isHovered && isEnabled,
+            isHovered: isHovered,
             isOn: isOn,
+            isEnabled: isEnabled,
             emphasis: emphasis,
             theme: theme
         )
@@ -87,9 +88,13 @@ internal struct IconButton: View {
     internal static func resolveColors(
         isHovered: Bool,
         isOn: Bool,
+        isEnabled: Bool = true,
         emphasis: Emphasis,
         theme: AnyThemeColors
     ) -> Colors {
+        guard isEnabled else {
+            return Colors(background: .clear, foreground: theme.textSecondary)
+        }
         if isOn {
             switch emphasis {
             case .standard:

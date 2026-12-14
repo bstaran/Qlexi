@@ -159,7 +159,7 @@ struct WordMeaningPanelView: View {
     // MARK: - Forms Labels
 
     private func formEntryView(_ entry: FormEntry) -> some View {
-        Tag(entry.label, value: entry.value.isEmpty ? nil : entry.value)
+        Tag(entry.label, value: entry.value)
     }
 
     // MARK: - Parse Form Entries

@@ -10,7 +10,7 @@ internal struct LabeledText: View {
     }
 
     private enum BodyContent {
-        case text(String, Emphasis)
+        case text(String, Emphasis, Int?)
         case custom(AnyView)
     }
 
@@ -23,10 +23,11 @@ internal struct LabeledText: View {
     internal init(
         _ label: String,
         _ text: String,
-        emphasis: Emphasis = .standard
+        emphasis: Emphasis = .standard,
+        lineLimit: Int? = nil
     ) {
         self.label = label
-        self.content = .text(text, emphasis)
+        self.content = .text(text, emphasis, lineLimit)
     }
 
     internal init<Content: View>(
@@ -45,11 +46,12 @@ internal struct LabeledText: View {
                 .lineLimit(1)
 
             switch content {
-            case let .text(text, emphasis):
+            case let .text(text, emphasis, lineLimit):
                 Text(text)
                     .font(typography.font(for: Self.typographyRole(for: emphasis)))
                     .foregroundStyle(Self.foregroundColor(for: emphasis, theme: theme))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(lineLimit)
+                    .fixedSize(horizontal: false, vertical: lineLimit == nil)
             case let .custom(view):
                 view
             }

@@ -45,6 +45,16 @@ final class PrimitivesDesignTests: XCTestCase {
         )
         XCTAssertEqual(try resolveAlpha(favorite.background), 0, accuracy: 0.01)
         XCTAssertEqual(favorite.foreground, theme.statusWarning)
+
+        let disabledActive = IconButton.resolveColors(
+            isHovered: true,
+            isOn: true,
+            isEnabled: false,
+            emphasis: .standard,
+            theme: theme
+        )
+        XCTAssertEqual(try resolveAlpha(disabledActive.background), 0, accuracy: 0.01)
+        XCTAssertEqual(disabledActive.foreground, theme.textSecondary)
     }
 
     func testBadgeToneColorResolution() {

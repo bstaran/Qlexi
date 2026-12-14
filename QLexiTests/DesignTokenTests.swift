@@ -92,7 +92,8 @@ final class DesignTokenTests: XCTestCase {
         XCTAssertEqual(AppStroke.hairline, 1)
         XCTAssertEqual(AppStroke.focus, 2)
         XCTAssertEqual(AppOpacity.disabled, 0.4, accuracy: 0.0001)
-        XCTAssertEqual(AppMotion.successFeedbackDuration, 2.0, accuracy: 0.0001)
+        XCTAssertEqual(AppFeedbackTiming.successDuration, 2.0, accuracy: 0.0001)
+        XCTAssertEqual(AppMotion.successFeedbackDuration, AppFeedbackTiming.successDuration, accuracy: 0.0001)
 
         XCTAssertEqual(AppShadowToken.control.spec(for: .light), AppShadowSpec(opacity: 0.12, radius: 1, y: 1))
         XCTAssertEqual(AppShadowToken.control.spec(for: .dark), AppShadowSpec(opacity: 0.30, radius: 1, y: 1))

@@ -41,11 +41,13 @@ struct VocabularyPanelView: View {
     internal init(
         vocabularyViewModel: VocabularyViewModel,
         onGoToTranslate: (() -> Void)? = nil,
-        onRetranslate: ((String) -> Void)? = nil
+        onRetranslate: ((String) -> Void)? = nil,
+        initialExpandedWordIDs: Set<UUID> = []
     ) {
         self.vocabularyViewModel = vocabularyViewModel
         self.onGoToTranslate = onGoToTranslate
         self.onRetranslate = onRetranslate
+        _expandedWordIDs = State(initialValue: initialExpandedWordIDs)
     }
 
     // MARK: - State
@@ -256,11 +258,16 @@ struct VocabularyPanelView: View {
                     LabeledText(
                         language.text(ko: "원문", en: "Original"),
                         word.originalSentence,
-                        emphasis: .quiet
+                        emphasis: .quiet,
+                        lineLimit: 2
                     )
 
                     if !usage.isEmpty {
-                        LabeledText(language.text(ko: "용법", en: "Usage"), usage)
+                        LabeledText(
+                            language.text(ko: "용법", en: "Usage"),
+                            usage,
+                            lineLimit: 3
+                        )
                     }
                 }
                 .padding(.leading, Self.expandedContentLeading)

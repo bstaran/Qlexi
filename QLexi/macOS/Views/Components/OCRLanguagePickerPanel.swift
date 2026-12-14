@@ -76,7 +76,7 @@ final class OCRLanguagePickerController {
         mode: OCRLanguagePickerMode
     ) -> OCRLanguagePickerPanel {
         let panel = OCRLanguagePickerPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 220),
+            contentRect: NSRect(x: 0, y: 0, width: AppLayout.hudWidth, height: 220),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -104,7 +104,10 @@ final class OCRLanguagePickerController {
         .withTheme()
 
         panel.contentViewController = NSHostingController(rootView: contentView)
-        panel.setContentSize(panel.contentViewController?.view.fittingSize ?? NSSize(width: 320, height: 220))
+        panel.setContentSize(
+            panel.contentViewController?.view.fittingSize
+                ?? NSSize(width: AppLayout.hudWidth, height: 220)
+        )
 
         return panel
     }
