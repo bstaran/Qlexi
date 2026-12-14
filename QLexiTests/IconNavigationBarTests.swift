@@ -14,25 +14,29 @@ final class IconNavigationBarTests: XCTestCase {
 
     func testSelectedStateUsesBrandPrimaryMutedWithoutShadow() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
+        XCTAssertTrue(source.contains("SelectableRow("))
         XCTAssertTrue(
-            source.contains("theme.brandPrimaryMuted"),
+            selectableRow.contains("theme.brandPrimaryMuted"),
             "Selected state should use theme.brandPrimaryMuted"
         )
         XCTAssertTrue(
-            source.contains("theme.hoverOverlay"),
+            selectableRow.contains("theme.hoverOverlay"),
             "Non-selected hover should still use theme.hoverOverlay"
         )
         XCTAssertFalse(source.contains(".shadow("))
+        XCTAssertFalse(selectableRow.contains(".shadow("))
 
         let settingsSidebar = try sourceContents(at: "QLexi/macOS/Views/Settings/SettingsSidebarView.swift")
-        XCTAssertTrue(settingsSidebar.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(settingsSidebar.contains("theme.hoverOverlay"))
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
 
         let sidebar = try sourceContents(at: "QLexi/macOS/Views/Components/MainSidebarView.swift")
-        XCTAssertTrue(sidebar.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(sidebar.contains("SelectableRow("))
         XCTAssertTrue(sidebar.contains(".tint(theme.brandPrimary)"))
-        XCTAssertTrue(sidebar.contains("GlassRadius.small"))
+        XCTAssertTrue(selectableRow.contains("AppRadius.small"))
     }
 
     // MARK: - Modal Settings Sidebar
@@ -53,6 +57,9 @@ final class IconNavigationBarTests: XCTestCase {
 
     func testSettingsEntryOpensSettingsModal() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
         XCTAssertFalse(source.contains("@Environment(\\.openSettings)"))
         XCTAssertFalse(source.contains("openSettings()"))
@@ -61,10 +68,8 @@ final class IconNavigationBarTests: XCTestCase {
         XCTAssertEqual(MainNavigation.settingsTab.icon, "gearshape")
         XCTAssertEqual(MainNavigation.settingsTab.label(in: .english), "Settings")
         XCTAssertEqual(MainNavigation.settingsTab.label(in: .korean), "설정")
-        XCTAssertTrue(
-            source.contains(".accessibilityLabel(tab.label(in: language))")
-                || source.contains(".accessibilityLabel(tab.label)")
-        )
+        XCTAssertTrue(source.contains("tab.label(in: language)"))
+        XCTAssertTrue(selectableRow.contains(".accessibilityLabel(title)"))
     }
 
     // MARK: - Navigation Tabs
@@ -78,11 +83,12 @@ final class IconNavigationBarTests: XCTestCase {
 
     func testTabAccessibilityLabelsUseTabLabel() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
-
-        XCTAssertTrue(
-            source.contains("accessibilityLabel(tab.label(in: language))")
-                || source.contains(".accessibilityLabel(tab.label)")
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
         )
+
+        XCTAssertTrue(source.contains("tab.label(in: language)"))
+        XCTAssertTrue(selectableRow.contains(".accessibilityLabel(title)"))
     }
 
     // MARK: - Helpers

@@ -6,7 +6,6 @@
 import SwiftUI
 
 struct IconNavigationBar: View {
-    @Environment(\.theme) private var theme
     @Environment(\.appLanguage) private var language
     @Binding var selectedTab: NavigationTab
     var isSettingsPresented = false
@@ -38,78 +37,32 @@ struct IconNavigationBar: View {
     // MARK: - Icon Button
 
     private func iconButton(for tab: NavigationTab) -> some View {
-        IconNavButton(
-            tab: tab,
-            isSelected: !isSettingsPresented && selectedTab == tab,
-            action: { selectedTab = tab }
-        )
+        SelectableRow(
+            tab.label(in: language),
+            systemImage: tab.icon,
+            size: .square,
+            isSelected: !isSettingsPresented && selectedTab == tab
+        ) {
+            selectedTab = tab
+        }
+        .padding(.vertical, AppSpacing.xSmall)
     }
 
     private var settingsButton: some View {
         let settingsTab = MainNavigation.settingsTab
-        return IconNavButton(
-            tab: settingsTab,
-            isSelected: isSettingsPresented || selectedTab == settingsTab,
-            action: {
-                if let onShowSettings {
-                    onShowSettings()
-                } else {
-                    selectedTab = settingsTab
-                }
+        return SelectableRow(
+            settingsTab.label(in: language),
+            systemImage: settingsTab.icon,
+            size: .square,
+            isSelected: isSettingsPresented || selectedTab == settingsTab
+        ) {
+            if let onShowSettings {
+                onShowSettings()
+            } else {
+                selectedTab = settingsTab
             }
-        )
-    }
-}
-
-// MARK: - Icon Nav Button
-
-private struct IconNavButton: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.appLanguage) private var language
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let tab: NavigationTab
-    let isSelected: Bool
-    let action: () -> Void
-
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: tab.icon)
-                .font(.system(size: 20))
-                .foregroundColor(iconColor)
-                .frame(width: 48, height: 48)
-                .contentShape(RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .background(
-            selectionBackground,
-            in: RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
-        )
-        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
-        .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isSelected)
-        .help(tab.label(in: language))
-        .accessibilityLabel(tab.label(in: language))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .onHover { isHovered = $0 }
         .padding(.vertical, AppSpacing.xSmall)
-    }
-
-    private var selectionBackground: Color {
-        if isSelected {
-            return theme.brandPrimaryMuted
-        }
-        if isHovered {
-            return theme.hoverOverlay
-        }
-        return .clear
-    }
-
-    private var iconColor: Color {
-        if isSelected {
-            return theme.brandPrimary
-        }
-        return isHovered ? theme.textPrimary : theme.textSecondary
     }
 }
 

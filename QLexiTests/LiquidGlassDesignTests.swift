@@ -47,13 +47,19 @@ final class LiquidGlassDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/IconNavigationBar.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
-        XCTAssertTrue(source.contains("GlassRadius.medium"))
-        XCTAssertTrue(source.contains("theme.brandPrimaryMuted"))
-        XCTAssertTrue(source.contains("theme.brandPrimary"))
-        XCTAssertTrue(source.contains("theme.textSecondary"))
-        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(source.contains("SelectableRow("))
+        XCTAssertTrue(source.contains("size: .square"))
+        XCTAssertTrue(selectableRow.contains("AppRadius.medium"))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimaryMuted"))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
+        XCTAssertTrue(selectableRow.contains("theme.textSecondary"))
+        XCTAssertTrue(selectableRow.contains("accessibilityReduceMotion"))
         XCTAssertFalse(source.contains("theme.textTertiary"))
+        XCTAssertFalse(selectableRow.contains("theme.textTertiary"))
         XCTAssertFalse(source.contains("Capsule()"))
         XCTAssertFalse(source.contains("LiquidGlassContainer"))
         XCTAssertFalse(source.contains(".liquidGlassSurface("))
@@ -189,11 +195,14 @@ final class LiquidGlassDesignTests: XCTestCase {
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/MainSidebarView.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
-        XCTAssertTrue(source.contains("settingsFooterIconColor"))
-        XCTAssertTrue(source.contains("theme.brandPrimary"))
-        XCTAssertTrue(source.contains("theme.textPrimary"))
-        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(source.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
+        XCTAssertTrue(selectableRow.contains("theme.textPrimary"))
+        XCTAssertTrue(selectableRow.contains("accessibilityReduceMotion"))
     }
 
     func testSettingsSegmentedPickersTintWithBrandPrimary() throws {

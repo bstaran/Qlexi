@@ -45,14 +45,18 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let settingsSidebar = try sourceContents(
             at: "QLexi/macOS/Views/Settings/SettingsSidebarView.swift"
         )
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
+        )
 
         XCTAssertTrue(main.contains("AppSpacing"))
         XCTAssertTrue(header.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("AppSpacing"))
-        XCTAssertTrue(iconRail.contains("GlassRadius"))
+        XCTAssertTrue(iconRail.contains("SelectableRow("))
         XCTAssertTrue(settingsModal.contains("GlassRadius"))
         XCTAssertTrue(settingsSidebar.contains("AppSpacing"))
-        XCTAssertTrue(settingsSidebar.contains("GlassRadius"))
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("AppRadius"))
     }
 
     func testShellChromeUsesThemePrimaryNotSystemAccentColor() throws {
@@ -77,11 +81,12 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         let settingsSidebar = try sourceContents(
             at: "QLexi/macOS/Views/Settings/SettingsSidebarView.swift"
         )
-        XCTAssertTrue(iconRail.contains("theme.primaryColor") || iconRail.contains("theme.brandPrimary"))
-        XCTAssertTrue(
-            settingsSidebar.contains("theme.primaryColor")
-                || settingsSidebar.contains("theme.brandPrimary")
+        let selectableRow = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/SelectableRow.swift"
         )
+        XCTAssertTrue(iconRail.contains("SelectableRow("))
+        XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
+        XCTAssertTrue(selectableRow.contains("theme.brandPrimary"))
     }
 
     func testWorkspaceHeadersUseEnvironmentClearanceWithoutManualTrafficLightMath() throws {
