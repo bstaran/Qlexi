@@ -183,19 +183,18 @@ final class DirectTranslationController {
             openVocabulary: openVocabulary,
             panel: panel
         )
-        panel.contentViewController = NSHostingController(rootView: contentView)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: contentView)
 
         return panel
     }
 
     private func makeBasePanel() -> DirectTranslationPanel {
+        let initialSize = FloatingSurfaceMetrics.panelSize(
+            width: DirectTranslationLayout.width,
+            height: DirectTranslationLayout.minimumHeight
+        )
         let panel = DirectTranslationPanel(
-            contentRect: NSRect(
-                x: 0,
-                y: 0,
-                width: DirectTranslationLayout.width,
-                height: DirectTranslationLayout.minimumHeight
-            ),
+            contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -204,7 +203,7 @@ final class DirectTranslationController {
         panel.level = .screenSaver
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovable = true
@@ -276,9 +275,10 @@ final class DirectTranslationController {
         if panelAnchorLocation == nil {
             panelAnchorLocation = NSEvent.mouseLocation
         }
+        let contentHeight = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).height
         updatePanelFrame(
             panel,
-            measuredPanelHeight: panel.frame.height
+            measuredPanelHeight: contentHeight
         )
     }
 
@@ -297,18 +297,14 @@ final class DirectTranslationController {
         }
 
         guard let visibleFrame = currentScreen?.visibleFrame else {
-            let height = DirectTranslationPanelLayout.resolvedPanelHeight(
-                for: measuredPanelHeight
-            )
-            panel.setContentSize(
-                CGSize(width: DirectTranslationLayout.width, height: height)
-            )
+            let height = DirectTranslationPanelLayout.resolvedPanelHeight(for: measuredPanelHeight)
+            panel.setContentSize(FloatingSurfaceMetrics.panelSize(width: DirectTranslationLayout.width, height: height))
             return
         }
 
-        let frame = if session.preservesPanelPosition {
+        let contentFrame = if session.preservesPanelPosition {
             DirectTranslationPanelLayout.pinnedFrame(
-                currentFrame: panel.frame,
+                currentFrame: FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame),
                 measuredPanelHeight: measuredPanelHeight,
                 visibleFrame: visibleFrame
             )
@@ -319,6 +315,7 @@ final class DirectTranslationController {
                 visibleFrame: visibleFrame
             )
         }
+        let frame = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentFrame)
         guard panel.frame != frame else { return }
         panel.setFrame(frame, display: true)
     }
@@ -395,9 +392,10 @@ final class DirectTranslationController {
 
     private func isScreenPointOutsidePanel(_ screenPoint: NSPoint) -> Bool {
         guard let panel else { return false }
+        let insideHUD = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).contains(screenPoint)
         // 뜻 플로팅 창 위 클릭은 HUD 내부 취급으로, HUD가 닫히지 않게 한다.
         let insideMeaningWindow = meaningWindowController.contains(screenPoint: screenPoint)
-        return !panel.frame.contains(screenPoint) && !insideMeaningWindow
+        return !insideHUD && !insideMeaningWindow
     }
 
     private func handleOriginalTextVisibilityChange(_ isExpanded: Bool, presentationID: Int) {

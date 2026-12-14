@@ -1,5 +1,6 @@
 import CoreGraphics
 @testable import QLexi
+import SwiftUI
 import XCTest
 
 final class DirectTranslationPanelLayoutTests: XCTestCase {
@@ -132,6 +133,45 @@ final class DirectTranslationPanelLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(frame.maxX, visibleFrame.maxX)
         XCTAssertGreaterThanOrEqual(frame.minY, visibleFrame.minY)
         XCTAssertLessThanOrEqual(frame.maxY, visibleFrame.maxY)
+    }
+
+    func testFloatingSurfaceShadowInsetsPreserveContentAnchorsAcrossPanelConversion() {
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1_000, height: 800)
+        let contentFrame = DirectTranslationPanelLayout.frame(
+            cursorLocation: CGPoint(x: 120, y: 640),
+            measuredPanelHeight: 160,
+            visibleFrame: visibleFrame
+        )
+        let panelFrame = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentFrame)
+
+        XCTAssertEqual(
+            FloatingSurfaceMetrics.contentFrame(forPanelFrame: panelFrame),
+            contentFrame
+        )
+
+        let pinnedContent = DirectTranslationPanelLayout.pinnedFrame(
+            currentFrame: FloatingSurfaceMetrics.contentFrame(forPanelFrame: panelFrame),
+            measuredPanelHeight: 220,
+            visibleFrame: visibleFrame
+        )
+        XCTAssertEqual(pinnedContent.minX, contentFrame.minX)
+        XCTAssertEqual(pinnedContent.maxY, contentFrame.maxY)
+        XCTAssertEqual(pinnedContent.height, 220)
+
+        // Points inside the transparent shadow margin must be treated as outside the visible card.
+        let shadowMarginPoint = CGPoint(x: panelFrame.minX + 4, y: panelFrame.minY + 4)
+        XCTAssertTrue(panelFrame.contains(shadowMarginPoint))
+        XCTAssertFalse(
+            FloatingSurfaceMetrics.contentFrame(forPanelFrame: panelFrame).contains(shadowMarginPoint)
+        )
+
+        let localBounds = CGRect(origin: .zero, size: panelFrame.size)
+        let flippedVisible = FloatingSurfaceMetrics.visibleBounds(in: localBounds, isFlipped: true)
+        let unflippedVisible = FloatingSurfaceMetrics.visibleBounds(in: localBounds, isFlipped: false)
+        XCTAssertEqual(flippedVisible.size, contentFrame.size)
+        XCTAssertEqual(unflippedVisible.size, contentFrame.size)
+        XCTAssertEqual(flippedVisible.minY, FloatingSurfaceMetrics.shadowInsets.top)
+        XCTAssertEqual(unflippedVisible.minY, FloatingSurfaceMetrics.shadowInsets.bottom)
     }
 
     func testHUDReportsMeasuredSizeAndPanelAppliesIt() throws {

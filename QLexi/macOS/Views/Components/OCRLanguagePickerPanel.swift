@@ -75,8 +75,11 @@ final class OCRLanguagePickerController {
         initial: OCRTranslationSessionLanguages,
         mode: OCRLanguagePickerMode
     ) -> OCRLanguagePickerPanel {
+        let fallbackSize = FloatingSurfaceMetrics.panelSize(
+            forContentSize: CGSize(width: AppLayout.hudWidth, height: 220)
+        )
         let panel = OCRLanguagePickerPanel(
-            contentRect: NSRect(x: 0, y: 0, width: AppLayout.hudWidth, height: 220),
+            contentRect: NSRect(origin: .zero, size: fallbackSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -85,7 +88,7 @@ final class OCRLanguagePickerController {
         panel.level = .floating
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovable = true
@@ -103,10 +106,9 @@ final class OCRLanguagePickerController {
         )
         .withTheme()
 
-        panel.contentViewController = NSHostingController(rootView: contentView)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: contentView)
         panel.setContentSize(
-            panel.contentViewController?.view.fittingSize
-                ?? NSSize(width: AppLayout.hudWidth, height: 220)
+            panel.contentViewController?.view.fittingSize ?? fallbackSize
         )
 
         return panel
@@ -120,12 +122,14 @@ final class OCRLanguagePickerController {
             return
         }
 
-        let size = panel.frame.size
-        let origin = NSPoint(
-            x: visibleFrame.midX - size.width / 2,
-            y: visibleFrame.midY - size.height / 2
+        let contentSize = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).size
+        let contentFrame = CGRect(
+            x: visibleFrame.midX - contentSize.width / 2,
+            y: visibleFrame.midY - contentSize.height / 2,
+            width: contentSize.width,
+            height: contentSize.height
         )
-        panel.setFrameOrigin(origin)
+        panel.setFrameOrigin(FloatingSurfaceMetrics.panelFrame(forContentFrame: contentFrame).origin)
     }
 
     private func handleContinue(_ session: OCRTranslationSessionLanguages) {

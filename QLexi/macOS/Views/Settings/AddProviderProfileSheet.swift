@@ -84,7 +84,7 @@ internal struct AddProviderProfileSheet: View {
                     if let errorMessage {
                         SettingsCalloutBanner(
                             message: errorMessage,
-                            tint: theme.statusError
+                            tone: .error
                         )
                         .qlexiSettingsRowSurface()
                     }
@@ -126,7 +126,7 @@ internal struct AddProviderProfileSheet: View {
                 .frame(width: 36, height: 36)
                 .background(
                     theme.hoverOverlay,
-                    in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    in: AppRadius.shape(AppRadius.small)
                 )
 
             VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {
@@ -182,14 +182,15 @@ internal struct AddProviderProfileSheet: View {
             title: language.text(ko: "프로바이더 템플릿", en: "Provider Template"),
             description: template.description(in: language)
         ) {
-            Picker("", selection: $template) {
+            MenuPicker(
+                title: language.text(ko: "프로바이더 템플릿", en: "Provider Template"),
+                selection: $template,
+                selectedLabel: template.displayName(in: language)
+            ) {
                 ForEach(AIProviderTemplate.allCases) { item in
                     Text(item.displayName(in: language)).tag(item)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
         }
     }
 
@@ -282,14 +283,15 @@ internal struct AddProviderProfileSheet: View {
             title: language.text(ko: "라우팅", en: "Routing"),
             description: openRouterRoutingMode.detail(in: language)
         ) {
-            Picker("", selection: $openRouterRoutingMode) {
+            MenuPicker(
+                title: language.text(ko: "라우팅", en: "Routing"),
+                selection: $openRouterRoutingMode,
+                selectedLabel: openRouterRoutingMode.displayName(in: language)
+            ) {
                 ForEach(OpenRouterRoutingMode.allCases) { mode in
                     Text(mode.displayName(in: language)).tag(mode)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
         }
     }
 

@@ -39,14 +39,35 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(contentSource.contains("headerLeadingInset:"))
     }
 
-    func testCollectionRowsExposeActionsWithoutHoverDependency() throws {
-        let source = try collectionPanelPaths
-            .map(sourceContents(at:))
-            .joined(separator: "\n")
+    func testCollectionRowsExposeActionsViaAccessibilityAndContextMenu() throws {
+        let historyPanel = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
+        let historyRow = try sourceContents(at: "QLexi/macOS/Views/Components/HistorySessionRow.swift")
+        let vocabularyPanel = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
+        let vocabularyRow = try sourceContents(at: "QLexi/macOS/Views/Components/VocabularyWordRow.swift")
 
-        XCTAssertFalse(source.contains("hoveredSessionId"))
-        XCTAssertFalse(source.contains("hoveredDeleteId"))
-        XCTAssertFalse(source.contains("hoveredWordId"))
+        XCTAssertTrue(historyPanel.contains(".contextMenu"))
+        XCTAssertTrue(historyRow.contains(".accessibilityAction(named:"))
+        XCTAssertTrue(historyRow.contains(".focused($isFavoriteFocused)"))
+        XCTAssertTrue(historyRow.contains("isSelected"))
+        XCTAssertTrue(historyRow.contains("formatTime(session.createdAt, in: language)"))
+
+        XCTAssertTrue(vocabularyPanel.contains(".contextMenu"))
+        XCTAssertTrue(vocabularyRow.contains("Button(action: onToggleExpand)"))
+        XCTAssertFalse(vocabularyRow.contains(".onTapGesture"))
+        XCTAssertTrue(vocabularyRow.contains(".accessibilityAction(named:"))
+        XCTAssertTrue(vocabularyRow.contains(".accessibilityLabel(rowAccessibilityLabel)"))
+        XCTAssertTrue(vocabularyRow.contains(".focused($isRowFocused)"))
+        XCTAssertTrue(vocabularyRow.contains(".focused($isActionFocused)"))
+        XCTAssertTrue(vocabularyRow.contains("isExpanded"))
+
+        // Expanded details must remain a sibling outside the expand Button for VoiceOver access.
+        let buttonStart = try XCTUnwrap(vocabularyRow.range(of: "Button(action: onToggleExpand)")?.lowerBound)
+        let focusMarker = try XCTUnwrap(vocabularyRow.range(of: ".focused($isRowFocused)")?.lowerBound)
+        let expandedCall = try XCTUnwrap(
+            vocabularyRow.range(of: "if isExpanded {", range: buttonStart..<vocabularyRow.endIndex)?.lowerBound
+        )
+        XCTAssertLessThan(buttonStart, focusMarker)
+        XCTAssertLessThan(focusMarker, expandedCall)
     }
 
     func testCollectionStateMotionStaysOffNativeLists() throws {
@@ -73,16 +94,25 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
     func testVocabularyPreservesFilteringProgressAndDeletionActions() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/VocabularyPanelView.swift")
+        let rowSource = try sourceContents(at: "QLexi/macOS/Views/Components/VocabularyWordRow.swift")
+        let viewModelSource = try sourceContents(at: "QLexi/Shared/ViewModels/VocabularyViewModel.swift")
 
-        XCTAssertTrue(source.contains("filteredWords"))
+        XCTAssertTrue(source.contains("groupedWords"))
         XCTAssertTrue(source.contains("filterStatus"))
-        XCTAssertTrue(source.contains("newCount"))
-        XCTAssertTrue(source.contains("learningCount"))
-        XCTAssertTrue(source.contains("memorizedCount"))
+        XCTAssertTrue(viewModelSource.contains("newCount"))
+        XCTAssertTrue(viewModelSource.contains("learningCount"))
+        XCTAssertTrue(viewModelSource.contains("memorizedCount"))
         XCTAssertTrue(source.contains("toggleStatus"))
         XCTAssertTrue(source.contains("deleteWord"))
         XCTAssertTrue(source.contains("deleteAllWords"))
         XCTAssertTrue(source.contains(".alert("))
+        XCTAssertFalse(source.contains("chevron.right"))
+        XCTAssertFalse(rowSource.contains("chevron.right"))
+        XCTAssertFalse(source.contains("statusMenu"))
+        XCTAssertFalse(rowSource.contains("statusMenu"))
+        XCTAssertTrue(rowSource.contains("theme.surfaceMuted"))
+        XCTAssertTrue(rowSource.contains("Tag("))
+        XCTAssertTrue(rowSource.contains("IconButton("))
     }
 
     func testHistoryUsesListSelectionWithoutPrimaryButtonDependency() throws {
@@ -159,8 +189,7 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
     }
 
     func testHistoryRowAccessibilityDescribesOriginalAndTranslation() throws {
-        let source = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
-        let rowSource = try functionSource(named: "sessionRow", in: source)
+        let rowSource = try sourceContents(at: "QLexi/macOS/Views/Components/HistorySessionRow.swift")
         let normalizedRowSource = normalized(rowSource)
 
         XCTAssertTrue(normalizedRowSource.contains(".accessibilityElement(children:.ignore)"))
@@ -170,6 +199,9 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
                 #"en:"Original:\(userMessage).Translation:\(assistantMessage)""#
             )
         )
+        XCTAssertTrue(rowSource.contains("typography.body"))
+        XCTAssertTrue(rowSource.contains("Tag("))
+        XCTAssertTrue(rowSource.contains("IconButton("))
     }
 
     func testVocabularyEmptyStateUsesKoreanCopyAndTranslateAction() throws {
@@ -180,6 +212,11 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(normalized(source).contains("letonGoToTranslate:(()->Void)?"))
         XCTAssertTrue(emptyOverlay.contains("번역으로 이동"))
         XCTAssertTrue(normalized(emptyOverlay).contains("onGoToTranslate?()"))
+
+        let history = try sourceContents(at: "QLexi/macOS/Views/HistoryPanelView.swift")
+        XCTAssertTrue(history.contains("en: \"No Matching Results\""))
+        XCTAssertTrue(source.contains("en: \"No Matching Results\""))
+        XCTAssertFalse(source.contains("en: \"No Matching Words\""))
     }
 
     func testVocabularyRetranslateReusesOpenTranslateSeam() throws {
@@ -203,12 +240,11 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
             let source = try sourceContents(at: path)
 
             XCTAssertTrue(source.contains("AppSpacing"), path)
-            XCTAssertTrue(
-                normalized(source).contains(
-                    "EdgeInsets(top:AppSpacing.small,leading:AppSpacing.large,bottom:AppSpacing.small,trailing:AppSpacing.medium)"
-                ),
-                path
-            )
+            let expectedInsets = "EdgeInsets(top:AppSpacing.xxSmall,"
+                + "leading:AppSpacing.large,bottom:AppSpacing.xxSmall,"
+                + "trailing:AppSpacing.large)"
+            XCTAssertTrue(normalized(source).contains(expectedInsets), path)
+            XCTAssertTrue(source.contains(".listRowSeparator(.hidden)"), path)
             XCTAssertFalse(source.contains("GlassRadius"), path)
             XCTAssertTrue(source.contains("theme.brandPrimary") || source.contains(".tint(theme.brandPrimary)"), path)
             XCTAssertFalse(source.contains("theme.brandTintSurface"), path)

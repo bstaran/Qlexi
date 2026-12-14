@@ -114,6 +114,7 @@ internal struct SettingsRowLabel: View {
     internal let description: String
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.isEnabled) private var isEnabled
 
     internal var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
@@ -134,6 +135,7 @@ internal struct SettingsRowLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .opacity(isEnabled ? 1 : AppOpacity.disabled)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -376,94 +378,5 @@ internal struct SettingsSecretField: View {
             isFocused = true
         }
         .animation(AppMotion.feedbackAnimation, value: isFocused)
-    }
-}
-
-// MARK: - Settings Callout Banner
-
-internal struct SettingsCalloutBanner: View {
-    internal let message: String
-    internal let systemImage: String
-    internal let tint: Color
-    internal let dismissAccessibilityLabel: String?
-    internal let onDismiss: (() -> Void)?
-
-    @Environment(\.typography) private var typography
-    @Environment(\.appLanguage) private var language
-
-    internal init(
-        message: String,
-        systemImage: String = "exclamationmark.triangle.fill",
-        tint: Color,
-        dismissAccessibilityLabel: String? = nil,
-        onDismiss: (() -> Void)? = nil
-    ) {
-        self.message = message
-        self.systemImage = systemImage
-        self.tint = tint
-        self.dismissAccessibilityLabel = dismissAccessibilityLabel
-        self.onDismiss = onDismiss
-    }
-
-    internal var body: some View {
-        HStack(alignment: .top, spacing: AppSpacing.small) {
-            Label {
-                Text(SettingsTextWrapping.format(message))
-                    .multilineTextAlignment(.leading)
-                    .lineSpacing(2)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: systemImage)
-            }
-            .labelStyle(.titleAndIcon)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if let onDismiss {
-                Button(action: onDismiss) {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .appButtonStyle(.lightweight)
-                .accessibilityLabel(dismissAccessibilityLabel ?? language.text(ko: "닫기", en: "Dismiss"))
-                .help(language.text(ko: "닫기", en: "Dismiss"))
-            }
-        }
-        .font(typography.supporting)
-        .foregroundStyle(tint)
-        .padding(.horizontal, AppSpacing.medium)
-        .padding(.vertical, AppSpacing.small)
-        .background(
-            tint.opacity(0.10),
-            in: AppRadius.shape(AppRadius.small)
-        )
-        .overlay {
-            AppRadius.shape(AppRadius.small)
-                .stroke(tint.opacity(0.24), lineWidth: AppStroke.hairline)
-        }
-    }
-}
-
-// MARK: - Key Tag
-
-internal struct KeyTag: View {
-    internal let key: String
-    @Environment(\.theme) private var theme
-    @Environment(\.typography) private var typography
-
-    internal var body: some View {
-        Text(key)
-            .font(typography.metadataStrong.monospaced())
-            .foregroundStyle(theme.textPrimary)
-            .frame(minWidth: AppLayout.controlSmall, minHeight: AppLayout.controlSmall)
-            .padding(.horizontal, AppSpacing.xSmall)
-            .background(
-                theme.inputBackground,
-                in: AppRadius.shape(AppRadius.small)
-            )
-            .overlay {
-                AppRadius.shape(AppRadius.small)
-                    .stroke(theme.subtleBorder, lineWidth: AppStroke.hairline)
-            }
-            .appShadow(.control)
     }
 }

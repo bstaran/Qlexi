@@ -251,6 +251,8 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             source.contains("updateOCRTargetLanguage"),
             "HUD should keep updateOCRTargetLanguage for target changes"
         )
+        XCTAssertEqual(source.components(separatedBy: "MenuPicker(").count - 1, 2)
+        XCTAssertFalse(source.contains(".pickerStyle(.menu)"))
     }
 
     func testEmptyOCRPresentsRetryPickerInsteadOfDeadEndAlert() throws {
@@ -315,12 +317,18 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
         )
         XCTAssertTrue(source.contains("OCRRecognitionPreset.allCases"))
         XCTAssertTrue(source.contains("LanguageConstants.targetOptions"))
+        XCTAssertEqual(source.components(separatedBy: "MenuPicker(").count - 1, 2)
+        XCTAssertFalse(source.contains(".pickerStyle(.menu)"))
+        XCTAssertTrue(source.contains(".appButtonStyle(.secondaryLarge)"))
+        XCTAssertTrue(source.contains(".appButtonStyle(.primary)"))
+        XCTAssertTrue(source.contains(".keyboardShortcut(.cancelAction)"))
+        XCTAssertTrue(source.contains(".keyboardShortcut(.defaultAction)"))
         XCTAssertTrue(
             source.contains("theme") || source.contains("@Environment(\\.theme)"),
             "picker should use theme tokens"
         )
         XCTAssertTrue(
-            source.contains("AppSpacing") || source.contains("GlassRadius") || source.contains("AppTypography"),
+            source.contains("AppSpacing") || source.contains("AppRadius") || source.contains("AppTypography"),
             "picker should use design-system spacing/radius/typography tokens"
         )
         XCTAssertFalse(

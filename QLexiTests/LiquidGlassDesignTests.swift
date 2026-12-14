@@ -3,22 +3,39 @@ import SwiftUI
 import XCTest
 
 final class LiquidGlassDesignTests: XCTestCase {
-    // MARK: - Native SwiftUI Liquid Glass Utility
+    // MARK: - Unified Floating Surface Utility
 
-    func testLiquidGlassSurfaceUsesOnlyNativeGlassAndRegularMaterialFallback() throws {
+    func testFloatingSurfaceUsesPopoverMaterialHudBackgroundHairlineAndFloatingShadow() throws {
+        let legacyURL = projectRootURL.appending(
+            path: "QLexi/macOS/Views/Components/Theme/LiquidGlassSurface.swift"
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyURL.path()))
+
         let source = try sourceContents(
-            at: "QLexi/macOS/Views/Components/Theme/LiquidGlassSurface.swift"
+            at: "QLexi/macOS/Views/Components/Theme/FloatingSurface.swift"
         )
 
-        XCTAssertTrue(source.contains("#available(macOS 26.0, *)"))
-        XCTAssertTrue(source.contains("GlassEffectContainer"))
-        XCTAssertTrue(source.contains(".glassEffect("))
-        XCTAssertTrue(source.contains(".background(.regularMaterial, in: shape)"))
-        XCTAssertFalse(source.contains("VisualEffectView"))
-        XCTAssertFalse(source.contains("glassPanelBackground"))
-        XCTAssertFalse(source.contains("blur(radius:"))
-        XCTAssertFalse(source.contains("Color.white.opacity("))
-        XCTAssertFalse(source.contains("Color.black.opacity("))
+        XCTAssertTrue(source.contains("VisualEffectView("))
+        XCTAssertTrue(source.contains("material: .popover"))
+        XCTAssertTrue(source.contains("theme.hudBackground"))
+        XCTAssertTrue(source.contains("AppRadius.medium"))
+        XCTAssertTrue(source.contains("AppStroke.hairline"))
+        XCTAssertTrue(source.contains("theme.borderColor"))
+        XCTAssertTrue(source.contains(".appShadow(.floating)"))
+        XCTAssertFalse(source.contains(".glassEffect("))
+        XCTAssertFalse(source.contains("GlassEffectContainer"))
+
+        XCTAssertEqual(FloatingSurfaceMetrics.cornerRadius, AppRadius.medium)
+        XCTAssertEqual(FloatingSurfaceMetrics.borderWidth, AppStroke.hairline)
+
+        let contentRect = CGRect(x: 136, y: 464, width: 320, height: 160)
+        let panelRect = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentRect)
+        XCTAssertEqual(
+            FloatingSurfaceMetrics.contentFrame(forPanelFrame: panelRect),
+            contentRect
+        )
+        XCTAssertGreaterThan(panelRect.width, contentRect.width)
+        XCTAssertGreaterThan(panelRect.height, contentRect.height)
     }
 
     // MARK: - Main Window Chrome & Insight Surface Discipline
@@ -107,7 +124,7 @@ final class LiquidGlassDesignTests: XCTestCase {
         XCTAssertTrue(vocabulary.contains(".textFieldStyle(.roundedBorder)"))
         XCTAssertTrue(vocabulary.contains(".pickerStyle(.menu)"))
         XCTAssertTrue(vocabulary.contains(".tint(theme.brandPrimary)"))
-        XCTAssertTrue(vocabulary.contains(".tint(theme.textSecondary)"))
+        XCTAssertTrue(vocabulary.contains("theme.textSecondary"))
         XCTAssertFalse(vocabulary.contains("theme.statusInfo"))
         XCTAssertFalse(vocabulary.contains("theme.statusWarning"))
         XCTAssertFalse(vocabulary.contains("theme.statusSuccess"))
@@ -170,20 +187,31 @@ final class LiquidGlassDesignTests: XCTestCase {
         }
     }
 
-    func testFloatingWindowsUseNativeLiquidGlassWithoutMaterialStacking() throws {
-        let floatingPaths = [
+    func testFloatingWindowsUseUnifiedFloatingSurfaceAndDisableSystemShadow() throws {
+        let floatingViewPaths = [
             "QLexi/macOS/Views/DirectTranslationView.swift",
             "QLexi/macOS/Views/OCRLanguagePickerView.swift",
             "QLexi/macOS/Views/Components/WordMeaningFloatingWindow.swift"
         ]
 
-        for path in floatingPaths {
+        for path in floatingViewPaths {
             let source = try sourceContents(at: path)
-            XCTAssertTrue(source.contains(".liquidGlassSurface("), path)
-            XCTAssertTrue(source.contains("GlassRadius.medium"), path)
-            XCTAssertFalse(source.contains("VisualEffectView"), path)
-            XCTAssertFalse(source.contains("material: .popover"), path)
-            XCTAssertFalse(source.contains("glassPanelBackground.opacity("), path)
+            XCTAssertTrue(source.contains(".floatingSurface()"), path)
+            XCTAssertFalse(source.contains(".liquidGlassSurface("), path)
+            XCTAssertFalse(source.contains(".glassEffect("), path)
+        }
+
+        let floatingPanelPaths = [
+            "QLexi/macOS/Views/Components/DirectTranslationController.swift",
+            "QLexi/macOS/Views/Components/OCRLanguagePickerPanel.swift",
+            "QLexi/macOS/Views/Components/WordMeaningFloatingWindow.swift"
+        ]
+
+        for path in floatingPanelPaths {
+            let source = try sourceContents(at: path)
+            XCTAssertTrue(source.contains("panel.hasShadow = false"), path)
+            XCTAssertFalse(source.contains("panel.hasShadow = true"), path)
+            XCTAssertTrue(source.contains("FloatingSurfaceMetrics"), path)
         }
 
         let meaningWindow = try sourceContents(

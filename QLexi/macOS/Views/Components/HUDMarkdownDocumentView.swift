@@ -45,7 +45,7 @@ private extension HUDMarkdownDocumentView {
             listItemView(marker: "\(ordinal).", depth: depth, text: block.text)
         case .blockquote:
             HStack(alignment: .top, spacing: AppSpacing.small) {
-                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
                     .fill(theme.borderColorHover)
                     .frame(width: AppSpacing.xSmall)
                 textView(block.text, font: typography.supporting)
@@ -93,7 +93,7 @@ private extension HUDMarkdownDocumentView {
         .padding(AppSpacing.small)
         .background(
             theme.hoverOverlay,
-            in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+            in: RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
         )
     }
 

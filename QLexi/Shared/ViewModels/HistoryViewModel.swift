@@ -91,6 +91,17 @@ final class HistoryViewModel {
         }
     }
 
+    func groupedSessions(
+        order: HistorySortOrder,
+        calendar: Calendar = .current
+    ) -> [HistoryDateGroup] {
+        HistoryDateGrouping.group(
+            sortedSessions(order: order),
+            order: order,
+            calendar: calendar
+        )
+    }
+
     // MARK: - Initialization
 
     /// HistoryViewModel 초기화

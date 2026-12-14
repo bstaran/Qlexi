@@ -142,63 +142,11 @@ class ScreenCaptureOverlayView: NSView {
 
         guard selectionRect.width > 0, selectionRect.height > 0 else { return }
 
-        // brandPrimary #0D9488 — AppKit stroke (matches ThemeColors.brandPrimary)
-        let brandPrimary = NSColor(srgbRed: 13 / 255, green: 148 / 255, blue: 136 / 255, alpha: 1)
-
-        context.setStrokeColor(brandPrimary.cgColor)
-        context.setLineWidth(2.0)
-        context.setLineDash(phase: 0, lengths: [])
-        context.stroke(selectionRect)
-
-        let dashPattern: [CGFloat] = [5, 3]
-        context.setLineDash(phase: 0, lengths: dashPattern)
-        context.setStrokeColor(brandPrimary.withAlphaComponent(0.85).cgColor)
-        context.setLineWidth(1.0)
-        context.stroke(selectionRect.insetBy(dx: 1, dy: 1))
-
-        drawSizeLabel(context: context)
-    }
-
-    private func drawSizeLabel(context: CGContext) {
-        let width = Int(selectionRect.width)
-        let height = Int(selectionRect.height)
-        let sizeText = "\(width) × \(height)"
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.white,
-            .backgroundColor: NSColor.black.withAlphaComponent(0.7)
-        ]
-
-        let attributedString = NSAttributedString(string: " \(sizeText) ", attributes: attributes)
-        let textSize = attributedString.size()
-
-        var labelX = selectionRect.midX - textSize.width / 2
-        var labelY = selectionRect.minY - textSize.height - 5
-
-        if labelY < 5 {
-            labelY = selectionRect.maxY + 5
-        }
-        if labelX < 5 {
-            labelX = 5
-        }
-        if labelX + textSize.width > bounds.width - 5 {
-            labelX = bounds.width - textSize.width - 5
-        }
-
-        let labelRect = CGRect(
-            x: labelX - 4,
-            y: labelY - 2,
-            width: textSize.width + 8,
-            height: textSize.height + 4
+        ScreenCaptureSelectionStyle.drawSelection(
+            selectionRect,
+            in: bounds,
+            context: context
         )
-
-        context.setFillColor(NSColor.black.withAlphaComponent(0.75).cgColor)
-        let path = CGPath(roundedRect: labelRect, cornerWidth: 4, cornerHeight: 4, transform: nil)
-        context.addPath(path)
-        context.fillPath()
-
-        attributedString.draw(at: NSPoint(x: labelX, y: labelY))
     }
 }
 
@@ -383,7 +331,9 @@ class ScreenCaptureController {
         return NSEvent.mouseLocation
     }
 
-    private func panelAndOverlay(containing screenPoint: NSPoint) -> (panel: ScreenCapturePanel, overlay: ScreenCaptureOverlayView)? {
+    private func panelAndOverlay(
+        containing screenPoint: NSPoint
+    ) -> (panel: ScreenCapturePanel, overlay: ScreenCaptureOverlayView)? {
         for panel in panels {
             guard panel.frame.contains(screenPoint),
                   let overlay = panel.contentView as? ScreenCaptureOverlayView else {
@@ -436,20 +386,10 @@ struct ScreenCaptureButton: View {
         captureController = controller
 
         controller.startCapture { result in
-            if let result = result {
+            if let result {
                 onCapture(result)
             }
             captureController = nil
         }
     }
-}
-
-// MARK: - Preview
-#Preview {
-    ScreenCaptureButton { result in
-        #if DEBUG
-        print("Selected rect: \(result.rect), displayID: \(result.displayID)")
-        #endif
-    }
-    .padding()
 }

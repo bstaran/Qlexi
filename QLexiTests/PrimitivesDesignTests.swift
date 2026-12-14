@@ -163,6 +163,9 @@ final class PrimitivesDesignTests: XCTestCase {
         XCTAssertTrue(AppButtonRole.primary.usesBrandTint)
         XCTAssertEqual(AppButtonRole.secondary.controlSize, .regular)
         XCTAssertFalse(AppButtonRole.secondary.usesBrandTint)
+        XCTAssertEqual(AppButtonRole.secondaryLarge.controlSize, .large)
+        XCTAssertFalse(AppButtonRole.secondaryLarge.usesBrandTint)
+        XCTAssertFalse(AppButtonRole.secondaryLarge.usesErrorTint)
         XCTAssertEqual(AppButtonRole.saveWord.controlSize, .small)
         XCTAssertTrue(AppButtonRole.saveWord.usesBrandTint)
         XCTAssertNil(AppButtonRole.lightweight.controlSize)
@@ -170,7 +173,59 @@ final class PrimitivesDesignTests: XCTestCase {
         XCTAssertTrue(AppButtonRole.stop.usesErrorTint)
     }
 
+    func testMenuPickerMetricsColorsAndSourceContract() throws {
+        XCTAssertEqual(MenuPickerMetrics.height, AppLayout.controlMedium)
+        XCTAssertEqual(MenuPickerMetrics.cornerRadius, AppRadius.small)
+        XCTAssertEqual(MenuPickerMetrics.leadingPadding, AppSpacing.medium)
+        XCTAssertEqual(MenuPickerMetrics.trailingPadding, AppSpacing.small)
+        XCTAssertEqual(MenuPickerMetrics.defaultMinWidth, AppLayout.hudWidth / 2)
+        XCTAssertEqual(MenuPickerMetrics.chevronSize, AppLayout.iconSmall)
+        XCTAssertEqual(MenuPickerMetrics.focusLineWidth, AppStroke.focus)
+
+        let idle = MenuPicker<String, EmptyView>.resolveBackground(
+            isHovered: false,
+            theme: theme
+        )
+        XCTAssertEqual(idle, theme.hoverOverlay)
+
+        let hovered = MenuPicker<String, EmptyView>.resolveBackground(
+            isHovered: true,
+            theme: theme
+        )
+        XCTAssertEqual(hovered, theme.buttonSecondaryHover)
+
+        let disabledHovered = MenuPicker<String, EmptyView>.resolveBackground(
+            isHovered: true,
+            isEnabled: false,
+            theme: theme
+        )
+        XCTAssertEqual(disabledHovered, theme.hoverOverlay)
+
+        let source = try sourceContents(at: "QLexi/macOS/Views/Components/Primitives/MenuPicker.swift")
+        XCTAssertTrue(source.contains("Menu {"))
+        XCTAssertTrue(source.contains(".pickerStyle(.inline)"))
+        XCTAssertTrue(source.contains(".menuStyle(.button)"))
+        XCTAssertTrue(source.contains(".buttonStyle(.plain)"))
+        XCTAssertTrue(source.contains(".menuIndicator(.hidden)"))
+        XCTAssertTrue(source.contains("@FocusState"))
+        XCTAssertTrue(source.contains(".accessibilityLabel(title)"))
+        XCTAssertTrue(source.contains(".accessibilityValue(selectedLabel)"))
+        XCTAssertTrue(source.contains("accessibilityReduceMotion"))
+        XCTAssertFalse(source.contains(".menuStyle(.borderlessButton)"))
+    }
+
     // MARK: - Helpers
+
+    private var projectRootURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func sourceContents(at path: String) throws -> String {
+        let url = projectRootURL.appending(path: path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
 
     private func resolveAlpha(_ color: Color) throws -> CGFloat {
         let appearance = try XCTUnwrap(NSAppearance(named: .aqua))

@@ -1,4 +1,6 @@
+import AppKit
 @testable import QLexi
+import SwiftUI
 import XCTest
 
 final class MacNativeDesignTests: XCTestCase {
@@ -178,14 +180,13 @@ final class MacNativeDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("GlassPrimaryButtonStyle"))
     }
 
-    func testDirectTranslationHUDUsesLiquidGlassSurface() throws {
+    func testDirectTranslationHUDUsesFloatingSurface() throws {
         let source = try sourceContents(at: "QLexi/macOS/Views/DirectTranslationView.swift")
 
-        XCTAssertTrue(source.contains(".liquidGlassSurface("))
-        XCTAssertFalse(source.contains("VisualEffectView"))
-        XCTAssertFalse(source.contains("material: .popover"))
+        XCTAssertTrue(source.contains(".floatingSurface()"))
+        XCTAssertFalse(source.contains(".liquidGlassSurface("))
+        XCTAssertFalse(source.contains(".glassEffect("))
         XCTAssertFalse(source.contains("material: .hudWindow"))
-        XCTAssertFalse(source.contains("glassPanelBackground.opacity("))
     }
 
     func testQuickAccessRoutingUsesDisplayModeSetting() throws {
@@ -403,7 +404,9 @@ final class MacNativeDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains("matching: [.leftMouseDown, .rightMouseDown, .keyDown]"))
         XCTAssertTrue(source.contains("isScreenPointOutsidePanel"))
-        XCTAssertTrue(source.contains("panel.frame.contains(screenPoint)"))
+        XCTAssertTrue(
+            source.contains("FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).contains(screenPoint)")
+        )
     }
 
     func testDirectTranslationPanelUsesTopmostWindowLevel() throws {
@@ -474,21 +477,24 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testScreenCaptureOverlayUsesBrandPrimaryBorder() throws {
-        let source = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureView.swift")
-        let draw = try sourceSlice(
-            source,
-            from: "override func draw(_ dirtyRect: NSRect)",
-            to: "private func drawSizeLabel"
-        )
+        let viewSource = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureView.swift")
+        let styleSource = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureSelectionStyle.swift")
 
-        // Selection stroke uses brand teal #0D9488 (sRGB 13/148/136), not system white/accent.
-        XCTAssertTrue(
-            draw.contains("13") && draw.contains("148") && draw.contains("136"),
-            "OCR selection border should use brandPrimary NSColor components (#0D9488)"
-        )
-        XCTAssertFalse(draw.contains("NSColor.white"))
-        XCTAssertFalse(draw.contains("NSColor.controlAccentColor"))
-        XCTAssertFalse(draw.contains("NSColor.systemBlue"))
+        XCTAssertTrue(viewSource.contains("ScreenCaptureSelectionStyle.drawSelection("))
+        XCTAssertTrue(styleSource.contains("AppAccentColor.teal.color"))
+        XCTAssertTrue(styleSource.contains("SystemThemeColors().captureFill"))
+
+        let stroke = try XCTUnwrap(ScreenCaptureSelectionStyle.strokeColor.usingColorSpace(.sRGB))
+        let teal = try XCTUnwrap(NSColor(AppAccentColor.teal.color).usingColorSpace(.sRGB))
+        XCTAssertEqual(stroke.redComponent, teal.redComponent, accuracy: 0.01)
+        XCTAssertEqual(stroke.greenComponent, teal.greenComponent, accuracy: 0.01)
+        XCTAssertEqual(stroke.blueComponent, teal.blueComponent, accuracy: 0.01)
+
+        XCTAssertFalse(viewSource.contains("NSColor.white"))
+        XCTAssertFalse(viewSource.contains("NSColor.controlAccentColor"))
+        XCTAssertFalse(viewSource.contains("NSColor.systemBlue"))
+        XCTAssertFalse(styleSource.contains("setLineDash"))
+        XCTAssertFalse(viewSource.contains("setLineDash"))
     }
 
     func testScreenCaptureOverlayDoesNotDimFullScreen() throws {

@@ -10,7 +10,7 @@ final class ContentStageDesignTests: XCTestCase {
 
         XCTAssertTrue(source.contains("theme.stageBackground"))
         XCTAssertTrue(source.contains("UnevenRoundedRectangle"))
-        XCTAssertTrue(source.contains("topLeadingRadius: GlassRadius.medium"))
+        XCTAssertTrue(source.contains("topLeadingRadius: AppRadius.medium"))
         XCTAssertTrue(source.contains("theme.borderColor"))
         XCTAssertFalse(source.contains("AppSpacing.medium"))
     }

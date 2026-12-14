@@ -43,25 +43,27 @@ struct OCRLanguagePickerView: View {
 
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 pickerRow(title: language.text(ko: "인식 언어", en: "Recognition Language")) {
-                    Picker("", selection: $recognitionPreset) {
+                    MenuPicker(
+                        title: language.text(ko: "인식 언어", en: "Recognition Language"),
+                        selection: $recognitionPreset,
+                        selectedLabel: recognitionPreset.displayName(in: language)
+                    ) {
                         ForEach(OCRRecognitionPreset.allCases) { preset in
                             Text(preset.displayName(in: language)).tag(preset)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
 
                 pickerRow(title: language.text(ko: "번역 언어", en: "Translation Target")) {
-                    Picker("", selection: $targetLanguage) {
+                    MenuPicker(
+                        title: language.text(ko: "번역 언어", en: "Translation Target"),
+                        selection: $targetLanguage,
+                        selectedLabel: selectedTargetLanguageLabel
+                    ) {
                         ForEach(LanguageConstants.targetOptions) { option in
                             Text(option.label(in: language)).tag(option.id)
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                 }
             }
 
@@ -72,7 +74,7 @@ struct OCRLanguagePickerView: View {
                     onCancel()
                 }
                 .keyboardShortcut(.cancelAction)
-                .appButtonStyle(.secondary)
+                .appButtonStyle(.secondaryLarge)
                 .font(typography.control)
                 .accessibilityLabel(language.text(ko: "취소", en: "Cancel"))
 
@@ -92,10 +94,15 @@ struct OCRLanguagePickerView: View {
         }
         .padding(AppSpacing.xLarge)
         .frame(width: AppLayout.hudWidth)
-        .liquidGlassSurface(in: panelSurfaceShape)
+        .floatingSurface()
     }
 
     // MARK: - Subviews
+
+    private var selectedTargetLanguageLabel: String {
+        LanguageConstants.targetOptions.first { $0.id == targetLanguage }?.label(in: language)
+            ?? targetLanguage
+    }
 
     private func pickerRow<Content: View>(
         title: String,
@@ -109,10 +116,6 @@ struct OCRLanguagePickerView: View {
 
             control()
         }
-    }
-
-    private var panelSurfaceShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 }
 

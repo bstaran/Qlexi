@@ -35,7 +35,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(source.contains("value: selectedTab"))
     }
 
-    func testShellChromeUsesAppSpacingAndGlassRadiusTokens() throws {
+    func testShellChromeUsesAppSpacingAndAppRadiusTokens() throws {
         let main = try sourceContents(at: "QLexi/macOS/Views/MainPopoverView.swift")
         let header = try sourceContents(at: "QLexi/macOS/Views/Components/WorkspaceHeader.swift")
         let iconRail = try sourceContents(at: "QLexi/macOS/Views/Components/IconNavigationBar.swift")
@@ -53,7 +53,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(header.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("AppSpacing"))
         XCTAssertTrue(iconRail.contains("SelectableRow("))
-        XCTAssertTrue(settingsModal.contains("GlassRadius"))
+        XCTAssertTrue(settingsModal.contains("AppRadius"))
         XCTAssertTrue(settingsSidebar.contains("AppSpacing"))
         XCTAssertTrue(settingsSidebar.contains("SelectableRow("))
         XCTAssertTrue(selectableRow.contains("AppRadius"))
@@ -266,7 +266,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("sidebar.right"))
         XCTAssertTrue(source.contains("인사이트"))
         XCTAssertTrue(source.contains("자동 감지"))
-        XCTAssertTrue(source.contains("GlassRadius.small"))
+        XCTAssertTrue(source.contains("AppRadius.small"))
         XCTAssertTrue(source.contains("theme.hoverOverlay"))
         XCTAssertFalse(source.contains("theme.brandPrimaryMuted"))
         XCTAssertTrue(source.contains("도착 언어"))
@@ -428,9 +428,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(output.contains("' saved"))
 
         XCTAssertTrue(panel.contains("ko: \"저장\""))
-        XCTAssertTrue(panel.contains("ko: \"단어장\""))
+        XCTAssertTrue(panel.contains("ko: \"저장됨\""))
+        XCTAssertTrue(panel.contains("ko: \"단어장에서 보기\""))
         XCTAssertTrue(panel.contains("ko: \"조회 중…\""))
         XCTAssertTrue(panel.contains("en: \"Save\""))
+        XCTAssertTrue(panel.contains("en: \"Saved\""))
         XCTAssertTrue(panel.contains("en: \"Looking up…\""))
 
         let saveButton = try sourceSlice(
@@ -450,7 +452,8 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
             "AppButtonStyle should tint saveWord with theme.brandPrimary"
         )
         XCTAssertFalse(panel.contains("theme.brandTintSurface"))
-        XCTAssertTrue(panel.contains("theme.cardBackground"))
+        XCTAssertTrue(panel.contains("SurfaceCard(.card)"))
+        XCTAssertFalse(panel.contains("theme.cardBackground"))
         XCTAssertTrue(panel.contains("의미"))
         XCTAssertTrue(panel.contains("용법"))
     }
@@ -514,7 +517,7 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(footer.contains("번역") || footer.contains("번역하기"))
         XCTAssertTrue(footer.contains("중지"))
-        XCTAssertTrue(footer.contains("AppSpacing") || footer.contains("GlassRadius"))
+        XCTAssertTrue(footer.contains("AppSpacing") || footer.contains("AppRadius"))
         XCTAssertFalse(footer.contains("Label(\"Translate\""))
         XCTAssertFalse(footer.contains("Label(\"Stop\""))
         XCTAssertFalse(footer.contains(".system(size:"))

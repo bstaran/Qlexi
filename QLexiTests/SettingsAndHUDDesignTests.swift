@@ -317,7 +317,8 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(source.contains("en: \"Primary\""))
         XCTAssertTrue(source.contains("en: \"Secondary\""))
         XCTAssertTrue(source.contains("SettingsControlRow("))
-        XCTAssertTrue(source.contains(".pickerStyle(.menu)"))
+        XCTAssertTrue(source.contains("MenuPicker("))
+        XCTAssertFalse(source.contains(".pickerStyle(.menu)"))
 
         // OCR Translation mirrors Primary/Secondary SettingsControlRow + menu picker pattern
         XCTAssertTrue(source.contains("en: \"OCR Translation\""))
@@ -350,7 +351,7 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(updateMethod.contains("launchAtLogin = previousValue"))
         XCTAssertTrue(updateMethod.contains("launchAtLoginError ="))
         XCTAssertTrue(source.contains("if let launchAtLoginError"))
-        XCTAssertTrue(source.contains("Label"))
+        XCTAssertTrue(source.contains("SettingsCalloutBanner("))
         XCTAssertTrue(source.contains("launchAtLoginError = nil"))
         XCTAssertTrue(source.contains("Dismiss launch at login error"))
     }
@@ -439,6 +440,16 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         XCTAssertTrue(apiSource.contains("Section"))
         XCTAssertFalse(apiSource.contains("SettingsCard"))
         XCTAssertFalse(fieldsSource.contains("SettingsCard"))
+
+        // ProviderProfileRow drops per-row connection check icon and keeps status in accessibilityValue
+        let profileRow = try sourceSlice(
+            apiSource,
+            from: "private func profileListRow(",
+            to: "private var syncSection"
+        )
+        XCTAssertFalse(profileRow.contains("checkmark.circle.fill"))
+        XCTAssertTrue(profileRow.contains("typography.control"))
+        XCTAssertTrue(profileRow.contains(".accessibilityValue("))
     }
 
     func testAPISettingsPreserveProviderSelectionAndStorageContracts() throws {
@@ -507,17 +518,21 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let iconButton = try sourceContents(
             at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
         )
+        let menuPicker = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/MenuPicker.swift"
+        )
 
         XCTAssertTrue(source.contains(".frame(width: DirectTranslationLayout.width)"))
         XCTAssertTrue(source.contains("minHeight: DirectTranslationLayout.minimumHeight"))
         XCTAssertTrue(source.contains("maxHeight: DirectTranslationLayout.maximumHeight"))
         XCTAssertTrue(source.contains("IconButton("))
+        XCTAssertTrue(source.contains("MenuPicker("))
         XCTAssertTrue(source.contains("InlineStatus."))
         XCTAssertTrue(iconButton.contains("AppLayout.controlMedium"))
         XCTAssertTrue(source.contains("typography.body"))
         XCTAssertTrue(source.contains("typography.supporting"))
         XCTAssertTrue(iconButton.contains("theme.textPrimary"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(menuPicker.contains(".accessibilityLabel(title)"))
         XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
         XCTAssertFalse(source.contains(".foregroundColor(theme.primaryColor)"))
         XCTAssertFalse(source.contains("panel.setFrame"))
@@ -532,15 +547,18 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let layout = try sourceContents(
             at: "QLexi/macOS/Views/Components/DirectTranslationLayout.swift"
         )
+        let floatingSurface = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Theme/FloatingSurface.swift"
+        )
 
         XCTAssertTrue(view.contains("AppSpacing"))
-        XCTAssertTrue(view.contains("GlassRadius"))
+        XCTAssertTrue(view.contains(".floatingSurface()"))
         XCTAssertTrue(
             iconButton.contains("theme.primaryColor") || iconButton.contains("theme.brandPrimary"),
             "HUD chrome should accent with brand primary"
         )
-        XCTAssertTrue(view.contains("GlassRadius.medium"))
-        XCTAssertTrue(view.contains("GlassRadius.small") || view.contains("AppSpacing"))
+        XCTAssertTrue(floatingSurface.contains("AppRadius.medium"))
+        XCTAssertTrue(floatingSurface.contains("theme.hudBackground"))
         XCTAssertTrue(layout.contains("AppSpacing.medium") || layout.contains("AppSpacing.small"))
 
         XCTAssertTrue(view.contains("번역 취소"))
@@ -792,8 +810,8 @@ extension SettingsAndHUDDesignTests {
         let actions = String(try sourceSlice(
             source,
             from: "private var actionButtons: some View {",
-            to: "// MARK: - Background"
-        )) + "// MARK: - Background"
+            to: "// MARK: - Actions"
+        )) + "// MARK: - Actions"
         let contracts = [
             (icon: "xmark.circle", help: "번역 취소", action: "viewModel.cancelRequest()"),
             (icon: "speaker.wave.2", help: "번역 읽기", action: "speakTranslation()"),
@@ -804,10 +822,18 @@ extension SettingsAndHUDDesignTests {
 
         XCTAssertEqual(actions.components(separatedBy: "IconButton(").count - 1, contracts.count + 2)
         XCTAssertFalse(source.contains("struct HUDIconButton"))
+        XCTAssertTrue(actions.contains("IconButtonGroup {"))
+        XCTAssertTrue(actions.contains(".padding(.horizontal, -AppSpacing.xSmall)"))
+
+        let expandIndex = try XCTUnwrap(actions.range(of: "onExpand()")?.lowerBound)
+        let spacerIndex = try XCTUnwrap(actions.range(of: "Spacer(")?.lowerBound)
+        let closeIndex = try XCTUnwrap(actions.range(of: "onDismiss()")?.lowerBound)
+        XCTAssertLessThan(expandIndex, spacerIndex)
+        XCTAssertLessThan(spacerIndex, closeIndex)
         for (index, contract) in contracts.enumerated() {
             let nextMarker = index + 1 < contracts.count
                 ? "\"\(contracts[index + 1].icon)\""
-                : "// MARK: - Background"
+                : "// MARK: - Actions"
             let buttonCall = try sourceSlice(
                 actions,
                 from: "\"\(contract.icon)\"",

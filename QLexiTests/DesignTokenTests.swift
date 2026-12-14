@@ -59,15 +59,11 @@ final class DesignTokenTests: XCTestCase {
         )
     }
 
-    func testGlassRadiusScaleMatchesDesignSpec() {
+    func testAppRadiusScaleMatchesDesignSpec() {
         XCTAssertEqual(AppRadius.xSmall, 4)
         XCTAssertEqual(AppRadius.small, 8)
         XCTAssertEqual(AppRadius.medium, 12)
         XCTAssertEqual(AppRadius.large, 16)
-        XCTAssertEqual(GlassRadius.xSmall, AppRadius.xSmall)
-        XCTAssertEqual(GlassRadius.small, AppRadius.small)
-        XCTAssertEqual(GlassRadius.medium, AppRadius.medium)
-        XCTAssertEqual(GlassRadius.large, AppRadius.large)
     }
 
     func testAppLayoutConstantsMatchDesignSpec() {
@@ -141,8 +137,12 @@ final class DesignTokenTests: XCTestCase {
                 source.contains("struct HUDIconButton"),
                 "HUDIconButton should be replaced by IconButton in \(relativePath)"
             )
+            XCTAssertFalse(
+                source.contains("GlassRadius"),
+                "Deprecated GlassRadius alias found in \(relativePath)"
+            )
 
-            for line in source.components(separatedBy: .newlines) where !line.contains("compactMode ?") {
+            for line in source.components(separatedBy: .newlines) {
                 let lineRange = NSRange(line.startIndex..<line.endIndex, in: line)
                 XCTAssertEqual(
                     spacingOffsetRegex.numberOfMatches(in: line, range: lineRange),

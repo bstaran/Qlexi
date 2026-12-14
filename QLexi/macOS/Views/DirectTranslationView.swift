@@ -64,50 +64,46 @@ struct DirectTranslationView: View {
             minHeight: DirectTranslationLayout.minimumHeight,
             maxHeight: DirectTranslationLayout.maximumHeight
         )
-        .liquidGlassSurface(in: hudSurfaceShape)
+        .floatingSurface()
     }
 
     // MARK: - Content Views
 
     private var ocrLanguageControls: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small) {
+        let currentPreset = viewModel.captureContext?.recognitionPreset ?? OCRRecognitionPreset.default
+        let currentTargetLabel = LanguageConstants.targetOptions
+            .first { $0.id == viewModel.lastResolvedTargetLanguage }?
+            .label(in: language) ?? viewModel.lastResolvedTargetLanguage
+
+        return VStack(alignment: .leading, spacing: AppSpacing.small) {
             ocrLanguagePickerRow(title: language.text(ko: "인식 언어", en: "Recognition Language")) {
-                Picker(
-                    "",
+                MenuPicker(
+                    title: language.text(ko: "인식 언어", en: "Recognition Language"),
                     selection: Binding(
-                        get: {
-                            viewModel.captureContext?.recognitionPreset
-                                ?? OCRRecognitionPreset.default
-                        },
+                        get: { currentPreset },
                         set: { viewModel.updateOCRRecognitionPreset($0) }
-                    )
+                    ),
+                    selectedLabel: currentPreset.displayName(in: language)
                 ) {
                     ForEach(OCRRecognitionPreset.allCases) { preset in
                         Text(preset.displayName(in: language)).tag(preset)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .accessibilityLabel(language.text(ko: "인식 언어", en: "Recognition Language"))
             }
 
             ocrLanguagePickerRow(title: language.text(ko: "번역 언어", en: "Translation Target")) {
-                Picker(
-                    "",
+                MenuPicker(
+                    title: language.text(ko: "번역 언어", en: "Translation Target"),
                     selection: Binding(
                         get: { viewModel.lastResolvedTargetLanguage },
                         set: { viewModel.updateOCRTargetLanguage($0) }
-                    )
+                    ),
+                    selectedLabel: currentTargetLabel
                 ) {
                     ForEach(LanguageConstants.targetOptions) { option in
                         Text(option.label(in: language)).tag(option.id)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .accessibilityLabel(language.text(ko: "번역 언어", en: "Translation Target"))
             }
         }
     }
@@ -220,68 +216,70 @@ struct DirectTranslationView: View {
 
     private var actionButtons: some View {
         HStack(spacing: AppSpacing.xxSmall) {
-            if viewModel.isLoading {
-                IconButton(
-                    "xmark.circle",
-                    help: language.text(ko: "번역 취소", en: "Cancel translation")
-                ) {
-                    viewModel.cancelRequest()
+            IconButtonGroup {
+                if viewModel.isLoading {
+                    IconButton(
+                        "xmark.circle",
+                        help: language.text(ko: "번역 취소", en: "Cancel translation")
+                    ) {
+                        viewModel.cancelRequest()
+                    }
+                    .transition(AppMotion.opacityTransition)
                 }
-                .transition(AppMotion.opacityTransition)
-            }
 
-            Spacer()
-
-            if allowsPin {
-                IconButton(
-                    isPinned ? "pin.fill" : "pin",
-                    help: isPinned
-                        ? language.text(ko: "고정 해제", en: "Unpin")
-                        : language.text(ko: "계속 열기", en: "Pin open"),
-                    isOn: isPinned
-                ) {
-                    isPinned.toggle()
-                    onPinChange(isPinned)
+                if allowsPin {
+                    IconButton(
+                        isPinned ? "pin.fill" : "pin",
+                        help: isPinned
+                            ? language.text(ko: "고정 해제", en: "Unpin")
+                            : language.text(ko: "계속 열기", en: "Pin open"),
+                        isOn: isPinned
+                    ) {
+                        isPinned.toggle()
+                        onPinChange(isPinned)
+                    }
                 }
-            }
 
-            if showResultActions {
-                Group {
-                    if canShowOriginalText {
+                if showResultActions {
+                    Group {
+                        if canShowOriginalText {
+                            IconButton(
+                                viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
+                                help: viewModel.isOriginalTextExpanded
+                                    ? language.text(ko: "원문 숨기기", en: "Hide original text")
+                                    : language.text(ko: "원문 보기", en: "Show original text"),
+                                isOn: viewModel.isOriginalTextExpanded
+                            ) {
+                                toggleOriginalText()
+                            }
+                        }
+
                         IconButton(
-                            viewModel.isOriginalTextExpanded ? "doc.plaintext.fill" : "doc.plaintext",
-                            help: viewModel.isOriginalTextExpanded
-                                ? language.text(ko: "원문 숨기기", en: "Hide original text")
-                                : language.text(ko: "원문 보기", en: "Show original text"),
-                            isOn: viewModel.isOriginalTextExpanded
+                            "speaker.wave.2",
+                            help: language.text(ko: "번역 읽기", en: "Speak translation")
                         ) {
-                            toggleOriginalText()
+                            speakTranslation()
+                        }
+
+                        IconButton(
+                            "doc.on.doc",
+                            help: language.text(ko: "번역 복사", en: "Copy translation")
+                        ) {
+                            viewModel.copyToClipboard()
+                        }
+
+                        IconButton(
+                            "arrow.up.left.and.arrow.down.right",
+                            help: language.text(ko: "메인 창에서 열기", en: "Open in main window")
+                        ) {
+                            onExpand()
                         }
                     }
-
-                    IconButton(
-                        "speaker.wave.2",
-                        help: language.text(ko: "번역 읽기", en: "Speak translation")
-                    ) {
-                        speakTranslation()
-                    }
-
-                    IconButton(
-                        "doc.on.doc",
-                        help: language.text(ko: "번역 복사", en: "Copy translation")
-                    ) {
-                        viewModel.copyToClipboard()
-                    }
-
-                    IconButton(
-                        "arrow.up.left.and.arrow.down.right",
-                        help: language.text(ko: "메인 창에서 열기", en: "Open in main window")
-                    ) {
-                        onExpand()
-                    }
+                    .transition(AppMotion.opacityTransition)
                 }
-                .transition(AppMotion.opacityTransition)
             }
+
+            Spacer(minLength: 0)
 
             IconButton(
                 "xmark",
@@ -290,12 +288,7 @@ struct DirectTranslationView: View {
                 onDismiss()
             }
         }
-    }
-
-    // MARK: - Background
-
-    private var hudSurfaceShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
+        .padding(.horizontal, -AppSpacing.xSmall)
     }
 
     // MARK: - Actions

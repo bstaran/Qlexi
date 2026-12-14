@@ -158,17 +158,30 @@ struct HistoryPanelView: View {
 
     private var sessionList: some View {
         List(selection: $selectedSessionID) {
-            ForEach(displayedSessions) { session in
-                sessionRow(session)
-                    .tag(session.id)
-                    .listRowInsets(
-                        EdgeInsets(
-                            top: AppSpacing.small,
-                            leading: AppSpacing.large,
-                            bottom: AppSpacing.small,
-                            trailing: AppSpacing.medium
-                        )
-                    )
+            ForEach(groupedSessions) { group in
+                Section {
+                    ForEach(group.sessions) { session in
+                        sessionRow(session)
+                            .tag(session.id)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(
+                                EdgeInsets(
+                                    top: AppSpacing.xxSmall,
+                                    leading: AppSpacing.large,
+                                    bottom: AppSpacing.xxSmall,
+                                    trailing: AppSpacing.large
+                                )
+                            )
+                    }
+                } header: {
+                    Text(group.title(in: language))
+                        .font(typography.metadataStrong)
+                        .foregroundStyle(theme.textSecondary)
+                        .textCase(nil)
+                        .padding(.top, AppSpacing.medium)
+                        .padding(.bottom, AppSpacing.xSmall)
+                }
             }
         }
         .listStyle(.inset)
@@ -187,50 +200,18 @@ struct HistoryPanelView: View {
     // MARK: - Session Row
 
     private func sessionRow(_ session: TranslationSession) -> some View {
-        let rawUserMessage = session.messages.first { $0.role == .user }?.content ?? ""
-        let rawAssistantMessage = session.messages.first { $0.role == .assistant }?.content ?? ""
-        let userMessage = rawUserMessage.isEmpty ? session.title : rawUserMessage
-        let assistantMessage = rawAssistantMessage.isEmpty
-            ? language.text(ko: "번역 결과 없음", en: "No translation available")
-            : rawAssistantMessage
-
-        return HStack(alignment: .top, spacing: AppSpacing.medium) {
-            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                Text(userMessage)
-                    .font(typography.sectionTitle)
-                    .foregroundStyle(theme.textPrimary)
-                    .lineLimit(1)
-
-                if !rawAssistantMessage.isEmpty {
-                    Text(rawAssistantMessage)
-                        .font(typography.body)
-                        .foregroundStyle(theme.textSecondary)
-                        .lineLimit(2)
-                }
-
-                sessionMetadata(for: session)
-            }
-            .contentShape(Rectangle())
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                language.text(
-                    ko: "원문: \(userMessage). 번역: \(assistantMessage)",
-                    en: "Original: \(userMessage). Translation: \(assistantMessage)"
-                )
-            )
-            .accessibilityHint(
-                language.text(
-                    ko: "번역 화면에서 이 기록을 불러옵니다",
-                    en: "Loads this translation in the Translate workspace"
-                )
-            )
-            .accessibilityAction {
+        HistorySessionRow(
+            session: session,
+            isSelected: selectedSessionID == session.id,
+            onSelect: {
                 selectedSessionID = session.id
+            },
+            onToggleFavorite: {
+                Task {
+                    await historyViewModel.toggleFavorite(id: session.id)
+                }
             }
-
-            favoriteButton(for: session)
-        }
+        )
         .contextMenu {
             Button {
                 Task {
@@ -251,33 +232,6 @@ struct HistoryPanelView: View {
                 sessionPendingDeletion = session
             } label: {
                 Label(language.text(ko: "기록 삭제", en: "Delete Translation"), systemImage: "trash")
-            }
-        }
-    }
-
-    private func sessionMetadata(for session: TranslationSession) -> some View {
-        HStack(spacing: AppSpacing.small) {
-            Text("\(session.sourceLanguage) → \(session.targetLanguage)")
-                .font(typography.supporting)
-                .foregroundStyle(theme.textSecondary)
-
-            Text(formatDate(session.createdAt))
-                .font(typography.metadata)
-                .foregroundStyle(theme.textTertiary)
-        }
-    }
-
-    private func favoriteButton(for session: TranslationSession) -> some View {
-        IconButton(
-            session.isFavorite ? "star.fill" : "star",
-            help: session.isFavorite
-                ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
-                : language.text(ko: "즐겨찾기", en: "Add to favorites"),
-            isOn: session.isFavorite,
-            emphasis: .favorite
-        ) {
-            Task {
-                await historyViewModel.toggleFavorite(id: session.id)
             }
         }
     }
@@ -378,6 +332,10 @@ struct HistoryPanelView: View {
         historyViewModel.sortedSessions(order: historySortOrder)
     }
 
+    private var groupedSessions: [HistoryDateGroup] {
+        historyViewModel.groupedSessions(order: historySortOrder)
+    }
+
     private var historySortOrder: HistorySortOrder {
         HistorySortOrder(rawValue: historySortOrderRaw) ?? .newest
     }
@@ -405,19 +363,6 @@ struct HistoryPanelView: View {
                 }
             }
         )
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) {
-            let formatter = DateFormatter()
-            formatter.timeStyle = .short
-            return formatter.string(from: date)
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "MMM d"
-            return formatter.string(from: date)
-        }
     }
 }
 

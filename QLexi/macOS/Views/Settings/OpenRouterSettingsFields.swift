@@ -98,14 +98,15 @@ internal struct OpenRouterSettingsFields: View {
             title: language.text(ko: "라우팅", en: "Routing"),
             description: routingMode.detail(in: language)
         ) {
-            Picker("", selection: $routingMode) {
+            MenuPicker(
+                title: language.text(ko: "라우팅", en: "Routing"),
+                selection: $routingMode,
+                selectedLabel: routingMode.displayName(in: language)
+            ) {
                 ForEach(OpenRouterRoutingMode.allCases) { mode in
                     Text(mode.displayName(in: language)).tag(mode)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
         }
     }
 

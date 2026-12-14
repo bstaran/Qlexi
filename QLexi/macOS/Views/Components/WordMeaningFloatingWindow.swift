@@ -86,22 +86,18 @@ struct WordMeaningWindowContentView: View {
         }
         .padding(AppSpacing.medium)
         .frame(width: WordMeaningWindowLayout.width)
-        .liquidGlassSurface(in: windowSurfaceShape)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { height in
             onContentSizeChange(height)
         }
+        .floatingSurface()
         .onChange(of: viewModel.selectedWordForSave) { _, newValue in
             // 재번역 리셋 등으로 선택이 사라졌고 피드백도 없으면 창을 닫도록 요청한다.
             if newValue == nil && viewModel.addedWordFeedback == nil {
                 onEmptyState()
             }
         }
-    }
-
-    private var windowSurfaceShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: GlassRadius.medium, style: .continuous)
     }
 
     private func feedbackRow(_ feedback: String) -> some View {
@@ -120,7 +116,8 @@ final class WordMeaningWindowController {
     internal var isShowing: Bool { panel != nil }
 
     internal func contains(screenPoint: NSPoint) -> Bool {
-        panel?.frame.contains(screenPoint) ?? false
+        guard let panel else { return false }
+        return FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).contains(screenPoint)
     }
 
     internal func show(
@@ -143,7 +140,7 @@ final class WordMeaningWindowController {
         .withTheme()
 
         if let panel {
-            panel.contentViewController = NSHostingController(rootView: content)
+            panel.contentViewController = FloatingSurfaceHostingController(rootView: content)
             position(panel)
             panel.orderFrontRegardless()
             return
@@ -165,13 +162,14 @@ final class WordMeaningWindowController {
     // MARK: Private
 
     private func makePanel(content: some View) -> WordMeaningPanelWindow {
-        let panel = WordMeaningPanelWindow(
-            contentRect: NSRect(
-                x: 0,
-                y: 0,
+        let initialSize = FloatingSurfaceMetrics.panelSize(
+            forContentSize: CGSize(
                 width: WordMeaningWindowLayout.width,
                 height: WordMeaningWindowLayout.minimumHeight
-            ),
+            )
+        )
+        let panel = WordMeaningPanelWindow(
+            contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -179,11 +177,11 @@ final class WordMeaningWindowController {
         panel.level = .screenSaver
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovableByWindowBackground = false
-        panel.contentViewController = NSHostingController(rootView: content)
+        panel.contentViewController = FloatingSurfaceHostingController(rootView: content)
 
         return panel
     }
@@ -193,11 +191,13 @@ final class WordMeaningWindowController {
         let screen = NSScreen.screens.first { $0.frame.contains(anchor) } ?? NSScreen.main
         guard let visibleFrame = screen?.visibleFrame else { return }
 
-        let frame = WordMeaningWindowLayout.frame(
+        let currentContentHeight = FloatingSurfaceMetrics.contentFrame(forPanelFrame: panel.frame).height
+        let contentFrame = WordMeaningWindowLayout.frame(
             near: anchor,
-            measuredHeight: measuredHeightOverride ?? panel.frame.height,
+            measuredHeight: measuredHeightOverride ?? currentContentHeight,
             visibleFrame: visibleFrame
         )
+        let frame = FloatingSurfaceMetrics.panelFrame(forContentFrame: contentFrame)
         guard panel.frame != frame else { return }
         panel.setFrame(frame, display: true)
     }

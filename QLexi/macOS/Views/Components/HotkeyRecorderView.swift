@@ -192,11 +192,11 @@ struct HotkeyButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
                     .fill(isRecording ? theme.brandPrimaryMuted : theme.hoverOverlay)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
                     .stroke(isRecording ? theme.brandPrimary : Color.clear, lineWidth: AppStroke.focus)
             )
             .foregroundStyle(isRecording ? theme.textPrimary : theme.textSecondary)

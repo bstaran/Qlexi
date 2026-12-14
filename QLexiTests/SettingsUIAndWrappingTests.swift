@@ -74,7 +74,7 @@ final class SettingsUIAndWrappingTests: XCTestCase {
 
         XCTAssertTrue(apiSource.contains(".labelStyle(.titleAndIcon)"))
         XCTAssertTrue(shortcutsSource.contains(".labelStyle(.titleAndIcon)"))
-        XCTAssertTrue(generalSource.contains(".labelStyle(.titleAndIcon)"))
+        XCTAssertTrue(generalSource.contains("SettingsCalloutBanner("))
         XCTAssertFalse(apiSource.contains("segmentedControlWidth"))
         XCTAssertFalse(generalSource.contains("segmentedControlWidth"))
     }

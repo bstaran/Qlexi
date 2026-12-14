@@ -13,7 +13,7 @@ internal enum SettingsModalLayout {
     internal static let horizontalMargin: CGFloat = 56
     internal static let verticalMargin: CGFloat = 44
     internal static let sidebarWidth: CGFloat = AppLayout.sidebarExpanded
-    internal static let cornerRadius: CGFloat = GlassRadius.large
+    internal static let cornerRadius: CGFloat = AppRadius.large
 
     internal static func modalSize(for containerSize: CGSize) -> CGSize {
         let availableWidth = max(0, containerSize.width - horizontalMargin * 2)
