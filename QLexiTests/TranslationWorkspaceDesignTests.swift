@@ -122,19 +122,19 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
     }
 
     func testAppTypographyDefinesSemanticRoles() throws {
-        XCTAssertEqual(AppTypography.workspaceTitle, Font.title3.weight(.semibold))
-        XCTAssertEqual(AppTypography.sectionTitle, Font.headline)
+        XCTAssertEqual(AppTypography.workspaceTitle, Font.system(size: 16, weight: .medium))
+        XCTAssertEqual(AppTypography.sectionTitle, Font.system(size: 14, weight: .medium))
         XCTAssertEqual(AppTypography.body, Font.body)
         XCTAssertEqual(AppTypography.supporting, Font.callout)
         XCTAssertEqual(AppTypography.control, Font.callout.weight(.medium))
         XCTAssertEqual(AppTypography.metadata, Font.caption)
+        XCTAssertEqual(AppTypography.metadataStrong, Font.caption.weight(.semibold))
 
         let source = try sourceContents(
             at: "QLexi/macOS/Views/Components/AppTypography.swift"
         )
         let normalizedSource = source.filter { !$0.isWhitespace }
 
-        XCTAssertFalse(normalizedSource.contains(".system(size:"))
         XCTAssertFalse(normalizedSource.contains(".custom("))
         XCTAssertFalse(normalizedSource.contains("fixedSize:"))
     }

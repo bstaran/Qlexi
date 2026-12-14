@@ -195,6 +195,38 @@ final class ThemeSettingsTests: XCTestCase {
         XCTAssertEqual(typography.supporting, AppTypography.supporting)
         XCTAssertEqual(typography.control, AppTypography.control)
         XCTAssertEqual(typography.metadata, AppTypography.metadata)
+        XCTAssertEqual(typography.metadataStrong, AppTypography.metadataStrong)
+    }
+
+    func testTypographyPointSizesAndWeightsMatchDesignSpec() {
+        let baseline = ThemeTypography.default
+        XCTAssertEqual(baseline.pointSize(for: .workspaceTitle), 16.0)
+        XCTAssertEqual(baseline.pointSize(for: .sectionTitle), 14.0)
+        XCTAssertEqual(baseline.pointSize(for: .body), 13.0)
+        XCTAssertEqual(baseline.pointSize(for: .supporting), 12.0)
+        XCTAssertEqual(baseline.pointSize(for: .control), 12.0)
+        XCTAssertEqual(baseline.pointSize(for: .metadata), 10.0)
+        XCTAssertEqual(baseline.pointSize(for: .metadataStrong), 10.0)
+        XCTAssertEqual(baseline.pointSize(for: .code), 12.0)
+
+        XCTAssertEqual(baseline.defaultWeight(for: .workspaceTitle), .medium)
+        XCTAssertEqual(baseline.defaultWeight(for: .sectionTitle), .medium)
+        XCTAssertEqual(baseline.defaultWeight(for: .control), .medium)
+        XCTAssertEqual(baseline.defaultWeight(for: .metadataStrong), .semibold)
+        XCTAssertEqual(baseline.defaultWeight(for: .body), .regular)
+        XCTAssertEqual(baseline.defaultWeight(for: .supporting), .regular)
+        XCTAssertEqual(baseline.defaultWeight(for: .metadata), .regular)
+        XCTAssertEqual(baseline.defaultWeight(for: .code), .regular)
+
+        let minimum = ThemeTypography(fontChoice: .system, baseFontSize: 11.0)
+        XCTAssertEqual(minimum.pointSize(for: .workspaceTitle), 13.5)
+        XCTAssertEqual(minimum.pointSize(for: .sectionTitle), 12.0)
+        XCTAssertEqual(minimum.pointSize(for: .metadataStrong), 9.0)
+
+        let maximum = ThemeTypography(fontChoice: .system, baseFontSize: 20.0)
+        XCTAssertEqual(maximum.pointSize(for: .workspaceTitle), 24.5)
+        XCTAssertEqual(maximum.pointSize(for: .sectionTitle), 21.5)
+        XCTAssertEqual(maximum.pointSize(for: .metadataStrong), 15.5)
     }
 
     func testTypographyScalesPointSizesProportionallyAndRespectsFloors() {
