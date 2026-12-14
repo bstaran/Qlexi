@@ -473,21 +473,20 @@ final class MacNativeDesignTests: XCTestCase {
     }
 
     func testScreenCaptureOverlayUsesBrandPrimaryBorder() throws {
-        let source = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureView.swift")
-        let draw = try sourceSlice(
-            source,
-            from: "override func draw(_ dirtyRect: NSRect)",
-            to: "private func drawSizeLabel"
-        )
+        let viewSource = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureView.swift")
+        let styleSource = try sourceContents(at: "QLexi/macOS/Views/ScreenCaptureSelectionStyle.swift")
 
-        // Selection stroke uses brand teal #0D9488 (sRGB 13/148/136), not system white/accent.
+        XCTAssertTrue(viewSource.contains("ScreenCaptureSelectionStyle.drawSelection("))
+        // Selection stroke uses fixed teal #0D9488 (sRGB 13/148/136), not system white/accent.
         XCTAssertTrue(
-            draw.contains("13") && draw.contains("148") && draw.contains("136"),
-            "OCR selection border should use brandPrimary NSColor components (#0D9488)"
+            styleSource.contains("13") && styleSource.contains("148") && styleSource.contains("136"),
+            "OCR selection border should use fixed Teal NSColor components (#0D9488)"
         )
-        XCTAssertFalse(draw.contains("NSColor.white"))
-        XCTAssertFalse(draw.contains("NSColor.controlAccentColor"))
-        XCTAssertFalse(draw.contains("NSColor.systemBlue"))
+        XCTAssertFalse(viewSource.contains("NSColor.white"))
+        XCTAssertFalse(viewSource.contains("NSColor.controlAccentColor"))
+        XCTAssertFalse(viewSource.contains("NSColor.systemBlue"))
+        XCTAssertFalse(styleSource.contains("setLineDash"))
+        XCTAssertFalse(viewSource.contains("setLineDash"))
     }
 
     func testScreenCaptureOverlayDoesNotDimFullScreen() throws {
