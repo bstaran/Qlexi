@@ -27,18 +27,13 @@ struct WordMeaningPanelView: View {
     var body: some View {
         Group {
             if showsCardChrome {
-                panelBody
-                    .padding(AppSpacing.medium)
-                    .background(
-                        theme.cardBackground,
-                        in: AppRadius.shape(AppRadius.small)
-                    )
-                    .overlay(
-                        AppRadius.shape(AppRadius.small)
-                            .stroke(theme.borderColor, lineWidth: AppStroke.hairline)
-                    )
+                SurfaceCard(.card) {
+                    panelContents
+                }
             } else {
-                panelBody
+                VStack(alignment: .leading, spacing: AppSpacing.medium) {
+                    panelContents
+                }
             }
         }
         .transition(
@@ -49,29 +44,34 @@ struct WordMeaningPanelView: View {
         )
     }
 
-    private var panelBody: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            headerRow
+    @ViewBuilder
+    private var panelContents: some View {
+        headerRow
 
-            if isLookingUpWord {
-                loadingIndicator
-                    .padding(.top, AppSpacing.small)
-                    .transition(AppMotion.opacityTransition)
-            } else if let info = selectedWordMeaning {
-                meaningContent(info)
-                    .padding(.top, AppSpacing.small)
-                    .transition(AppMotion.opacityTransition)
+        if isLookingUpWord {
+            loadingIndicator
+                .transition(AppMotion.opacityTransition)
+        } else if let info = selectedWordMeaning {
+            let tags = formTags(for: info)
+            if !tags.isEmpty {
+                TagFlow(Array(tags.enumerated()), id: \.offset) { _, entry in
+                    Tag(entry.label, value: entry.value)
+                }
+                .transition(AppMotion.opacityTransition)
             }
+
+            meaningContent(info)
+                .transition(AppMotion.opacityTransition)
         }
     }
 
     // MARK: - Header Row
 
     private var headerRow: some View {
-        HStack(alignment: .top) {
-            FlowLayout(spacing: AppSpacing.small) {
+        HStack(alignment: .center, spacing: AppSpacing.small) {
+            HStack(alignment: .center, spacing: AppSpacing.xSmall) {
                 Text(word)
-                    .font(typography.sectionTitle)
+                    .font(typography.workspaceTitle)
                     .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
 
@@ -85,21 +85,6 @@ struct WordMeaningPanelView: View {
                         ttsService.stop()
                     } else {
                         ttsService.speakWord(word: word, languageCode: sourceLanguage)
-                    }
-                }
-
-                if let info = selectedWordMeaning,
-                   let base = info.baseForm, !base.isEmpty {
-                    Text("(\(base))")
-                        .font(typography.supporting)
-                        .foregroundStyle(theme.textSecondary)
-                        .lineLimit(1)
-                }
-
-                if let info = selectedWordMeaning,
-                   let forms = info.forms, !forms.isEmpty {
-                    ForEach(Array(parseFormEntries(forms).enumerated()), id: \.offset) { _, entry in
-                        formEntryView(entry)
                     }
                 }
             }
@@ -117,24 +102,35 @@ struct WordMeaningPanelView: View {
     @ViewBuilder
     private var actionButton: some View {
         if isSavedWord {
-            Button(action: onOpenVocab) {
-                Label(language.text(ko: "단어장", en: "Vocabulary"), systemImage: "character.book.closed")
-                    .font(typography.control)
-                    .lineLimit(1)
+            HStack(spacing: AppSpacing.xSmall) {
+                Badge(
+                    language.text(ko: "저장됨", en: "Saved"),
+                    tone: .brand,
+                    systemImage: "bookmark.fill"
+                )
+
+                IconButton(
+                    "character.book.closed",
+                    help: language.text(ko: "단어장에서 보기", en: "View in Vocabulary"),
+                    accessibilityLabel: language.text(
+                        ko: "\(word) 단어장에서 보기",
+                        en: "View \(word) in Vocabulary"
+                    ),
+                    action: onOpenVocab
+                )
             }
-            .appButtonStyle(.lightweight)
-            .help(language.text(ko: "단어장에서 보기", en: "View in Vocabulary"))
-            .accessibilityLabel(language.text(ko: "\(word) 단어장에서 보기", en: "View \(word) in Vocabulary"))
         } else {
             Button(action: onSave) {
-                Label(language.text(ko: "저장", en: "Save"), systemImage: "square.and.arrow.down")
+                Label(language.text(ko: "저장", en: "Save"), systemImage: "bookmark")
                     .font(typography.control)
                     .lineLimit(1)
             }
             .appButtonStyle(.saveWord)
             .disabled(isAddingWord)
             .help(language.text(ko: "단어장에 저장", en: "Save to Vocabulary"))
-            .accessibilityLabel(language.text(ko: "\(word) 단어장에 저장", en: "Save \(word) to Vocabulary"))
+            .accessibilityLabel(
+                language.text(ko: "\(word) 단어장에 저장", en: "Save \(word) to Vocabulary")
+            )
         }
     }
 
@@ -148,7 +144,11 @@ struct WordMeaningPanelView: View {
 
     private func meaningContent(_ info: WordMeaningInfo) -> some View {
         LabeledTextStack {
-            LabeledText(language.text(ko: "의미", en: "Meaning"), info.meaning)
+            LabeledText(
+                language.text(ko: "의미", en: "Meaning"),
+                info.meaning,
+                emphasis: .strong
+            )
 
             if !info.usage.isEmpty {
                 LabeledText(language.text(ko: "용법", en: "Usage"), info.usage)
@@ -156,17 +156,27 @@ struct WordMeaningPanelView: View {
         }
     }
 
-    // MARK: - Forms Labels
-
-    private func formEntryView(_ entry: FormEntry) -> some View {
-        Tag(entry.label, value: entry.value)
-    }
-
     // MARK: - Parse Form Entries
 
     private struct FormEntry {
         let label: String
         let value: String
+    }
+
+    private func formTags(for info: WordMeaningInfo) -> [FormEntry] {
+        var entries: [FormEntry] = []
+        if let base = info.baseForm, !base.isEmpty {
+            entries.append(
+                FormEntry(
+                    label: language.text(ko: "기본형", en: "Base"),
+                    value: base
+                )
+            )
+        }
+        if let forms = info.forms, !forms.isEmpty {
+            entries.append(contentsOf: parseFormEntries(forms))
+        }
+        return entries
     }
 
     private func parseFormEntries(_ forms: String) -> [FormEntry] {
@@ -221,7 +231,7 @@ struct WordMeaningPanelView: View {
         ),
         isLookingUpWord: false,
         isAddingWord: false,
-        isSavedWord: false,
+        isSavedWord: true,
         sourceLanguage: "en",
         onSave: {},
         onOpenVocab: {}

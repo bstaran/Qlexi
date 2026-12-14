@@ -428,9 +428,11 @@ final class TranslationWorkspaceDesignTests: XCTestCase {
         XCTAssertFalse(output.contains("' saved"))
 
         XCTAssertTrue(panel.contains("ko: \"저장\""))
-        XCTAssertTrue(panel.contains("ko: \"단어장\""))
+        XCTAssertTrue(panel.contains("ko: \"저장됨\""))
+        XCTAssertTrue(panel.contains("ko: \"단어장에서 보기\""))
         XCTAssertTrue(panel.contains("ko: \"조회 중…\""))
         XCTAssertTrue(panel.contains("en: \"Save\""))
+        XCTAssertTrue(panel.contains("en: \"Saved\""))
         XCTAssertTrue(panel.contains("en: \"Looking up…\""))
 
         let saveButton = try sourceSlice(
