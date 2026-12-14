@@ -114,6 +114,7 @@ internal struct SettingsRowLabel: View {
     internal let description: String
     @Environment(\.theme) private var theme
     @Environment(\.typography) private var typography
+    @Environment(\.isEnabled) private var isEnabled
 
     internal var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
@@ -134,6 +135,7 @@ internal struct SettingsRowLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .opacity(isEnabled ? 1 : AppOpacity.disabled)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

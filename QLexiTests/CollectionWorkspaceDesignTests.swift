@@ -47,12 +47,16 @@ final class CollectionWorkspaceDesignTests: XCTestCase {
 
         XCTAssertTrue(historyPanel.contains(".contextMenu"))
         XCTAssertTrue(historyRow.contains(".accessibilityAction(named:"))
-        XCTAssertTrue(historyRow.contains("isFocused"))
+        XCTAssertTrue(historyRow.contains(".focused($isFavoriteFocused)"))
         XCTAssertTrue(historyRow.contains("isSelected"))
+        XCTAssertTrue(historyRow.contains("formatTime(session.createdAt, in: language)"))
 
         XCTAssertTrue(vocabularyPanel.contains(".contextMenu"))
+        XCTAssertTrue(vocabularyRow.contains("Button(action: onToggleExpand)"))
+        XCTAssertFalse(vocabularyRow.contains(".onTapGesture"))
         XCTAssertTrue(vocabularyRow.contains(".accessibilityAction(named:"))
-        XCTAssertTrue(vocabularyRow.contains("isFocused"))
+        XCTAssertTrue(vocabularyRow.contains(".focused($isRowFocused)"))
+        XCTAssertTrue(vocabularyRow.contains(".focused($isActionFocused)"))
         XCTAssertTrue(vocabularyRow.contains("isExpanded"))
     }
 

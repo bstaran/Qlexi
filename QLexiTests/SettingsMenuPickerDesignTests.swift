@@ -59,6 +59,11 @@ final class SettingsMenuPickerDesignTests: XCTestCase {
         XCTAssertFalse(bannerSection.contains(".stroke("))
         XCTAssertFalse(bannerSection.contains("lineSpacing(2)"))
         XCTAssertFalse(bannerSection.contains("xmark.circle.fill"))
+
+        let generalSource = try sourceContents(
+            at: "QLexi/macOS/Views/Settings/GeneralSettingsView.swift"
+        )
+        XCTAssertFalse(generalSource.contains("0.52"))
     }
 
     // MARK: - Helpers

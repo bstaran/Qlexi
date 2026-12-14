@@ -13,7 +13,8 @@ internal struct VocabularyWordRow: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
-    @FocusState private var isFocused: Bool
+    @FocusState private var isRowFocused: Bool
+    @FocusState private var isActionFocused: Bool
 
     internal var body: some View {
         let meaning = word.resolvedMeaning
@@ -24,76 +25,84 @@ internal struct VocabularyWordRow: View {
         let expandActionTitle = isExpanded
             ? language.text(ko: "상세 숨기기", en: "Hide details")
             : language.text(ko: "상세 보기", en: "Show details")
-        let showsNextStatusButton = isHovered || isFocused || isExpanded
+        let showsNextStatusButton = isHovered || isRowFocused || isActionFocused || isExpanded
+        let shape = AppRadius.shape(AppRadius.small)
 
-        VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-            HStack(alignment: .center, spacing: AppSpacing.small) {
-                Text(word.word)
-                    .font(typography.sectionTitle)
-                    .foregroundStyle(theme.textPrimary)
-                    .lineLimit(1)
+        ZStack(alignment: .topTrailing) {
+            Button(action: onToggleExpand) {
+                VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+                    HStack(alignment: .center, spacing: AppSpacing.small) {
+                        Text(word.word)
+                            .font(typography.sectionTitle)
+                            .foregroundStyle(theme.textPrimary)
+                            .lineLimit(1)
 
-                Spacer(minLength: AppSpacing.small)
+                        Spacer(minLength: AppSpacing.small)
 
-                Tag(word.sourceLanguage.uppercased())
+                        Tag(word.sourceLanguage.uppercased())
+                            .padding(.trailing, AppLayout.controlSmall + AppSpacing.small)
+                    }
 
-                IconButton(
-                    word.status.next.iconName,
-                    help: nextStatusTitle,
-                    size: .small,
-                    action: onToggleStatus
+                    if !meaning.isEmpty {
+                        Text(meaning)
+                            .font(typography.body)
+                            .foregroundStyle(theme.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+
+                    if isExpanded {
+                        expandedDetails
+                            .padding(.top, AppSpacing.small)
+                    }
+                }
+                .padding(AppSpacing.medium)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .focused($isRowFocused)
+            .accessibilityLabel(word.word)
+            .accessibilityValue(
+                isExpanded
+                    ? language.text(ko: "펼침", en: "Expanded")
+                    : language.text(ko: "접힘", en: "Collapsed")
+            )
+            .accessibilityHint(
+                language.text(
+                    ko: "문장과 용법 보기/숨기기",
+                    en: "Show or hide example sentence and usage"
                 )
-                .opacity(showsNextStatusButton ? 1 : 0)
-                .allowsHitTesting(showsNextStatusButton)
-                .accessibilityHidden(!showsNextStatusButton)
+            )
+            .accessibilityAction(named: expandActionTitle) {
+                onToggleExpand()
+            }
+            .accessibilityAction(named: nextStatusTitle) {
+                onToggleStatus()
             }
 
-            if !meaning.isEmpty {
-                Text(meaning)
-                    .font(typography.body)
-                    .foregroundStyle(theme.textSecondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-            }
-
-            if isExpanded {
-                expandedDetails
-                    .padding(.top, AppSpacing.small)
-            }
+            IconButton(
+                word.status.next.iconName,
+                help: nextStatusTitle,
+                size: .small,
+                action: onToggleStatus
+            )
+            .focused($isActionFocused)
+            .opacity(showsNextStatusButton ? 1 : 0)
+            .allowsHitTesting(showsNextStatusButton)
+            .accessibilityHidden(!showsNextStatusButton)
+            .padding(.top, AppSpacing.medium)
+            .padding(.trailing, AppSpacing.medium)
         }
-        .padding(AppSpacing.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(rowBackground, in: AppRadius.shape(AppRadius.small))
-        .contentShape(AppRadius.shape(AppRadius.small))
-        .focused($isFocused)
-        .onTapGesture {
-            onToggleExpand()
+        .background(rowBackground, in: shape)
+        .overlay {
+            if isRowFocused {
+                shape.stroke(theme.brandPrimary, lineWidth: AppStroke.focus)
+            }
         }
         .onHover { isHovered = $0 }
         .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
         .animation(reduceMotion ? nil : AppMotion.stateChangeAnimation, value: isExpanded)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(word.word)
-        .accessibilityValue(
-            isExpanded
-                ? language.text(ko: "펼침", en: "Expanded")
-                : language.text(ko: "접힘", en: "Collapsed")
-        )
-        .accessibilityHint(
-            language.text(
-                ko: "문장과 용법 보기/숨기기",
-                en: "Show or hide example sentence and usage"
-            )
-        )
-        .accessibilityAction {
-            onToggleExpand()
-        }
-        .accessibilityAction(named: expandActionTitle) {
-            onToggleExpand()
-        }
-        .accessibilityAction(named: nextStatusTitle) {
-            onToggleStatus()
-        }
     }
 
     // MARK: - Subviews

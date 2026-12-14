@@ -117,4 +117,17 @@ final class HistoryDateGroupingTests: XCTestCase {
         XCTAssertEqual(seoulGroups[0].title(in: .korean, calendar: seoul, now: nowSeoul), "오늘")
         XCTAssertEqual(utcGroups[0].title(in: .korean, calendar: utcCalendar, now: nowSeoul), "어제")
     }
+
+    func testHistorySessionRowTimeFormatFollowsAppLanguageLocale() throws {
+        let calendar = seoulCalendar
+        let afternoon = try makeDate(year: 2026, month: 12, day: 14, hour: 15, minute: 20, calendar: calendar)
+
+        let korean = HistorySessionRow.formatTime(afternoon, in: .korean, timeZone: calendar.timeZone)
+        let english = HistorySessionRow.formatTime(afternoon, in: .english, timeZone: calendar.timeZone)
+
+        XCTAssertTrue(korean.contains("3:20"), "Expected Korean formatted time, got \(korean)")
+        XCTAssertTrue(english.contains("3:20"), "Expected English formatted time, got \(english)")
+        XCTAssertTrue(english.contains("PM"), "Expected English AM/PM suffix, got \(english)")
+        XCTAssertFalse(english.contains("오후"), "English time must not use Korean AM/PM suffix")
+    }
 }

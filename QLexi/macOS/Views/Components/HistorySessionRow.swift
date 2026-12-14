@@ -13,7 +13,10 @@ internal struct HistorySessionRow: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
-    @FocusState private var isFocused: Bool
+    @FocusState private var isFavoriteFocused: Bool
+
+    private static let koreanTimeFormatter: DateFormatter = makeTimeFormatter(localeIdentifier: "ko_KR")
+    private static let englishTimeFormatter: DateFormatter = makeTimeFormatter(localeIdentifier: "en_US")
 
     internal var body: some View {
         let rawUserMessage = session.messages.first { $0.role == .user }?.content ?? ""
@@ -25,7 +28,7 @@ internal struct HistorySessionRow: View {
         let favoriteActionTitle = session.isFavorite
             ? language.text(ko: "즐겨찾기 해제", en: "Remove from favorites")
             : language.text(ko: "즐겨찾기", en: "Add to favorites")
-        let showsFavoriteButton = session.isFavorite || isHovered || isFocused || isSelected
+        let showsFavoriteButton = session.isFavorite || isHovered || isSelected || isFavoriteFocused
 
         VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
@@ -38,7 +41,7 @@ internal struct HistorySessionRow: View {
 
                     Spacer(minLength: AppSpacing.small)
 
-                    Text(Self.formatTime(session.createdAt))
+                    Text(Self.formatTime(session.createdAt, in: language))
                         .font(typography.metadata)
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize()
@@ -86,6 +89,7 @@ internal struct HistorySessionRow: View {
                     emphasis: .favorite,
                     action: onToggleFavorite
                 )
+                .focused($isFavoriteFocused)
                 .opacity(showsFavoriteButton ? 1 : 0)
                 .allowsHitTesting(showsFavoriteButton)
                 .accessibilityHidden(!showsFavoriteButton)
@@ -98,15 +102,35 @@ internal struct HistorySessionRow: View {
             in: AppRadius.shape(AppRadius.small)
         )
         .contentShape(AppRadius.shape(AppRadius.small))
-        .focused($isFocused)
         .animation(reduceMotion ? nil : AppMotion.feedbackAnimation, value: isHovered)
         .onHover { isHovered = $0 }
     }
 
-    internal static func formatTime(_ date: Date) -> String {
+    internal static func formatTime(
+        _ date: Date,
+        in language: ResolvedAppLanguage,
+        timeZone: TimeZone = .current
+    ) -> String {
+        let formatter = language == .korean ? koreanTimeFormatter : englishTimeFormatter
+        if formatter.timeZone != timeZone {
+            let scoped = makeTimeFormatter(
+                localeIdentifier: language == .korean ? "ko_KR" : "en_US",
+                timeZone: timeZone
+            )
+            return scoped.string(from: date)
+        }
+        return formatter.string(from: date)
+    }
+
+    private static func makeTimeFormatter(
+        localeIdentifier: String,
+        timeZone: TimeZone = .current
+    ) -> DateFormatter {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: localeIdentifier)
+        formatter.timeZone = timeZone
         formatter.timeStyle = .short
         formatter.dateStyle = .none
-        return formatter.string(from: date)
+        return formatter
     }
 }

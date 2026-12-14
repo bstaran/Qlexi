@@ -218,7 +218,6 @@ internal struct GeneralSettingsView: View {
                         .toggleStyle(.switch)
                         .tint(theme.brandPrimary)
                 }
-                .opacity(isFloatingHUDMode ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode)
 
                 SettingsControlRow(
@@ -246,7 +245,6 @@ internal struct GeneralSettingsView: View {
                         }
                     }
                 }
-                .opacity(isFloatingHUDMode && directTranslationAutoDismissEnabled ? 1 : 0.52)
                 .disabled(!isFloatingHUDMode || !directTranslationAutoDismissEnabled)
             }
 

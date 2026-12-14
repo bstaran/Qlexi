@@ -331,7 +331,9 @@ class ScreenCaptureController {
         return NSEvent.mouseLocation
     }
 
-    private func panelAndOverlay(containing screenPoint: NSPoint) -> (panel: ScreenCapturePanel, overlay: ScreenCaptureOverlayView)? {
+    private func panelAndOverlay(
+        containing screenPoint: NSPoint
+    ) -> (panel: ScreenCapturePanel, overlay: ScreenCaptureOverlayView)? {
         for panel in panels {
             guard panel.frame.contains(screenPoint),
                   let overlay = panel.contentView as? ScreenCaptureOverlayView else {
@@ -384,20 +386,10 @@ struct ScreenCaptureButton: View {
         captureController = controller
 
         controller.startCapture { result in
-            if let result = result {
+            if let result {
                 onCapture(result)
             }
             captureController = nil
         }
     }
-}
-
-// MARK: - Preview
-#Preview {
-    ScreenCaptureButton { result in
-        #if DEBUG
-        print("Selected rect: \(result.rect), displayID: \(result.displayID)")
-        #endif
-    }
-    .padding()
 }
