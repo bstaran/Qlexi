@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // MARK: - Glass Radius Constants
@@ -28,6 +29,7 @@ protocol ThemeColors {
     var textSecondary: Color { get }
     var textTertiary: Color { get }
     var textPlaceholder: Color { get }
+    var textOnAccent: Color { get }
 
     // Border
     var borderColor: Color { get }
@@ -52,14 +54,24 @@ protocol ThemeColors {
     var statusError: Color { get }
     var statusWarning: Color { get }
     var statusInfo: Color { get }
+    var successTint: Color { get }
+    var errorTint: Color { get }
+    var warningTint: Color { get }
 
     // Action
     var deleteAction: Color { get }
 
     // Surface
     var hoverOverlay: Color { get }
+    var surfaceMuted: Color { get }
     var subtleBorder: Color { get }
     var surfaceOverlay: Color { get }
+    var hudBackground: Color { get }
+    var scrim: Color { get }
+
+    // Capture
+    var captureFill: Color { get }
+    var captureLabelBackground: Color { get }
 }
 
 // MARK: - Theme Environment Key
@@ -108,6 +120,7 @@ struct SystemThemeColors: ThemeColors {
     let textSecondary = Color(nsColor: .secondaryLabelColor)
     let textTertiary = Color(nsColor: .tertiaryLabelColor)
     let textPlaceholder = Color(nsColor: .placeholderTextColor)
+    let textOnAccent = Color.white
 
     // Border
     let borderColor = Color(nsColor: .separatorColor)
@@ -116,7 +129,10 @@ struct SystemThemeColors: ThemeColors {
 
     // Interactive
     let buttonSecondaryBackground = Color(nsColor: .controlBackgroundColor)
-    let buttonSecondaryHover = Color(nsColor: .selectedContentBackgroundColor).opacity(0.16)
+    let buttonSecondaryHover = DynamicColor.make(
+        light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.10),
+        dark: NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.12)
+    )
 
     // Accent
     let brandPrimary: Color
@@ -136,12 +152,31 @@ struct SystemThemeColors: ThemeColors {
     let statusError = Color(nsColor: .systemRed)
     let statusWarning = Color(nsColor: .systemOrange)
     let statusInfo = Color(nsColor: .systemBlue)
+    var successTint: Color { statusSuccess.opacity(0.14) }
+    var errorTint: Color { statusError.opacity(0.14) }
+    var warningTint: Color { statusWarning.opacity(0.14) }
 
     // Action
     let deleteAction = Color(nsColor: .systemRed)
 
     // Surface
-    let hoverOverlay = Color(nsColor: .selectedContentBackgroundColor).opacity(0.08)
+    let hoverOverlay = DynamicColor.make(
+        light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.06),
+        dark: NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.08)
+    )
+    let surfaceMuted = DynamicColor.make(
+        light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.035),
+        dark: NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.05)
+    )
     let subtleBorder = Color(nsColor: .separatorColor).opacity(0.7)
     let surfaceOverlay = Color(nsColor: .controlBackgroundColor)
+    var hudBackground: Color { glassPanelBackground.opacity(0.82) }
+    let scrim = DynamicColor.make(
+        light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.28),
+        dark: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.52)
+    )
+
+    // Capture
+    var captureFill: Color { brandPrimary.opacity(0.12) }
+    let captureLabelBackground = Color.black.opacity(0.75)
 }
