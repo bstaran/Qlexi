@@ -14,6 +14,7 @@ struct WordTokenizedView: View {
     let text: String
     let savedWords: Set<String>
     let selectedWord: String?
+    var alignsLeadingTextEdge = false
     let onWordTap: (String) -> Void
 
     // MARK: - State
@@ -42,7 +43,7 @@ struct WordTokenizedView: View {
                 }
             }
         }
-        .padding(.leading, -Self.tokenHorizontalPadding)
+        .padding(.leading, alignsLeadingTextEdge ? -Self.tokenHorizontalPadding : 0)
     }
 
     // MARK: - Token Views
@@ -186,6 +187,26 @@ struct FlowLayout: Layout {
             size: CGSize(width: min(totalWidth, maxWidth), height: totalHeight),
             offsets: offsets
         )
+    }
+}
+
+// MARK: - Token-Aligned Scroll Container
+
+/// Provides horizontal bleed allowance for scroll views containing an edge-aligned
+/// `WordTokenizedView` so the first token's hover or selection highlight is never clipped.
+internal struct TokenAlignedScrollView<Content: View>: View {
+    private let content: Content
+
+    internal init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    internal var body: some View {
+        ScrollView {
+            content
+                .padding(.horizontal, WordTokenizedView.tokenHorizontalPadding)
+        }
+        .padding(.horizontal, -WordTokenizedView.tokenHorizontalPadding)
     }
 }
 

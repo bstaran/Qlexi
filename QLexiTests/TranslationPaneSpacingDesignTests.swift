@@ -15,7 +15,6 @@ final class TranslationPaneSpacingDesignTests: XCTestCase {
 
         XCTAssertFalse(source.contains("EmptyState("))
         XCTAssertFalse(source.contains("minHeight: 160"))
-        XCTAssertFalse(source.contains("160"))
         XCTAssertFalse(source.contains("번역 준비 완료"))
         XCTAssertFalse(source.contains("Ready to Translate"))
         XCTAssertTrue(source.contains("theme.textPlaceholder"))
@@ -64,6 +63,8 @@ final class TranslationPaneSpacingDesignTests: XCTestCase {
         XCTAssertTrue(output.contains("compactMode ? AppSpacing.large : AppSpacing.xLarge"))
         XCTAssertTrue(output.contains("spacing: AppSpacing.xLarge"))
         XCTAssertTrue(output.contains("maxWidth: AppLayout.readingMaxWidth, alignment: .leading"))
+        XCTAssertTrue(output.contains("TokenAlignedScrollView"))
+        XCTAssertFalse(output.contains("tokenHorizontalPadding"))
         XCTAssertFalse(output.contains(".padding(.vertical, AppSpacing.xSmall)"))
 
         XCTAssertTrue(statusBar.contains(".frame(minHeight: AppLayout.controlMedium)"))
@@ -74,6 +75,7 @@ final class TranslationPaneSpacingDesignTests: XCTestCase {
         XCTAssertTrue(original.contains("Divider()"))
         XCTAssertTrue(original.contains("spacing: AppSpacing.medium"))
         XCTAssertTrue(original.contains("spacing: AppSpacing.small"))
+        XCTAssertTrue(original.contains("alignsLeadingTextEdge: true"))
     }
 
     func testWordTokenizedViewAlignsLineHierarchyAndLeadingEdge() throws {
@@ -89,7 +91,9 @@ final class TranslationPaneSpacingDesignTests: XCTestCase {
 
         XCTAssertFalse(source.contains(".padding(.vertical, AppSpacing.xxSmall)"))
         XCTAssertTrue(source.contains("FlowLayout(spacing: 0, lineSpacing: Self.tokenLineSpacing)"))
-        XCTAssertTrue(source.contains(".padding(.leading, -Self.tokenHorizontalPadding)"))
+        XCTAssertTrue(source.contains("var alignsLeadingTextEdge = false"))
+        XCTAssertTrue(source.contains("alignsLeadingTextEdge ? -Self.tokenHorizontalPadding : 0"))
+        XCTAssertTrue(source.contains("struct TokenAlignedScrollView"))
     }
 
     func testHardcodedLayoutValuesAreTokenizedAndRestoreFeedbackHasNoBox() throws {

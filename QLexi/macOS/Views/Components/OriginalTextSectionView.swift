@@ -34,6 +34,7 @@ struct OriginalTextSectionView: View {
                         text: originalText,
                         savedWords: savedWords,
                         selectedWord: selectedWord,
+                        alignsLeadingTextEdge: true,
                         onWordTap: onWordTap
                     )
                 }

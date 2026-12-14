@@ -31,7 +31,7 @@ struct OutputPaneView: View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
             SectionHeader(language.text(ko: "번역", en: "Translation"))
 
-            ScrollView {
+            TokenAlignedScrollView {
                 VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                     TranslationResultSectionView(
                         isStreaming: viewModel.isStreaming,
@@ -62,9 +62,7 @@ struct OutputPaneView: View {
                 }
                 .frame(maxWidth: AppLayout.readingMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, WordTokenizedView.tokenHorizontalPadding)
             }
-            .padding(.horizontal, -WordTokenizedView.tokenHorizontalPadding)
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
