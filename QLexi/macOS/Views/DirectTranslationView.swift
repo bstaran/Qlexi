@@ -70,44 +70,40 @@ struct DirectTranslationView: View {
     // MARK: - Content Views
 
     private var ocrLanguageControls: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small) {
+        let currentPreset = viewModel.captureContext?.recognitionPreset ?? OCRRecognitionPreset.default
+        let currentTargetLabel = LanguageConstants.targetOptions
+            .first { $0.id == viewModel.lastResolvedTargetLanguage }?
+            .label(in: language) ?? viewModel.lastResolvedTargetLanguage
+
+        return VStack(alignment: .leading, spacing: AppSpacing.small) {
             ocrLanguagePickerRow(title: language.text(ko: "인식 언어", en: "Recognition Language")) {
-                Picker(
-                    "",
+                MenuPicker(
+                    title: language.text(ko: "인식 언어", en: "Recognition Language"),
                     selection: Binding(
-                        get: {
-                            viewModel.captureContext?.recognitionPreset
-                                ?? OCRRecognitionPreset.default
-                        },
+                        get: { currentPreset },
                         set: { viewModel.updateOCRRecognitionPreset($0) }
-                    )
+                    ),
+                    selectedLabel: currentPreset.displayName(in: language)
                 ) {
                     ForEach(OCRRecognitionPreset.allCases) { preset in
                         Text(preset.displayName(in: language)).tag(preset)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .accessibilityLabel(language.text(ko: "인식 언어", en: "Recognition Language"))
             }
 
             ocrLanguagePickerRow(title: language.text(ko: "번역 언어", en: "Translation Target")) {
-                Picker(
-                    "",
+                MenuPicker(
+                    title: language.text(ko: "번역 언어", en: "Translation Target"),
                     selection: Binding(
                         get: { viewModel.lastResolvedTargetLanguage },
                         set: { viewModel.updateOCRTargetLanguage($0) }
-                    )
+                    ),
+                    selectedLabel: currentTargetLabel
                 ) {
                     ForEach(LanguageConstants.targetOptions) { option in
                         Text(option.label(in: language)).tag(option.id)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .accessibilityLabel(language.text(ko: "번역 언어", en: "Translation Target"))
             }
         }
     }

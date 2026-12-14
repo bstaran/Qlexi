@@ -518,17 +518,21 @@ final class SettingsAndHUDDesignTests: XCTestCase {
         let iconButton = try sourceContents(
             at: "QLexi/macOS/Views/Components/Primitives/IconButton.swift"
         )
+        let menuPicker = try sourceContents(
+            at: "QLexi/macOS/Views/Components/Primitives/MenuPicker.swift"
+        )
 
         XCTAssertTrue(source.contains(".frame(width: DirectTranslationLayout.width)"))
         XCTAssertTrue(source.contains("minHeight: DirectTranslationLayout.minimumHeight"))
         XCTAssertTrue(source.contains("maxHeight: DirectTranslationLayout.maximumHeight"))
         XCTAssertTrue(source.contains("IconButton("))
+        XCTAssertTrue(source.contains("MenuPicker("))
         XCTAssertTrue(source.contains("InlineStatus."))
         XCTAssertTrue(iconButton.contains("AppLayout.controlMedium"))
         XCTAssertTrue(source.contains("typography.body"))
         XCTAssertTrue(source.contains("typography.supporting"))
         XCTAssertTrue(iconButton.contains("theme.textPrimary"))
-        XCTAssertTrue(source.contains(".accessibilityLabel("))
+        XCTAssertTrue(menuPicker.contains(".accessibilityLabel(title)"))
         XCTAssertTrue(source.contains("AppMotion.opacityTransition"))
         XCTAssertFalse(source.contains(".foregroundColor(theme.primaryColor)"))
         XCTAssertFalse(source.contains("panel.setFrame"))
