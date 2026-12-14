@@ -408,7 +408,7 @@ internal struct APISettingsView: View {
                 .frame(width: 40, height: 40)
                 .background(
                     theme.hoverOverlay,
-                    in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    in: AppRadius.shape(AppRadius.small)
                 )
 
             VStack(alignment: .leading, spacing: AppSpacing.xSmall) {

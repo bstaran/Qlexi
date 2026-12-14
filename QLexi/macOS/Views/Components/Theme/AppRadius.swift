@@ -12,6 +12,3 @@ internal enum AppRadius {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 }
-
-/// Temporary compatibility alias removed in Phase 2.
-internal typealias GlassRadius = AppRadius

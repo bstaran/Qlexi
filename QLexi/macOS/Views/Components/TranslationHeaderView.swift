@@ -185,7 +185,7 @@ struct LanguageMenuButton: View {
             .padding(.horizontal, AppSpacing.small)
             .padding(.vertical, AppSpacing.xSmall)
             .background(
-                RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
                     .fill(isHovered ? theme.hoverOverlay : Color.clear)
             )
             .contentShape(Rectangle())

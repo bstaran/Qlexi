@@ -130,7 +130,7 @@ internal struct AddCustomProviderSheet: View {
                 .frame(width: 36, height: 36)
                 .background(
                     theme.hoverOverlay,
-                    in: RoundedRectangle(cornerRadius: GlassRadius.small, style: .continuous)
+                    in: AppRadius.shape(AppRadius.small)
                 )
 
             VStack(alignment: .leading, spacing: AppSpacing.xxSmall) {

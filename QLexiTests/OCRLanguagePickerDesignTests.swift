@@ -328,7 +328,7 @@ final class OCRLanguagePickerDesignTests: XCTestCase {
             "picker should use theme tokens"
         )
         XCTAssertTrue(
-            source.contains("AppSpacing") || source.contains("GlassRadius") || source.contains("AppTypography"),
+            source.contains("AppSpacing") || source.contains("AppRadius") || source.contains("AppTypography"),
             "picker should use design-system spacing/radius/typography tokens"
         )
         XCTAssertFalse(

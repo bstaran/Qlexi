@@ -11,7 +11,7 @@ internal struct ContentStage<Content: View>: View {
 
     private var stageShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: GlassRadius.medium,
+            topLeadingRadius: AppRadius.medium,
             bottomLeadingRadius: 0,
             bottomTrailingRadius: 0,
             topTrailingRadius: 0,
